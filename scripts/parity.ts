@@ -14,7 +14,7 @@ const lua = (v: unknown): string =>
   : typeof v === 'number' && !Number.isFinite(v) ? (Number.isNaN(v) ? '(0/0)' : v > 0 ? 'math.huge' : '-math.huge')
   : String(v)
 
-const N = +(process.argv[2] ?? 300)
+const N = +((globalThis as { process?: { argv: string[] } }).process?.argv[2] ?? 300)
 const cases = []
 for (let i = 0; i < N; i++) {
   const g = mkRng(9000 + i)
