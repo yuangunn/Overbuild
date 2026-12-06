@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build --base=./ --assetsInlineLimit 100000 && node scripts/inline.js",
     "preview": "vite preview",
-    "test": "node scripts/sim.ts"
+    "test": "node scripts/sim.ts",
+    "parity": "node scripts/parity.ts > love/test/cases.lua && luajit love/test/parity.lua"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

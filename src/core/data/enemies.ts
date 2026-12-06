@@ -322,7 +322,9 @@ export function treasureWave(r: number, rng: Rng): Wave {
 // 무한 원정 방어력: 최대 체력 비례 효과(시체 폭발·처형 연쇄)도 결국 막히게 모든 피해를 줄인다
 export const ENDLESS_ARMOR = 30
 const quad = (r: number) => 1 + 0.35 * (r - 1) + 0.045 * (r - 1) ** 2
-export const enemyMult = (r: number) => (r <= 15 ? quad(r) : quad(15) * 1.3 ** (r - 15) * 1.01 ** ((r - 15) ** 2))
+// 거듭제곱은 곱셈을 되풀이해 계산한다 (Math.pow는 LÖVE판과 마지막 자리가 다르다)
+const powi = (b: number, n: number) => { let v = 1; for (let i = 0; i < n; i++) v *= b; return v }
+export const enemyMult = (r: number) => (r <= 15 ? quad(r) : quad(15) * powi(1.3, r - 15) * powi(1.01, (r - 15) ** 2))
 
 export const ZONE = ['고블린 숲', '망자의 폐허', '심연의 문']
 const COUNT = [2, 3, 3, 4, 0, 4, 5, 5, 6, 0, 6, 7, 7, 8, 0]

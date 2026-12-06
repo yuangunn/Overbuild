@@ -30,8 +30,11 @@ npm install
 npm run dev      # http://localhost:5173
 npm test         # 헤드리스 검증 (메커니즘 · 기믹 · 지휘 레벨·무한 원정 · 사령관 · 위험도 · 조합 · 진화 · 갈림길·사건 · 시드 · 사기 빌드 · 봇 완주)
 node scripts/levels.ts 1000   # 레벨 통계: 봇 3종 × N판의 라운드별 승률·전투 시간·남은 체력·고른 방·사령관별·편성별 승률, 무한 원정 도달 라운드
+npm run parity   # LÖVE판(love/) 규칙이 TS판과 같은 시드에서 같은 결과를 내는지 (luajit 필요)
 npm run build    # dist/ — JS·CSS를 index.html에 넣어 file:// 로도 실행된다 (scripts/inline.js)
 ```
+
+LÖVE판(이식 중, [로드맵](docs/ROADMAP.md#다음-마일스톤-löve-이식))은 LÖVE 11.5를 설치하고 저장소 맨 위에서 `love love`로 연다.
 
 `main`에 푸시하면 `.github/workflows/pages.yml`이 테스트·빌드 후 GitHub Pages에 배포한다.
 
@@ -64,6 +67,8 @@ src/ui/
   arena.ts           캔버스 전투 연출
 scripts/sim.ts       헤드리스 검증
 scripts/levels.ts    라운드별 레벨 통계 (scripts/bot.ts의 봇으로 원정을 돌린다)
+scripts/parity.ts    LÖVE판 비교용: 같은 시드 전투 300판의 편성·결과를 Lua 표로 낸다
+love/                LÖVE판 (이식 중): core/ = src/core를 옮긴 규칙, main.lua = 전투 보기, test/parity.lua = TS판과 비교
 ```
 
 ## 콘텐츠 추가

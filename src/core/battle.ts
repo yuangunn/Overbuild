@@ -112,6 +112,8 @@ export type Fx =
   | { k: 'shake'; v: number }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+// 삼각파 (-1~1, 주기 2π). 규칙 코드엔 sin·pow를 쓰지 않는다: V8과 C 라이브러리(LÖVE판)가 마지막 자리에서 달라 같은 시드의 전투가 갈라진다
+export const wave = (x: number) => { const p = x / (Math.PI * 2); return 4 * Math.abs(p - Math.floor(p) - 0.5) - 1 }
 const dist = (a: { x: number; y: number }, x: number, y: number) => Math.hypot(a.x - x, a.y - y)
 
 export function makeFighter(tpl: UnitTpl, star: number, side: Side, x: number, y: number, mult = 1): Fighter {
@@ -237,7 +239,7 @@ export class Battle {
     const d = Math.max(0.01, dist(e, f.x, f.y))
     const sp = f.speed * (f.slowT > 0 ? 0.6 : 1) * dt
     f.x += ((f.x - e.x) / d) * sp
-    f.y += ((f.y - e.y) / d) * sp + Math.sin(this.t * 3 + f.uid) * sp * 0.6
+    f.y += ((f.y - e.y) / d) * sp + wave(this.t * 3 + f.uid) * sp * 0.6
     f.x = clamp(f.x, 0.7, W - 0.7) // 전장 끝에서 그림이 잘리지 않게
     f.y = clamp(f.y, 0.7, H - 0.7)
   }
