@@ -1,0 +1,1031 @@
+-- 한 판(런)의 진행 상태: src/core/run.ts를 그대로 옮긴 것. 같은 시드·같은 선택이면 TS판과 상태가 비트 단위로 같다 (love/test/parity.lua).
+-- 상태 s는 표 하나라 저장(JSON)에 그대로 들어간다. 비어 있는 상점 칸은 false, 대기석 유닛의 pos는 nil.
+-- 바깥에 내놓는 순번(상점 칸·문·선택지·가방 칸)은 1부터 센다. 칸 번호(pos·cell)는 TS와 같은 0부터.
+local B = require 'core.battle'
+local Rn = require 'core.rng'
+local U = require 'core.data.units'
+local A = require 'core.data.augments'
+local I = require 'core.data.items'
+local EV = require 'core.data.events'
+local T = require 'core.data.traits'
+local EN = require 'core.data.enemies'
+local C = require 'core.data.commanders'
+local H = require 'core.data.heat'
+local EVOS = require 'core.data.evolutions'
+local bit = require 'bit'
+local mkRng, rand, pick, pickW, shuffle = Rn.mkRng, Rn.rand, Rn.pick, Rn.pickW, Rn.shuffle
+local min, max, floor, ceil = math.min, math.max, math.floor, math.ceil
+local UNIT, UNITS, AUG, ITEM = U.UNIT, U.UNITS, A.AUG, I.ITEM
+
+local M = {}
+M.MAX_ROUND = 15
+M.AUG_ROUNDS = { 1, 4, 7, 10, 13 }
+M.BENCH = 8
+M.ROWS = 4
+-- 지휘 레벨 (TFT의 경험치 구매): 라운드마다 경험치 2, 4골드로 4를 더 산다. 레벨 + 2 = 배치 칸.
+M.XP_STEP = { 2, 4, 4, 6, 6, 20, 32 } -- Lv1→2 … Lv7→8 에 필요한 경험치
+M.MAX_LV = #M.XP_STEP + 1
+M.BUY_XP = 4
+M.XP_PER_ROUND = 2
+local MAX_ROUND, BENCH, ROWS = M.MAX_ROUND, M.BENCH, M.ROWS
+
+-- ── 작은 도우미 (JS 배열 메서드)
+local function includes(a, x)
+  if not a then return false end
+  for _, v in ipairs(a) do if v == x then return true end end
+  return false
+end
+local function filter(a, f)
+  local o = {}
+  for _, v in ipairs(a) do if f(v) then o[#o + 1] = v end end
+  return o
+end
+local function find(a, f) for _, v in ipairs(a) do if f(v) then return v end end end
+local function some(a, f) for _, v in ipairs(a) do if f(v) then return true end end return false end
+local function every(a, f) for _, v in ipairs(a) do if not f(v) then return false end end return true end
+local function map(a, f)
+  local o = {}
+  for i, v in ipairs(a) do o[i] = f(v) end
+  return o
+end
+local function copy(a)
+  local o = {}
+  for i, v in ipairs(a) do o[i] = v end
+  return o
+end
+local function slice(a, n)
+  local o = {}
+  for i = 1, min(n, #a) do o[i] = a[i] end
+  return o
+end
+local function indexOf(a, x) for i, v in ipairs(a) do if v == x then return i end end end
+local function push(a, x) a[#a + 1] = x end
+local function shift(a) return table.remove(a, 1) end
+-- splice(1, 0, x): 맨 앞 다음 자리에 끼운다
+local function insert2(a, x) table.insert(a, min(2, #a + 1), x) end
+local function ids(a) return map(a, function(x) return x.id end) end
+M.includes = includes
+
+function M.levelOf(xp)
+  local lv = 1
+  for _, n in ipairs(M.XP_STEP) do
+    if xp < n then return { lv = lv, cur = xp, need = n } end
+    xp = xp - n
+    lv = lv + 1
+  end
+  return { lv = lv, cur = 0, need = 0 }
+end
+local levelOf = M.levelOf
+local function natXp(round) return M.XP_PER_ROUND * (round - 1) end
+
+-- 갈림길 (다음 방을 고른다). 고정 라운드(1·정예·보스)는 고르지 않는다.
+M.PEACE = { 'shop', 'rest', 'event' } -- 전투 없는 방
+
+local function has(s, id) return includes(s.augments, id) end
+local function W(s) return s.wrng or s.rng end
+local function Ar(s) return s.arng or s.rng end
+M.has = has
+
+-- ── 시드: 32비트 수 ↔ 7글자 코드 (Crockford base32, 헷갈리는 I·L·O·U 없음)
+local B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+function M.randomSeed()
+  local r = love and love.math and love.math.random or math.random
+  return floor(r() * 4294967296)
+end
+function M.seedCode(n)
+  local c = ''
+  for _ = 1, 7 do
+    local d = n % 32
+    c = B32:sub(d + 1, d + 1) .. c
+    n = floor(n / 32)
+  end
+  return c:sub(1, 4) .. '-' .. c:sub(5)
+end
+function M.parseSeed(code)
+  local c = code:upper():gsub('[^0-9A-Z]', ''):gsub('O', '0'):gsub('[IL]', '1')
+  if c == '' or #c > 7 then return nil end
+  local n = 0
+  for i = 1, #c do
+    local v = B32:find(c:sub(i, i), 1, true)
+    if not v then return nil end
+    n = n * 32 + (v - 1)
+  end
+  return n < 4294967296 and n or nil
+end
+
+-- ── 일일 도전: 날짜로 시드·사령관·위험도 규칙 둘이 정해지고, 영구 해금 없이 시작한다
+function M.dailySeed(date)
+  local h = 2166136261
+  for i = 1, #date do h = Rn.imul(bit.bxor(h, date:byte(i)), 16777619) end
+  return h < 0 and h + 4294967296 or h
+end
+function M.dailyRules(date)
+  local w = mkRng(bit.bxor(M.dailySeed(date), 0x51ed27))
+  local cand = {}
+  for _, h in ipairs(H.HEAT) do if h.id ~= 'timer' then cand[#cand + 1] = h.id end end
+  local heat = {}
+  for _, id in ipairs(slice(shuffle(w, cand), 2)) do heat[id] = 1 end
+  return heat, pick(w, C.COMMANDERS).id
+end
+function M.newDaily(date)
+  local heat, cmd = M.dailyRules(date)
+  local s = M.newRun({ unlocked = {}, heat = heat }, M.dailySeed(date))
+  s.daily = date
+  s.cmdChoices = { cmd }
+  return s
+end
+local function isCmd(s, id) return s.cmd == id end
+function M.heatRank(s, id)
+  local r = H.HEAT_RULE[id]
+  return min(r and r.max or 0, s.heat and s.heat[id] or 0)
+end
+local heatRank = M.heatRank
+-- 위험도 '단단한 적': 전투를 만들 때 적 전체에 곱한다
+function M.heatMult(s) return 1 + 0.1 * heatRank(s, 'tough') end
+function M.rerollCost(s) return heatRank(s, 'shop') ~= 0 and 2 or 1 end
+
+local function plainSpawns(w) return filter(w.spawns, function(sp) return not sp.aff and sp.tpl ~= 'treasure' end) end
+-- 위험도를 편성에 입힌다: 일반 편성 접두사 추가, 정예·보스 강화
+local function decorate(s, w)
+  if s.sandbox then return w end
+  if heatRank(s, 'affix') ~= 0 and w.kind == 'normal' and s.round >= 6 then
+    local plain = shuffle(W(s), plainSpawns(w))
+    for i = 1, min(#plain, s.round >= 11 and 2 or 1) do plain[i].aff = pick(W(s), EN.AFFIXES).id end
+  end
+  if heatRank(s, 'boss') ~= 0 and w.kind ~= 'normal' then w.spawns[1].mult = w.spawns[1].mult * 1.4 end
+  if s.curse and #w.spawns > 0 then
+    for _, sp in ipairs(w.spawns) do sp.aff = s.curse end
+    s.curse = nil
+  end
+  return w
+end
+local function nextWave(s) return decorate(s, EN.makeWave(s.round, W(s), s.elites)) end
+
+-- 방 → 이번 라운드 편성
+M.ELITE_ROOM = 2.4
+M.ROOM_NAME = { fight = '전투', elite = '정예 조우', treasure = '보물 창고', shop = '떠돌이 상인', rest = '휴식처', event = '사건' }
+local function roomWave(s, d)
+  if d.kind == 'treasure' then return decorate(s, EN.treasureWave(s.round, W(s))) end
+  if includes(M.PEACE, d.kind) then
+    local ev = d.event and EV.EVENT[d.event]
+    return { label = d.kind == 'event' and '사건 · ' .. (ev and ev.name or '?') or M.ROOM_NAME[d.kind], kind = 'normal', spawns = {} }
+  end
+  local w = nextWave(s)
+  if d.kind == 'elite' and w.kind == 'normal' then
+    -- 정예 조우: 적 전원 ×2.4, 둘에 접두사. 이기면 골드 증강체 하나를 더 고른다 (전리품은 일반 등급)
+    for _, sp in ipairs(w.spawns) do sp.mult = sp.mult * M.ELITE_ROOM end
+    local plain = shuffle(W(s), plainSpawns(w))
+    for i = 1, min(#plain, 2) do plain[i].aff = pick(W(s), EN.AFFIXES).id end
+    w.kind = 'elite'
+    w.label = '정예 조우 · ' .. (w.label:match('^.* · (.-)$') or w.label)
+    w.hint = '정예 조우: 이기면 증강체를 하나 더 고른다' .. (w.hint and ' · ' .. w.hint or '')
+  end
+  return w
+end
+
+function M.boardOf(s) return filter(s.units, function(u) return u.pos ~= nil end) end
+function M.benchOf(s) return filter(s.units, function(u) return u.pos == nil end) end
+function M.slotsOf(s) return min(12, levelOf(s.xp).lv + 2 + s.bonusSlots) end
+local boardOf, benchOf, slotsOf = M.boardOf, M.benchOf, M.slotsOf
+-- 유닛·적·나만의 영웅을 한 이름으로 찾는다 (영웅은 heroes.lua가 UNIT에 등록)
+function M.tplOf(id) return UNIT[id] or EN.ENEMIES[id] end
+-- ★3 진화: ★3 + 짝 아이템 (그 아이템이 재료인 조합 아이템도 된다)
+function M.hasItem(items, id)
+  return some(items, function(i) return i == id or (ITEM[i] and ITEM[i].from and includes(ITEM[i].from, id)) end)
+end
+function M.evoOf(u)
+  local e = EVOS[u.tpl]
+  if e and u.star >= 3 and M.hasItem(u.items, e.item) then return e end
+end
+local evoOf = M.evoOf
+local function evoNote(s, u, was)
+  local e = evoOf(u)
+  if e and not was then push(s.notes, '진화! ' .. UNIT[u.tpl].name .. ' — ' .. e.name) end
+end
+function M.sellValue(u) return UNIT[u.tpl].cost * 3 ^ (u.star - 1) end
+-- 테마 유닛(동방)은 그 테마의 프리즘 증강체를 고른 원정에서만 나온다
+function M.shopPool(s)
+  return filter(UNITS, function(t)
+    return (not t.locked or includes(s.unlocked, 'u_' .. t.id)) and (not t.theme or has(s, 'gate_' .. t.theme))
+  end)
+end
+function M.activeRes(s)
+  return filter(A.RESONANCES, function(r) return every(r.pair, function(p) return has(s, p) end) end)
+end
+local shopPool, activeRes = M.shopPool, M.activeRes
+
+M.cellXY = B.cellXY
+
+function M.newRun(meta, seed)
+  local u = meta.unlocked
+  local heat = {}
+  for k, v in pairs(meta.heat or {}) do heat[k] = v end
+  local lives = max(1, 3 + (includes(u, 'life') and 1 or 0) - ((heat.lives or 0) ~= 0 and 1 or 0))
+  seed = (seed or M.randomSeed()) % 4294967296
+  -- 난수 흐름 셋: 상점·전리품 / 세계(편성·문·사건·사령관) / 증강체. 상점을 몇 번 돌리든 같은 시드면 같은 적·같은 문이 나온다.
+  local rng, wrng, arng = mkRng(seed), mkRng(bit.bxor(seed, 0x9e3779b9)), mkRng(bit.bxor(seed, 0x85ebca6b))
+  local elites = EN.pickElites(wrng)
+  local s = {
+    rng = rng, wrng = wrng, arng = arng, seed = seed, round = 1, lives = lives, maxLives = lives,
+    gold = 6 + (includes(u, 'gold') and 3 or 0), elites = elites, heat = heat,
+    units = {}, nextId = 1, xp = 0, shop = {}, shopSize = (includes(u, 'shop6') and 6 or 5) - ((heat.shop or 0) ~= 0 and 1 or 0),
+    wave = EN.makeWave(1, wrng, elites),
+    augments = {}, items = {}, queue = {}, augChoices = {}, rewardChoices = {},
+    augRerolls = 1 + (includes(u, 'augroll') and 1 or 0), freeRerolls = 0, bonusSlots = 0, pity = 0, after = false,
+    unlocked = copy(u), stats = { won = 0, elite = 0, bestHit = 0, fresh = 0 }, newRes = {}, notes = {},
+  }
+  s.cmdChoices = slice(shuffle(wrng, ids(C.COMMANDERS)), 3)
+  push(s.queue, 'commander')
+  M.rollShop(s)
+  if includes(u, 'startaug') then push(s.queue, 'augment') end -- 사령관을 고른 뒤 굴린다 (예언자·공명술사)
+  return s
+end
+
+function M.pickCmd(s, id)
+  if s.queue[1] ~= 'commander' or not includes(s.cmdChoices, id) then return end
+  s.cmd = id
+  s.cmdChoices = {}
+  if id == 'seer' then s.augRerolls = s.augRerolls + 1 end
+  if id == 'smith' then for _ = 1, 2 do push(s.items, pick(s.rng, I.ITEMS).id) end end
+  if id == 'lord' then s.bonusSlots = s.bonusSlots + 1; s.lives = s.lives - 1; s.maxLives = s.maxLives - 1 end
+  if id == 'resonator' then
+    local function open(a) return not AUG[a].locked or includes(s.unlocked, 'a_' .. a) end
+    s.promise = pick(W(s), filter(A.RESONANCES, function(x) return every(x.pair, open) end)).id
+  end
+  shift(s.queue)
+  if s.queue[1] == 'augment' then
+    M.rollAugs(s)
+    if #s.augChoices == 0 then shift(s.queue) end
+  end
+end
+
+local topTraits
+
+-- 능력형 사령관 (라운드마다 한 번, 골드를 내고 쓴다)
+function M.useCmd(s)
+  local c = s.cmd and C.CMD[s.cmd]
+  local a = c and c.active
+  if not a or #s.queue > 0 then return nil end
+  if s.cmdUsed then return '이번 라운드에 이미 썼습니다' end
+  if s.gold < a.cost then return '골드가 부족합니다' end
+  local top = topTraits(s)[1]
+  if not top then return '먼저 유닛을 모으세요' end
+  s.gold = s.gold - a.cost
+  s.cmdUsed = true
+  M.rollShop(s, function(t) return includes(t.traits, top) end)
+  return nil
+end
+
+-- 예전 저장분에 없는 값 채우기
+function M.fixRun(s)
+  if s.xp == nil then s.xp = natXp(s.round) end
+  return s
+end
+
+-- ── 상점 (비용 1·2·3 확률, 지휘 레벨별)
+M.ODDS = { { 75, 25, 0 }, { 75, 25, 0 }, { 50, 40, 10 }, { 40, 40, 20 }, { 30, 40, 30 }, { 22, 40, 38 }, { 15, 35, 50 }, { 10, 30, 60 } }
+
+function M.buyXp(s)
+  if levelOf(s.xp).lv >= M.MAX_LV then return '지휘 레벨이 최대입니다' end
+  if s.gold < M.BUY_XP then return '골드가 부족합니다' end
+  local before = levelOf(s.xp).lv
+  s.gold = s.gold - M.BUY_XP
+  s.xp = s.xp + M.BUY_XP
+  local lv = levelOf(s.xp).lv
+  if lv > before then push(s.notes, '지휘 레벨 ' .. lv .. ' — 배치 칸 ' .. slotsOf(s)) end
+  return nil
+end
+
+local TIERS = { 1, 2, 3 }
+function M.rollShop(s, only)
+  local odds = M.ODDS[levelOf(s.xp).lv]
+  local pool = filter(shopPool(s), function(t) return not only or only(t) end)
+  -- 동방의 부름: 첫 칸은 동방 유닛 (가격 확률은 같게)
+  local east = has(s, 'gate_east') and filter(pool, function(t) return t.theme == 'east' end) or {}
+  s.shop = {}
+  for i = 0, s.shopSize - 1 do
+    local tier = pickW(s.rng, TIERS, function(t) return odds[t] end)
+    local from = (i < 1 and #east > 0) and east or pool
+    local at = filter(from, function(x) return x.cost == tier end)
+    s.shop[i + 1] = pick(s.rng, #at > 0 and at or from).id
+  end
+end
+
+function M.reroll(s)
+  if s.freeRerolls > 0 then s.freeRerolls = s.freeRerolls - 1
+  elseif s.gold >= M.rerollCost(s) then s.gold = s.gold - M.rerollCost(s)
+  else return '골드가 부족합니다' end
+  M.rollShop(s)
+  return nil
+end
+
+local function wouldMerge(s, tpl) return #filter(s.units, function(u) return u.tpl == tpl and u.star == 1 end) >= 2 end
+function M.canAdd(s, tpl) return #boardOf(s) < slotsOf(s) or #benchOf(s) < BENCH or wouldMerge(s, tpl) end
+
+function M.buy(s, i)
+  local id = s.shop[i]
+  if not id then return nil end
+  local t = UNIT[id]
+  if s.gold < t.cost then return '골드가 부족합니다' end
+  if not M.canAdd(s, id) then return '자리가 없습니다 — 유닛을 상점으로 끌어 판매하세요' end
+  s.gold = s.gold - t.cost
+  s.shop[i] = false
+  M.addUnit(s, id, 1)
+  if isCmd(s, 'twin') and (t.cost == 1 or (t.cost == 2 and rand(s.rng) < 0.5)) then
+    if M.canAdd(s, id) then M.addUnit(s, id, 1)
+    else push(s.notes, '자리가 없어 쌍둥이를 받지 못했습니다') end
+  end
+  return nil
+end
+
+function M.autoCell(s, tpl)
+  local taken = {}
+  for _, u in ipairs(s.units) do if u.pos ~= nil then taken[u.pos] = true end end
+  local order = tpl.range >= 3 and { 0, 1, 2 } or tpl.range >= 2 and { 1, 2, 0 } or { 2, 1, 0 }
+  for _, c in ipairs(order) do
+    for _, r in ipairs({ 1, 2, 0, 3 }) do
+      if not taken[c * ROWS + r] then return c * ROWS + r end
+    end
+  end
+  return nil
+end
+
+-- 같은 유닛·같은 별 3개 → 한 단계 승급 (보드에 있는 쪽을 남긴다)
+local function mergeAll(s)
+  local again = true
+  while again do
+    again = false
+    for _, u in ipairs(s.units) do
+      if u.star < 3 then
+        local same = filter(s.units, function(o) return o.tpl == u.tpl and o.star == u.star end)
+        if #same >= 3 then
+          B.sort(same, function(a, b) return (b.pos ~= nil and 1 or 0) - (a.pos ~= nil and 1 or 0) end)
+          local keep, rest = same[1], { same[2], same[3] }
+          local was = evoOf(keep) ~= nil
+          keep.star = keep.star + 1
+          keep.bonus = max(keep.bonus, rest[1].bonus, rest[2].bonus)
+          for _, r in ipairs(rest) do
+            for _, it in ipairs(r.items) do
+              local items = copy(keep.items)
+              push(items, it)
+              local nx = I.combine(items)
+              if #nx <= 3 then keep.items = nx else push(s.items, it) end
+            end
+            table.remove(s.units, indexOf(s.units, r))
+          end
+          push(s.notes, '★ ' .. UNIT[keep.tpl].name .. ' ★' .. keep.star .. ' 승급!')
+          evoNote(s, keep, was)
+          again = true
+          break
+        end
+      end
+    end
+  end
+end
+
+function M.addUnit(s, tpl, star)
+  local u = { id = s.nextId, tpl = tpl, star = star, items = {}, pos = nil, bonus = 0 }
+  s.nextId = s.nextId + 1
+  if #boardOf(s) < slotsOf(s) then u.pos = M.autoCell(s, UNIT[tpl]) end
+  push(s.units, u)
+  mergeAll(s)
+  if #benchOf(s) > BENCH and includes(s.units, u) then
+    M.sell(s, u.id)
+    push(s.notes, '대기석이 가득 차 ' .. UNIT[tpl].name .. '을(를) 골드로 바꿨습니다')
+  end
+end
+
+function M.sell(s, id)
+  local i
+  for k, u in ipairs(s.units) do if u.id == id then i = k; break end end
+  if not i then return 0 end
+  local u = table.remove(s.units, i)
+  for _, it in ipairs(u.items) do push(s.items, it) end
+  local v = M.sellValue(u)
+  s.gold = s.gold + v
+  return v
+end
+
+local function unitById(s, id) return find(s.units, function(x) return x.id == id end) end
+M.unitById = unitById
+
+-- dest: 칸 번호 또는 nil(대기석). 다른 유닛이 있으면 자리를 바꾼다.
+function M.move(s, id, dest)
+  local u = unitById(s, id)
+  if not u or u.pos == dest then return nil end
+  if dest == nil then
+    if #benchOf(s) >= BENCH then return '대기석이 가득 찼습니다' end
+    u.pos = nil
+    return nil
+  end
+  local other = find(s.units, function(x) return x.pos == dest end)
+  if other then other.pos = u.pos; u.pos = dest; return nil end
+  if u.pos == nil and #boardOf(s) >= slotsOf(s) then return '이번 라운드는 ' .. slotsOf(s) .. '명까지 배치할 수 있습니다' end
+  u.pos = dest
+  return nil
+end
+
+-- idx: 가방 칸 (1부터)
+function M.equip(s, idx, unitId)
+  local u = unitById(s, unitId)
+  if not u or idx < 1 or idx > #s.items then return nil end
+  local items = copy(u.items)
+  push(items, s.items[idx])
+  local nx = I.combine(items)
+  if #nx > 3 then return '아이템은 유닛당 3개까지' end
+  local made = find(nx, function(i) return not includes(u.items, i) and ITEM[i].from and not ITEM[i].tier end)
+  local was = evoOf(u) ~= nil
+  table.remove(s.items, idx)
+  u.items = nx
+  if made then push(s.notes, '조합! ' .. ITEM[made].name) end
+  evoNote(s, u, was)
+  return nil
+end
+
+-- ── 시너지: { id, count, tier, x, crest }
+function M.synergies(s)
+  local got, cnt = {}, {}
+  for _, u in ipairs(boardOf(s)) do
+    local g = got[u.tpl] or {}
+    got[u.tpl] = g
+    local ts = UNIT[u.tpl].traits
+    if includes(u.items, 'seal') then ts = copy(ts); push(ts, 'east') end
+    for _, t in ipairs(ts) do
+      if not g[t] then g[t] = true; cnt[t] = (cnt[t] or 0) + 1 end
+    end
+  end
+  local out = {}
+  for _, id in ipairs(T.TRAIT_IDS) do
+    local crest = has(s, 'crest_' .. id)
+    local count = (cnt[id] or 0) + (crest and 1 or 0) + ((id == 'east' and has(s, 'gate_east')) and 1 or 0)
+    local tier = 0
+    for _, n in ipairs(T.TRAITS[id].tiers) do if count >= n then tier = tier + 1 end end
+    if count > 0 then push(out, { id = id, count = count, tier = tier, x = crest and 2 or 1, crest = crest }) end
+  end
+  return B.sort(out, function(a, b)
+    local d = b.tier - a.tier
+    if d ~= 0 then return d end
+    return b.count - a.count
+  end)
+end
+
+-- 보유 유닛 전체(대기석 포함)에서 많이 모은 특성 순 → 증강체·보상 제안 편향
+topTraits = function(s)
+  local cnt, order, seen = {}, {}, {}
+  for _, u in ipairs(s.units) do
+    if not seen[u.tpl] then
+      seen[u.tpl] = true
+      for _, t in ipairs(UNIT[u.tpl].traits) do
+        if not cnt[t] then cnt[t] = 0; push(order, t) end
+        cnt[t] = cnt[t] + 1
+      end
+    end
+  end
+  return B.sort(order, function(a, b) return cnt[b] - cnt[a] end)
+end
+M.topTraits = topTraits
+
+-- ── 전투
+function M.buildBattle(s)
+  local res = ids(activeRes(s))
+  local function hasX(id) return has(s, id) or includes(res, id) end
+  local mods = {}
+  for _, id in ipairs(s.augments) do
+    local a = AUG[id]
+    local m = a and a.mod and a.mod(hasX)
+    if m then push(mods, m) end
+  end
+  for _, sy in ipairs(M.synergies(s)) do if sy.tier > 0 then push(mods, T.TRAITS[sy.id].mod(sy.tier, sy.x)) end end
+  -- 샌드박스는 칸 제한 없이 놓되, 고독한 영웅의 빈 칸 계산은 그 라운드의 칸 수 기준
+  local slots = s.sandbox and max(#boardOf(s), levelOf(natXp(s.round)).lv + 2) or slotsOf(s)
+  local b = B.new({ [0] = mods, [1] = {} }, floor(rand(s.rng) * 2147483648), slots)
+  for _, u in ipairs(boardOf(s)) do
+    local x, y = B.cellXY(u.pos, 0)
+    local base, e = M.tplOf(u.tpl), evoOf(u)
+    local t = base
+    if e then
+      t = {}
+      for k, v in pairs(base) do t[k] = v end
+      t.skillName, t.skillDesc, t.skill = e.name, e.desc, e.skill
+      if e.own then
+        t.own = function()
+          local a = base.own and base.own() or {}
+          for _, m in ipairs(e.own()) do push(a, m) end
+          return a
+        end
+      end
+    end
+    local f = b:add(t, u.star, 0, x, y, 1 + u.bonus)
+    f.owner = u.id
+    for _, it in ipairs(u.items) do ITEM[it].apply(f) end
+  end
+  for _, sp in ipairs(s.wave.spawns) do
+    local x, y = B.cellXY(sp.cell, 1)
+    local t = M.tplOf(sp.tpl)
+    if t then
+      local f = b:add(t, sp.star or 1, 1, x, y, sp.mult * M.heatMult(s))
+      if sp.aff then EN.applyAffix(f, sp.aff) end
+      if sp.armor then f.armor = f.armor + sp.armor end
+    end
+  end
+  if heatRank(s, 'timer') ~= 0 then b.limit = 35 end
+  if s.endless then b.limit = min(b.limit ~= 0 and b.limit or 60, 60) end -- 무한 원정은 다 쓰러뜨려야 이긴다
+  b:start()
+  return b
+end
+
+-- 전투 결과 집계만 (런 상태는 안 바꾼다 → 샌드박스도 쓴다)
+function M.summarize(s, b)
+  local g = 0
+  while not b.done and g < 60 * 80 do b:step(B.STEP); g = g + 1 end
+  local agg, dmg = {}, {}
+  for _, f in ipairs(b.fighters) do
+    if f.side == 0 then
+      local key = f.owner ~= nil and 'u' .. f.owner or f.tpl.id
+      local e = agg[key]
+      if not e then
+        e = { id = f.tpl.id, name = f.name, emoji = f.emoji, star = f.owner ~= nil and f.star or 0, v = 0, taken = 0, n = 0 }
+        agg[key] = e
+        push(dmg, e)
+      end
+      e.v = e.v + f.dealt
+      e.taken = e.taken + f.taken
+      e.n = e.n + 1
+    end
+  end
+  local counts = {}
+  for k, v in pairs(b.counts) do counts[k] = v end
+  return {
+    win = b.win, label = s.wave.label, kind = s.wave.kind, time = b.t, dmg = B.sort(dmg, function(a, c) return c.v - a.v end),
+    counts = counts, maxHit = b.maxHit, growth = 0, loot = (b.counts.treasure or 0) * (4 + s.round),
+  }
+end
+
+local queueAug, giveBonus, rollRewards, forge, queuePath, advance, finishPick
+function M.isAugRound(r) return includes(M.AUG_ROUNDS, r) or (r > MAX_ROUND and (r - MAX_ROUND) % 3 == 1) end
+
+function M.endBattle(s, b)
+  local sum = M.summarize(s, b)
+  local win, kind = sum.win, sum.kind
+  s.gold = s.gold + sum.loot
+  s.stats.bestHit = max(s.stats.bestHit, b.maxHit)
+  if win then
+    s.stats.won = s.stats.won + 1
+    if kind ~= 'normal' then s.stats.elite = s.stats.elite + 1 end
+    if has(s, 'growth') then sum.growth = some(activeRes(s), function(r) return r.id == 'res_legend' end) and 0.16 or 0.08 end
+    if isCmd(s, 'drill') then sum.growth = sum.growth + 0.02 end
+    if sum.growth ~= 0 then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + sum.growth end end
+    local crowns = #filter(boardOf(s), function(u) return includes(u.items, 'crown') end)
+    if crowns > 0 then s.gold = s.gold + 3 * crowns; push(s.notes, '황금 왕관: 골드 +' .. 3 * crowns) end
+  else
+    s.lives = s.lives - 1
+    s.pity = s.pity + 1
+  end
+  s.last = sum
+  if win and s.round == MAX_ROUND and not s.endless then s.over = 'win'
+  elseif s.lives <= 0 then s.over = 'lose' end
+  if s.over then return sum end
+  s.after = true
+  local room = s.room
+  if M.isAugRound(s.round) or (not win and kind == 'boss') then queueAug(s) end
+  if win and room and room.kind == 'elite' then queueAug(s, 'goldaug') end -- 정예 조우 보상
+  if win and room and room.bonus then giveBonus(s, room.bonus) end
+  if win then push(s.queue, 'reward'); rollRewards(s, kind ~= 'normal' and not (room and room.kind == 'elite')) end
+  if win and room and room.kind == 'treasure' and not sum.counts.escaped then forge(s, 'relic') end -- 숨은 조건: 보물 고블린을 하나도 놓치지 않으면
+  if win and s.endless and kind == 'boss' then forge(s, 'radiant') end
+  queuePath(s)
+  if #s.queue == 0 then advance(s) end
+  return sum
+end
+
+function M.bonusText(b)
+  return b.k == 'gold' and '골드 +' .. b.n or b.k == 'item' and '아이템 +1' or b.k == 'xp' and '경험치 +' .. b.n or '무료 새로고침 +' .. b.n
+end
+giveBonus = function(s, b)
+  if b.k == 'gold' then s.gold = s.gold + b.n
+  elseif b.k == 'item' then push(s.items, pick(s.rng, I.ITEMS).id)
+  elseif b.k == 'xp' then s.xp = s.xp + b.n
+  else s.freeRerolls = s.freeRerolls + b.n end
+  push(s.notes, '갈림길 보너스: ' .. M.bonusText(b))
+end
+
+-- ── 갈림길
+local DEF_ELITES = { [5] = 'troll', [10] = 'scorpion', [15] = 'boss' }
+local function eliteAt(s, r) return (s.elites or DEF_ELITES)[r] end
+local function nextRound(s) return (s.last and s.last.win == false and s.round == MAX_ROUND) and s.round or s.round + 1 end
+function M.isFixed(s, r) return r <= 1 or r == MAX_ROUND or eliteAt(s, r) ~= nil end
+
+queuePath = function(s)
+  s.room = nil
+  local r = nextRound(s)
+  if s.sandbox or M.isFixed(s, r) then return end
+  local w = { { 'fight', 3 }, { 'treasure', 1 }, { 'event', 1.6 } }
+  if r >= 3 then push(w, { 'elite', 1 }); push(w, { 'shop', 1 }) end
+  if r >= 4 then push(w, { 'rest', s.lives < s.maxLives and 1.6 or 0.8 }) end
+  local kinds = {}
+  while #kinds < 3 do
+    local cand = filter(w, function(x) return not includes(kinds, x[1]) end)
+    push(kinds, pickW(W(s), cand, function(x) return x[2] end)[1])
+  end
+  if not some(kinds, function(k) return k == 'fight' or k == 'elite' or k == 'treasure' end) then kinds[3] = 'fight' end -- 싸울 문은 늘 하나 이상
+  s.paths = {}
+  for i, k in ipairs(kinds) do
+    if k == 'fight' then
+      s.paths[i] = { kind = k, bonus = pick(W(s), { { k = 'gold', n = 3 + ceil(r * 0.5) }, { k = 'item' }, { k = 'xp', n = 4 }, { k = 'reroll', n = 3 } }) }
+    elseif k == 'event' then
+      s.paths[i] = { kind = k, event = pick(W(s), EV.EVENTS).id }
+    else
+      s.paths[i] = { kind = k }
+    end
+  end
+  push(s.queue, 'path')
+end
+
+function M.pickPath(s, i)
+  local d = s.paths and s.paths[i]
+  if s.queue[1] ~= 'path' or not d then return end
+  s.room = d
+  s.paths = {}
+  finishPick(s)
+end
+
+-- 전투 없는 방에서 '다음으로'
+function M.leaveRoom(s)
+  if #s.queue > 0 or #s.wave.spawns > 0 or s.over or s.sandbox then return end
+  s.after = true
+  s.last = nil
+  queuePath(s)
+  if #s.queue == 0 then advance(s) end
+end
+
+-- ── 떠돌이 상인: 기본 아이템 둘, 조합 아이템 하나, 증강체 하나
+local function rollOffers(s)
+  local aug = filter(A.AUGMENTS, function(a)
+    return a.rarity < 3 and not has(s, a.id) and not a.crest and (not a.locked or includes(s.unlocked, 'a_' .. a.id))
+  end)
+  local its = shuffle(W(s), copy(I.ITEMS))
+  s.offers = { { kind = 'item', id = its[1].id, price = 4 }, { kind = 'item', id = its[2].id, price = 4 } }
+  push(s.offers, { kind = 'item', id = pick(W(s), I.COMBOS).id, price = 10 })
+  if #aug > 0 then push(s.offers, { kind = 'aug', id = pick(W(s), aug).id, price = 12 }) end
+end
+
+local ctx
+
+function M.buyOffer(s, i)
+  local o = s.offers and s.offers[i]
+  if not o or o.sold or s.queue[1] ~= 'room' then return nil end
+  if s.gold < o.price then return '골드가 부족합니다' end
+  s.gold = s.gold - o.price
+  o.sold = true
+  if o.kind == 'item' then push(s.items, o.id)
+  else
+    local before = ids(activeRes(s))
+    push(s.augments, o.id)
+    if AUG[o.id].onPick then AUG[o.id].onPick(ctx(s)) end
+    for _, r in ipairs(ids(activeRes(s))) do if not includes(before, r) then push(s.newRes, r) end end
+  end
+  return nil
+end
+
+-- ── 휴식처: 셋 중 하나
+M.REST = {
+  { id = 'life', name = '쉬어 간다', desc = '생명 +1' },
+  { id = 'train', name = '단련한다', desc = '배치된 유닛 전원 영구 +15%' },
+  { id = 'study', name = '전략을 짠다', desc = '지휘 경험치 +8' },
+}
+
+function M.rest(s, id)
+  if s.queue[1] ~= 'room' or not s.room or s.room.kind ~= 'rest' then return nil end
+  if id == 'life' then
+    if s.lives >= s.maxLives then return '생명이 가득합니다' end
+    s.lives = s.lives + 1
+  elseif id == 'train' then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + 0.15 end
+  else s.xp = s.xp + 8 end
+  shift(s.queue)
+  return nil
+end
+
+-- ── 사건
+local function evCtx(s)
+  return {
+    s = s,
+    addUnit = function(t, star) M.addUnit(s, t, star) end,
+    addItem = function(id)
+      local it
+      if id == 'combo' then it = pick(s.rng, I.COMBOS)
+      elseif id then it = ITEM[id]
+      else it = pick(s.rng, I.ITEMS) end
+      push(s.items, it.id)
+      return it.name
+    end,
+    augment = function(rarity)
+      s.augOnly = rarity
+      M.rollAugs(s)
+      if #s.augChoices > 0 then insert2(s.queue, 'augment') else s.augOnly = nil end
+    end,
+    forge = function(kind) if forge(s, kind) then insert2(s.queue, 'reward') end end,
+    grantAug = function(id)
+      push(s.augments, id)
+      if AUG[id].onPick then AUG[id].onPick(ctx(s)) end
+    end,
+    topTpl = function(cost)
+      local top = topTraits(s)
+      local pool = filter(shopPool(s), function(t) return not cost or t.cost == cost end)
+      local hit = find(pool, function(t) return includes(t.traits, top[1]) end)
+      return (hit or pick(s.rng, pool)).id
+    end,
+    best = function()
+      local a = boardOf(s)
+      return B.sort(a, function(x, y) return UNIT[y.tpl].cost * 3 ^ y.star - UNIT[x.tpl].cost * 3 ^ x.star end)[1]
+    end,
+    rand = function() return rand(s.rng) end,
+  }
+end
+
+local function eventChoice(s, i)
+  local ev = EV.EVENT[s.room and s.room.event or '']
+  return ev and ev.choices[i]
+end
+function M.eventCan(s, i)
+  local c = eventChoice(s, i)
+  if c and c.can then return c.can(evCtx(s)) end
+  return nil
+end
+
+function M.eventPick(s, i)
+  local c = eventChoice(s, i)
+  if s.queue[1] ~= 'room' or not c then return nil end
+  local no = M.eventCan(s, i)
+  if no then return no end
+  push(s.notes, c.apply(evCtx(s)))
+  shift(s.queue)
+  return nil
+end
+
+function M.leaveShop(s) if s.queue[1] == 'room' and s.room and s.room.kind == 'shop' then shift(s.queue) end end
+
+-- 고를 증강체가 남아 있을 때만 (무한 원정에서 다 모으면 건너뜀)
+function M.isAugQ(q) return q == 'augment' or q == 'goldaug' end
+local isAugQ = M.isAugQ
+queueAug = function(s, kind)
+  push(s.queue, kind or 'augment')
+  if #s.queue > 1 then return end -- 앞 선택을 마치면 finishPick이 굴린다
+  M.rollAugs(s)
+  if #s.augChoices == 0 then table.remove(s.queue) end
+end
+
+-- 15R 클리어 뒤 계속 (엔드리스): 보스 전리품을 받고 16R로
+function M.goEndless(s)
+  if s.over ~= 'win' or s.endless or s.sandbox then return end
+  s.endless = { won = s.stats.won, elite = s.stats.elite, fresh = s.stats.fresh }
+  local e = {}
+  for k, v in pairs(s.elites or {}) do e[k] = v end
+  for k, v in pairs(EN.endlessElites(W(s))) do e[k] = v end
+  s.elites = e
+  s.over = nil
+  s.after = true
+  push(s.queue, 'reward')
+  if not forge(s, 'radiant') then rollRewards(s, true) end
+end
+
+function M.income(s, won)
+  return 5 + floor(s.round / 3) + (won and 1 or 2) + (has(s, 'midas') and 2 or 0) - heatRank(s, 'income')
+end
+
+advance = function(s)
+  s.after = false
+  local won = true
+  if s.last then won = s.last.win end
+  if won or s.round ~= MAX_ROUND then s.round = s.round + 1 end -- 15R 보스에게 지면 재도전
+  s.xp = s.xp + M.XP_PER_ROUND
+  local interest = isCmd(s, 'merchant') and min(3, floor(s.gold / 10)) or 0 -- TFT 이자처럼 수입 전 골드 기준
+  s.gold = s.gold + (M.income(s, won) + interest)
+  if interest ~= 0 then push(s.notes, '금화 상인: 이자 +' .. interest .. ' 골드') end
+  if isCmd(s, 'smith') and s.round % 4 == 0 then
+    local it = pick(s.rng, I.ITEMS)
+    push(s.items, it.id)
+    push(s.notes, '대장장이: ' .. it.name)
+  end
+  s.cmdUsed = false
+  s.freeRerolls = max(s.freeRerolls, has(s, 'midas') and 1 or 0) -- 갈림길 보너스로 받은 무료 새로고침은 남긴다
+  local room = s.room or { kind = 'fight' }
+  s.wave = roomWave(s, room)
+  if includes(M.PEACE, room.kind) then
+    push(s.queue, 'room')
+    if room.kind == 'shop' then rollOffers(s) end
+  end
+  M.rollShop(s)
+end
+
+finishPick = function(s)
+  shift(s.queue)
+  -- 증강체가 연달아 있으면 (증강체 라운드 + 정예 조우) 차례가 왔을 때 굴린다
+  while isAugQ(s.queue[1]) and #s.augChoices == 0 do
+    M.rollAugs(s)
+    if #s.augChoices > 0 then break end
+    shift(s.queue)
+  end
+  if #s.queue == 0 and s.after then advance(s) end
+end
+
+-- ── 증강체
+local function formsRes(s, id)
+  return some(A.RESONANCES, function(r)
+    return includes(r.pair, id) and some(r.pair, function(p) return p ~= id and has(s, p) end)
+  end)
+end
+
+function M.rollAugs(s)
+  local top = topTraits(s)
+  local top2 = slice(top, 2)
+  local all = filter(A.AUGMENTS, function(a)
+    return not has(s, a.id) and (not a.locked or includes(s.unlocked, 'a_' .. a.id)) and (not a.crest or includes(top, a.crest))
+  end)
+  local only = s.queue[1] == 'goldaug' and 2 or s.augOnly
+  local pool = all
+  if only and some(all, function(a) return a.rarity == only end) then pool = filter(all, function(a) return a.rarity == only end) end
+  local late = s.round >= 7
+  local function w(a)
+    local base = a.rarity == 1 and (late and 3 or 5) or a.rarity == 2 and 4 or (late and 2.2 or 1.2)
+    return (s.pity > 0 and a.rarity == 1) and base * 0.1 or base -- 역전의 기회: 실버 거의 안 나옴
+  end
+  local out = {}
+  local n = (isCmd(s, 'seer') and 4 or 3) - heatRank(s, 'drought')
+  local pr = s.promise and find(A.RESONANCES, function(r) return r.id == s.promise end)
+  local pair = pr and pr.pair
+  local promised = pair and find(pool, function(a) return includes(pair, a.id) end)
+  if promised then push(out, promised) end
+  -- 한 칸은 지금 빌드에 맞는 것 (공명 상대 / 주력 특성) → 운보다 계획
+  local fits = filter(pool, function(a)
+    return not includes(out, a) and (formsRes(s, a.id) or (a.fit ~= nil and some(a.fit, function(t) return includes(top2, t) end)))
+  end)
+  if #fits > 0 then push(out, pickW(Ar(s), fits, w)) end
+  while #out < n do
+    local rest = filter(pool, function(a) return not includes(out, a) end)
+    if #rest == 0 then break end
+    push(out, pickW(Ar(s), rest, w))
+  end
+  s.augChoices = shuffle(Ar(s), ids(out))
+end
+
+function M.rerollAugs(s)
+  if s.augRerolls <= 0 or not isAugQ(s.queue[1]) then return end
+  s.augRerolls = s.augRerolls - 1
+  M.rollAugs(s)
+end
+
+ctx = function(s)
+  return {
+    gold = function(n) s.gold = s.gold + n end,
+    addUnit = function(t, star) M.addUnit(s, t, star) end,
+    addItem = function() push(s.items, pick(s.rng, I.ITEMS).id) end,
+    bestUnitTpl = function()
+      local a = B.sort(copy(s.units), function(x, y)
+        local d = UNIT[y.tpl].cost - UNIT[x.tpl].cost
+        if d ~= 0 then return d end
+        return y.star - x.star
+      end)
+      return a[1] and a[1].tpl or nil
+    end,
+    rand = function() return rand(s.rng) end,
+    refreshShop = function() M.rollShop(s) end,
+  }
+end
+
+-- 반환: 이번에 새로 켜진 공명 id
+function M.pickAug(s, id)
+  if not isAugQ(s.queue[1]) or not includes(s.augChoices, id) then return {} end
+  local before = ids(activeRes(s))
+  push(s.augments, id)
+  s.pity = 0
+  s.augChoices = {}
+  s.augOnly = nil
+  -- 공명술사: 약속한 짝을 고르면 다음에 나머지 짝, 다른 걸 고르거나 공명이 켜지면 끝
+  local pr = s.promise and find(A.RESONANCES, function(r) return r.id == s.promise end)
+  local pp = pr and pr.pair
+  if not (pp and includes(pp, id)) or every(pp, function(p) return has(s, p) end) then s.promise = nil end
+  if AUG[id].onPick then AUG[id].onPick(ctx(s)) end
+  local fresh = filter(ids(activeRes(s)), function(r) return not includes(before, r) end)
+  for _, r in ipairs(fresh) do push(s.newRes, r) end
+  finishPick(s)
+  return fresh
+end
+
+-- ── 전리품: { kind = 'unit', tpl, star } | { kind = 'gold', n } | { kind = 'item', ids } | { kind = 'train', n } | { kind = 'slot' }
+rollRewards = function(s, rare)
+  local kinds = { 'unit', 'gold', 'item', 'train' }
+  if (rare or rand(s.rng) < 0.3) and slotsOf(s) < 12 then push(kinds, 'slot') end
+  local top = slice(topTraits(s), 2)
+  local tier = min(3, 1 + floor(s.round / 4))
+  shuffle(s.rng, kinds)
+  s.rewardChoices = {}
+  for i = 1, min(3, #kinds) do
+    local k, r = kinds[i], nil
+    if k == 'unit' then
+      local pool = filter(shopPool(s), function(t) return t.cost == tier or t.cost == tier - 1 end)
+      local fit = filter(pool, function(t) return some(t.traits, function(x) return includes(top, x) end) end)
+      local src = pool
+      if #fit > 0 and rand(s.rng) < 0.7 then src = fit end
+      r = { kind = 'unit', tpl = pick(s.rng, src).id, star = rare and 2 or 1 }
+    elseif k == 'gold' then r = { kind = 'gold', n = (4 + ceil(s.round * 0.7)) * (rare and 2 or 1) }
+    elseif k == 'item' then
+      local list = {}
+      for j = 1, rare and 2 or 1 do list[j] = pick(s.rng, I.ITEMS).id end
+      r = { kind = 'item', ids = list }
+    elseif k == 'train' then r = { kind = 'train', n = rare and 0.2 or 0.1 }
+    else r = { kind = 'slot' } end
+    s.rewardChoices[i] = r
+  end
+end
+
+-- ── 숨은 아이템 (유물 모루·찬란한 무기고처럼 셋 중 하나를 고른다). 전리품 자리를 대신한다. kind: 'relic' | 'radiant'
+function M.forgeChoices(s, kind)
+  local held = {}
+  for _, i in ipairs(s.items) do held[i] = true end
+  for _, u in ipairs(s.units) do for _, i in ipairs(u.items) do held[i] = true end end
+  if kind == 'relic' then
+    return slice(shuffle(s.rng, ids(filter(I.RELICS, function(r) return not held[r.id] end))), 3)
+  end
+  -- 찬란한 무기고: 가진 조합 아이템이 있으면 그 강화판이 한 칸
+  local mine = slice(shuffle(s.rng, ids(filter(I.COMBOS, function(c) return held[c.id] end))), 1)
+  local all = shuffle(s.rng, ids(I.COMBOS))
+  local out, seen = {}, {}
+  for _, list in ipairs({ mine, all }) do
+    for _, id in ipairs(list) do
+      if not seen[id] then seen[id] = true; push(out, id) end
+    end
+  end
+  return map(slice(out, 3), function(id) return 'rad_' .. id end)
+end
+forge = function(s, kind)
+  local list = M.forgeChoices(s, kind)
+  if #list == 0 then return false end
+  s.forge = kind
+  s.rewardChoices = map(list, function(id) return { kind = 'item', ids = { id } } end)
+  return true
+end
+
+function M.pickReward(s, i)
+  local r = s.rewardChoices[i]
+  if s.queue[1] ~= 'reward' or not r then return end
+  if r.kind == 'unit' then M.addUnit(s, r.tpl, r.star)
+  elseif r.kind == 'gold' then s.gold = s.gold + r.n
+  elseif r.kind == 'item' then for _, id in ipairs(r.ids) do push(s.items, id) end
+  elseif r.kind == 'train' then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + r.n end
+  else s.bonusSlots = s.bonusSlots + 1 end
+  s.rewardChoices = {}
+  s.forge = nil
+  finishPick(s)
+end
+
+-- ── 샌드박스: 골드·생명 없이 양쪽 진영을 마음대로 놓고 시험한다. 합체·보상·라운드 진행은 없다.
+function M.newSandbox()
+  local s = M.newRun({ unlocked = {} })
+  s.sandbox, s.round, s.gold, s.shop, s.bonusSlots, s.augRerolls, s.queue, s.cmdChoices = true, 10, 0, {}, 12, 0, {}, {}
+  s.wave = { label = '샌드박스', kind = 'normal', spawns = {} }
+  return s
+end
+
+local function sandMult(s, tpl) return EN.ENEMIES[tpl] and EN.enemyMult(s.round) or 1 end
+
+-- 적 강도 = 그 라운드의 적 배율 (아군 유닛·영웅을 적 쪽에 놓으면 배율 없이 별만)
+function M.sandRound(s, r)
+  s.round = max(1, min(MAX_ROUND, r))
+  for _, sp in ipairs(s.wave.spawns) do sp.mult = sandMult(s, sp.tpl) end
+end
+
+function M.sandAlly(s, tpl, cell, star)
+  if not UNIT[tpl] then return end
+  s.units = filter(s.units, function(u) return u.pos ~= cell end)
+  push(s.units, { id = s.nextId, tpl = tpl, star = star, items = {}, pos = cell, bonus = 0 })
+  s.nextId = s.nextId + 1
+end
+
+function M.sandEnemy(s, tpl, cell, star, aff)
+  if not M.tplOf(tpl) then return end
+  s.wave.spawns = filter(s.wave.spawns, function(sp) return sp.cell ~= cell end)
+  push(s.wave.spawns, { tpl = tpl, cell = cell, mult = sandMult(s, tpl), star = star, aff = (EN.ENEMIES[tpl] and aff) and aff or nil })
+end
+
+-- 지우개: 아이템이 있으면 아이템부터, 다음엔 유닛
+function M.sandErase(s, side, cell)
+  if side == 1 then s.wave.spawns = filter(s.wave.spawns, function(sp) return sp.cell ~= cell end); return end
+  local u = find(s.units, function(x) return x.pos == cell end)
+  if u and #u.items > 0 then u.items = {}
+  else s.units = filter(s.units, function(x) return x.pos ~= cell end) end
+end
+
+function M.sandWave(s, r, elite)
+  local elites = {}
+  for k, v in pairs(s.elites or {}) do elites[k] = v end
+  if elite then elites[r] = elite end
+  M.sandRound(s, r)
+  s.wave = EN.makeWave(r, s.rng, elites)
+end
+
+function M.sandAug(s, id)
+  if has(s, id) then s.augments = filter(s.augments, function(a) return a ~= id end)
+  else push(s.augments, id) end
+end
+
+return M

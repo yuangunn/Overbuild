@@ -67,8 +67,8 @@ src/ui/
   arena.ts           캔버스 전투 연출
 scripts/sim.ts       헤드리스 검증
 scripts/levels.ts    라운드별 레벨 통계 (scripts/bot.ts의 봇으로 원정을 돌린다)
-scripts/parity.ts    LÖVE판 비교용: 같은 시드 전투 300판의 편성·결과를 Lua 표로 낸다
-love/                LÖVE판 (이식 중): core/ = src/core를 옮긴 규칙, main.lua = 전투 보기, test/parity.lua = TS판과 비교
+scripts/parity.ts    LÖVE판 비교용: 같은 입력으로 TS를 돌려(전투·편성·봇 한 판·샌드박스·시드) 입력과 결과를 Lua 표로 낸다
+love/                LÖVE판 (이식 중): core/ = src/core를 옮긴 규칙, main.lua = 전투 보기, test/ = 봇·TS판과 비교
 ```
 
 ## 콘텐츠 추가

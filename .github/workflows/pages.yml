@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # LÖVE판 규칙이 TS판과 같은 결과를 내는지 (같은 시드 300판)
+      # LÖVE판 규칙이 TS판과 같은 결과를 내는지 (전투·편성·봇 한 판·샌드박스를 같은 입력으로)
       - run: sudo apt-get install -y luajit && npm run parity
       - run: npm run build
       - uses: actions/configure-pages@v6

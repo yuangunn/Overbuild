@@ -18,7 +18,9 @@ local function blast(b, f, r, dmg, sides, color)
   end
 end
 
+M.ENEMY_LIST = {} -- 정의 순서 그대로 (TS Object.values(ENEMIES)와 같은 순서)
 local function E(o)
+  M.ENEMY_LIST[#M.ENEMY_LIST + 1] = o
   o.cost = o.cost or 0
   o.traits = o.traits or {}
   o.skillName = o.skillName or ''
@@ -350,6 +352,17 @@ function M.pickElites(rng)
   local a = pick(rng, M.ELITES[5])
   return { [5] = a, [10] = pick(rng, M.ELITES[10]), [15] = 'boss' }
 end
+-- 무한 원정: 20·30·40… 정예(넷 중 하나), 25·35·45… 최종 보스 재등장
+function M.endlessElites(rng)
+  local pool = {}
+  for _, k in ipairs({ 5, 10 }) do for _, x in ipairs(M.ELITES[k]) do pool[#pool + 1] = x end end
+  local out = {}
+  for i = 0, 16 do
+    local r = 20 + i * 5
+    out[r] = r % 10 == 5 and 'boss' or pick(rng, pool)
+  end
+  return out
+end
 
 -- 구역별 편성: n = 이번 라운드 적 수. 각 편성은 기믹 하나를 가진다
 local function fill(n, head, rest, rng)
@@ -431,6 +444,26 @@ function M.makeWave(r, rng, elites)
     hints[#hints + 1] = '보물 고블린: 10초 안에 잡으면 골드'
   end
   return { label = M.ZONE[z] .. ' · ' .. e.name, kind = 'normal', spawns = spawns, hint = #hints > 0 and table.concat(hints, ' · ') or nil }
+end
+
+-- 갈림길 보물 방: 그 라운드 편성에서 둘만 남기고 보물 고블린 셋
+function M.treasureWave(r, rng)
+  local keep = {}
+  for _, sp in ipairs(M.makeWave(r, rng, {}).spawns) do
+    if sp.tpl ~= 'treasure' and #keep < 2 then keep[#keep + 1] = sp end
+  end
+  local spawns = {}
+  for i, sp in ipairs(keep) do spawns[i] = sp end
+  local gob = 0
+  for _, c in ipairs({ 8, 9, 10, 11, 4, 5, 6, 7 }) do
+    local taken = false
+    for _, sp in ipairs(keep) do if sp.cell == c then taken = true end end
+    if not taken and gob < 3 then
+      gob = gob + 1
+      spawns[#spawns + 1] = { tpl = 'treasure', cell = c, mult = M.enemyMult(r) }
+    end
+  end
+  return { label = '보물 창고', kind = 'normal', spawns = spawns, hint = '보물 고블린 셋 — 도망치기 전에 잡을수록 골드' }
 end
 
 return M
