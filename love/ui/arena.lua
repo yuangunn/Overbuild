@@ -95,8 +95,11 @@ local STYLE_COLORS = {
   poison = { '#d4ff7a', '#8bd84a' }, dark = { '#ff8aa0', '#b8324c', '#7a2fb8' }, shock = { '#ffffff', '#fff59d' }, shield = { '#e3efff', '#7fb4ff' },
 }
 
--- 도트가 고르게 보이도록 16px 정수배로 키운다
-local function pixSize(R, k) return max(32, round((R * k) / 16) * 16) end
+-- 도트가 고르게 보이도록 스프라이트 칸(16·32px)의 정수배로 키운다
+local function pixSize(R, k, cell)
+  if cell and cell > 16 then return max(cell * 2, math.ceil((R * k) / cell) * cell) end
+  return max(32, round((R * k) / 16) * 16)
+end
 local function teamColor(f)
   if f.boss then return '#ffcc4d' end
   if f.side == 1 then return '#ff5d6c' end
@@ -109,7 +112,8 @@ local function traitColor(f) return TRAIT_COLOR[f.traits[1]] or '#ff9f43' end
 local P = {}
 P.__index = P
 
--- opts: { zone = 0~3, res = { {id, name, ids = {짝 A, 짝 B, 공명}} … }, x, y, w, h = 화면 안 전장 영역, s = 칸당 픽셀 }
+-- opts: { zone = 0~3, res = { {id, name, ids = {짝 A, 짝 B, 공명}} … }, x, y, w, h = 화면 안 전장 영역, s = 칸당 픽셀,
+--         sfx = function(이름) (효과음: hit·crit·cast·explosion·heal·shield·death·zap·whoosh·boss_roar·victory·defeat) }
 function M.new(b, opts)
   local self = setmetatable({}, P)
   self.b, self.opts = b, opts
@@ -118,6 +122,7 @@ function M.new(b, opts)
   self.x0, self.y0, self.w, self.h, self.s = opts.x or 0, opts.y or 0, opts.w, opts.h, opts.s or 64
   self.px = self.s / 110
   self.res = opts.res or {}
+  self.sfx = opts.sfx or function() end
   b.keepFx = true
   self.parts, self.traces, self.nums, self.corpses, self.banners, self.cutins = {}, {}, {}, {}, {}, {}
   self.anims, self.combo, self.resShown, self.enemyDeaths = {}, {}, {}, {}
@@ -135,6 +140,7 @@ function M.new(b, opts)
   self.amb = {}
   for i = 1, 34 do self.amb[i] = { x = rnd(0, W), y = rnd(0, H), vx = rnd(-0.1, 0.1), vy = rnd(-0.1, 0.1), ph = rnd(0, TAU) } end
   self:banner('전투 개시!', '#cfe3ff')
+  for _, f in ipairs(b.fighters) do if f.boss then self.sfx('boss_roar'); break end end
   return self
 end
 
@@ -190,7 +196,9 @@ function P:ingest()
         a.ly = ((e.ty - f.y) / d) * (e.ranged and -0.35 or 1)
         a.lt = e.ranged and 0.12 or 0.2
       end
-    elseif k == 'hit' then self:hit(e)
+    elseif k == 'hit' then
+      self:hit(e)
+      self.sfx(e.crit and 'crit' or 'hit')
     elseif k == 'heal' then
       local f = self:byUid(e.uid)
       if not (f and f.summoned) then
@@ -199,18 +207,20 @@ function P:ingest()
           if n.uid == e.uid and n.heal and n.t < 0.4 then n.v = n.v + e.v; n.t = min(n.t, 0.15); merged = true; break end
         end
         if not merged then
+          self.sfx('heal')
           self.nums[#self.nums + 1] = { uid = e.uid, x = e.x, y = e.y, v = e.v, crit = false, color = '#7dffa0', t = 0, life = 0.8, j = rnd(-0.2, 0.2), heal = true }
           for _ = 1, 4 do
             self.parts[#self.parts + 1] = { x = e.x + rnd(-0.25, 0.25), y = e.y + rnd(-0.1, 0.2), vx = 0, vy = -rnd(0.4, 0.9), t = 0, life = 0.6, size = 0.05, color = '#7dffa0', kind = 'dot', g = 0, add = true, rot = 0, vr = 0 }
           end
         end
       end
-    elseif k == 'cast' then self:anim(e.uid).castT = 0
+    elseif k == 'cast' then self:anim(e.uid).castT = 0; self.sfx('cast')
     elseif k == 'spawn' then
       self:anim(e.uid).spawnT = 0
       local f = self:byUid(e.uid)
       if f then self:burst(f.x, f.y + f.size * 0.3, 10, f.tpl.id == 'spirit' and { '#d6fff6', '#7fffd4' } or { '#cfc7ff', '#8f7dff', '#5b4a8a' }, { speed = 1.4, vy = -0.6, kind = 'wisp' }) end
     elseif k == 'tele' then
+      self.sfx('whoosh')
       local smoke = { kind = 'smoke', add = false, speed = 1, size = 0.12, life = 0.6 }
       local cols = { '#4a3b66', '#7a5fa8', '#2a2140' }
       self:burst(e.x1, e.y1, 12, cols, smoke)
@@ -219,15 +229,23 @@ function P:ingest()
         self:burst(f.x, f.y, 12, cols, smoke)
         self:trace({ k = 'line', x1 = e.x1, y1 = e.y1, x2 = f.x, y2 = f.y, color = '#b48cff' }, 0.18)
       end
-    elseif k == 'death' then self:death(e)
+    elseif k == 'death' then
+      self:death(e)
+      if e.side == 1 and not e.summoned then self.sfx('death') end
+      if e.boss then self.sfx('explosion'); self.sfx('boss_roar') end
     elseif k == 'ring' then
       self:trace(e, (e.style == 'roar' or e.style == 'dark') and 0.6 or 0.45)
       self:ringParticles(e.x, e.y, e.r, e.style)
+      local st = e.style
+      if st == 'fire' or st == 'dark' or st == 'earth' or st == 'roar' then self.sfx('explosion')
+      elseif st == 'shield' or st == 'holy' then self.sfx('shield')
+      elseif st == 'shock' then self.sfx('zap') end
       if e.style == 'roar' then for i = 1, 2 do self:trace(e, 0.5, -i * 0.1) end end
     elseif k == 'shot' then
       self:trace(e, (e.style == 'snipe' or e.style == 'fire') and 0.22 or 0.15)
       if e.style == 'snipe' then self:burst(e.x2, e.y2, 10, { '#ffffff', '#fff176' }, { speed = 3 }); self:addShake(2) end
     elseif k == 'line' then
+      self.sfx('zap')
       self:trace(e, 0.28)
       self:burst(e.x2, e.y2, 4, { e.color, '#ffffff' }, { speed = 2.4, life = 0.25 })
     elseif k == 'text' then self:trace(e, 1.0)
@@ -379,8 +397,8 @@ function P:update(dt, speed)
   if self.acc > 1 then self.acc = 0 end
   if b.done and not self.ended then
     self.ended = true
-    if b.win then self:banner('승리!', '#7dffa0', true); self:slowmo(0.3, 0.9); self:zoomTo(self.lastEnemyDeath.x, self.lastEnemyDeath.y, 1.18, 1.2)
-    else self:banner('패배…', '#ff6b6b', true) end
+    if b.win then self:banner('승리!', '#7dffa0', true); self:slowmo(0.3, 0.9); self:zoomTo(self.lastEnemyDeath.x, self.lastEnemyDeath.y, 1.18, 1.2); self.sfx('victory')
+    else self:banner('패배…', '#ff6b6b', true); self.sfx('defeat') end
   end
   local vdt = dt * min(2, speed) * (self.freeze > 0 and 0.15 or self.slow)
   self.clock = self.clock + vdt
@@ -555,7 +573,7 @@ function P:corpse(c)
   local s = self.s
   local p = c.t / c.life
   local R = c.size * 0.5 * s * (c.summoned and 0.8 or 1)
-  local size = pixSize(R, c.size > 1 and 2.3 or 2.0)
+  local size = pixSize(R, c.size > 1 and 2.3 or 2.0, Spr.cell(c.id))
   lg.push()
   lg.translate(c.x * s, c.y * s + size * 0.5 - (c.summoned and p * R or 0))
   lg.rotate(c.spin * p * 1.1)
@@ -568,7 +586,7 @@ end
 function P:unit(f)
   local s, a, clock, PX = self.s, self:anim(f.uid), self.clock, self.px
   local R = f.size * 0.5 * s * (f.summoned and 0.8 or 1)
-  local size = pixSize(R, f.boss and 2.3 or 2.0)
+  local size = pixSize(R, f.boss and 2.3 or 2.0, Spr.cell(self:sprId(f)))
   local baseX, baseY = f.x * s, f.y * s + size * 0.5 -- 발밑: 스프라이트가 칸 가운데에 오게
   local X, feet = baseX, baseY
   if a.lt > 0 then
@@ -763,7 +781,7 @@ function P:drawTrace(t)
     G.gradRect(e.x * s - w, -s, w * 2, e.y * s + s, false, { { 0, e.color, 0 }, { 0.5, '#ffffff', 1 - p }, { 1, e.color, 0 } })
   elseif k == 'ghost' then
     local R = (e.r or 0.72) * 0.5 * s
-    local gs = pixSize(R, 2.0)
+    local gs = pixSize(R, 2.0, Spr.cell(e.id))
     lg.setBlendMode('add')
     lg.push()
     lg.translate(e.x * s, e.y * s + gs * 0.5)

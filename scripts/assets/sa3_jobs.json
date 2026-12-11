@@ -1,0 +1,188 @@
+[
+ {
+  "name": "bgm_title",
+  "seed": 101,
+  "prompt": "Main theme for a dark fantasy dungeon roguelike game, instrumental. Slow mysterious intro with harp and soft strings, building into a heroic orchestral melody with horns and choir pads, hopeful and adventurous, 84 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_prep",
+  "seed": 102,
+  "prompt": "Background music for the shop and planning phase of a fantasy strategy game, instrumental loop. Warm acoustic lute and guitar, light wooden flute melody, soft hand drums and pizzicato strings, relaxed and cheerful tavern mood, 96 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_battle_forest",
+  "seed": 103,
+  "prompt": "Fantasy RPG battle music in an enchanted forest, instrumental loop. Energetic string ostinato, bold French horns, taiko and snare drums, heroic and driving, steady groove, 140 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_battle_abyss",
+  "seed": 105,
+  "prompt": "Dark fantasy dungeon battle music, instrumental loop. Ominous low brass, dark male choir, pounding war drums, dissonant tremolo strings, tense and aggressive, 130 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_boss",
+  "seed": 106,
+  "prompt": "Epic final boss battle music, instrumental. Demonic choir, pipe organ, full orchestra with thunderous timpani and fast staccato strings, intense and climactic, 160 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_battle_ruins_a",
+  "seed": 201,
+  "prompt": "Fantasy RPG battle music in haunted ruins, instrumental loop. Driving low string ostinato, eerie choir, bold brass stabs, war drums, dark but heroic, 135 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_battle_ruins_b",
+  "seed": 202,
+  "prompt": "Fantasy RPG battle music in haunted ruins, instrumental loop. Driving low string ostinato, eerie choir, bold brass stabs, war drums, dark but heroic, 135 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_elite_a",
+  "seed": 203,
+  "prompt": "Fantasy RPG elite battle music against a powerful champion, instrumental loop. Urgent strings, heavy brass, pounding timpani, rising tension, 145 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_elite_b",
+  "seed": 204,
+  "prompt": "Fantasy RPG elite battle music against a powerful champion, instrumental loop. Urgent strings, heavy brass, pounding timpani, rising tension, 145 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_peace_a",
+  "seed": 205,
+  "prompt": "Calm fantasy music for a rest camp and a wandering merchant, instrumental loop. Gentle harp, soft strings, warm woodwinds, peaceful and slightly mysterious, 80 BPM",
+  "duration": 90
+ },
+ {
+  "name": "bgm_peace_b",
+  "seed": 206,
+  "prompt": "Calm fantasy music for a rest camp and a wandering merchant, instrumental loop. Gentle harp, soft strings, warm woodwinds, peaceful and slightly mysterious, 80 BPM",
+  "duration": 90
+ },
+ {
+  "name": "victory",
+  "seed": 207,
+  "prompt": "Short orchestral victory fanfare, triumphant brass and timpani, ends on a bright final chord",
+  "duration": 6
+ },
+ {
+  "name": "defeat",
+  "seed": 208,
+  "prompt": "Short orchestral defeat sting, low strings and a sad french horn, descending, ends quietly",
+  "duration": 6
+ },
+ {
+  "name": "sfx_hit",
+  "seed": 300,
+  "prompt": "a single sword slash hitting a monster, short punchy impact, short game sound effect, isolated, no music",
+  "duration": 1.5
+ },
+ {
+  "name": "sfx_crit",
+  "seed": 301,
+  "prompt": "heavy critical sword strike with a metallic ring, powerful impact, short game sound effect, isolated, no music",
+  "duration": 2
+ },
+ {
+  "name": "sfx_cast",
+  "seed": 302,
+  "prompt": "magic spell casting whoosh with a sparkling shimmer, short game sound effect, isolated, no music",
+  "duration": 2
+ },
+ {
+  "name": "sfx_explosion",
+  "seed": 303,
+  "prompt": "fiery magic explosion boom, short game sound effect, isolated, no music",
+  "duration": 3
+ },
+ {
+  "name": "sfx_heal",
+  "seed": 304,
+  "prompt": "healing magic, soft sparkling bells rising, short game sound effect, isolated, no music",
+  "duration": 2
+ },
+ {
+  "name": "sfx_shield",
+  "seed": 305,
+  "prompt": "magical shield barrier activating, glassy shimmering hum, short game sound effect, isolated, no music",
+  "duration": 2
+ },
+ {
+  "name": "sfx_death",
+  "seed": 306,
+  "prompt": "monster death groan and body falling, short game sound effect, isolated, no music",
+  "duration": 2
+ },
+ {
+  "name": "sfx_zap",
+  "seed": 307,
+  "prompt": "lightning bolt strike, electric crack and zap, short game sound effect, isolated, no music",
+  "duration": 2
+ },
+ {
+  "name": "sfx_boss_roar",
+  "seed": 308,
+  "prompt": "huge demon roar, deep and menacing, short game sound effect, isolated, no music",
+  "duration": 3
+ },
+ {
+  "name": "sfx_whoosh",
+  "seed": 309,
+  "prompt": "fast air whoosh swoosh, short game sound effect, isolated, no music",
+  "duration": 1.5
+ },
+ {
+  "name": "sfx_click",
+  "seed": 310,
+  "prompt": "soft wooden UI button click, short game sound effect, isolated, no music",
+  "duration": 1
+ },
+ {
+  "name": "sfx_coin",
+  "seed": 311,
+  "prompt": "a few gold coins clinking, single pickup, short game sound effect, isolated, no music",
+  "duration": 1.5
+ },
+ {
+  "name": "sfx_sell",
+  "seed": 312,
+  "prompt": "a handful of coins dropped on a wooden table, short game sound effect, isolated, no music",
+  "duration": 1.5
+ },
+ {
+  "name": "sfx_reroll",
+  "seed": 313,
+  "prompt": "playing cards shuffled quickly, short game sound effect, isolated, no music",
+  "duration": 1.5
+ },
+ {
+  "name": "sfx_place",
+  "seed": 314,
+  "prompt": "a wooden game piece placed on a board, soft thud, short game sound effect, isolated, no music",
+  "duration": 1
+ },
+ {
+  "name": "sfx_merge",
+  "seed": 315,
+  "prompt": "magical power up transformation, rising shimmer and a bright chime, short game sound effect, isolated, no music",
+  "duration": 2
+ },
+ {
+  "name": "sfx_levelup",
+  "seed": 316,
+  "prompt": "level up jingle with bright bells and a short brass hit, short game sound effect, isolated, no music",
+  "duration": 2.5
+ },
+ {
+  "name": "sfx_augment",
+  "seed": 317,
+  "prompt": "mystical artifact acquired, ethereal choir swell and chime, short game sound effect, isolated, no music",
+  "duration": 3
+ }
+]

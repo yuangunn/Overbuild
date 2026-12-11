@@ -19,11 +19,14 @@ function M.zoneOf(s)
 end
 
 -- 돌려주는 값: 런 상태 s, 공명 컷인 정보 res ({ id, name, ids = { 짝 A, 짝 B, 공명 } })
-function M.build(seed, round)
+-- opts.team = { 유닛 id… } 앞자리부터 이 유닛으로, opts.elite = 이 라운드 정예·보스 id
+function M.build(seed, round, opts)
+  opts = opts or {}
   local g = Rn.mkRng(seed)
   local s = R.newRun({ unlocked = ALL }, seed)
   local r = round or 1 + floor(Rn.rand(g) * 15)
   s.round = r
+  if opts.elite then s.elites[r] = opts.elite end
   s.wave = EN.makeWave(r, g, s.elites)
   -- 증강체 1~4개, 절반은 공명 짝을 하나 더
   local augs = {}
@@ -42,6 +45,7 @@ function M.build(seed, round)
     for _ = 1, floor(Rn.rand(g) * 3) do items[#items + 1] = Rn.rand(g) < 0.5 and Rn.pick(g, I.ITEMS).id or Rn.pick(g, I.COMBOS).id end
     team[i] = { tpl = Rn.pick(g, U.UNITS), star = st, items = items }
   end
+  for i, id in ipairs(opts.team or {}) do if team[i] and U.UNIT[id] then team[i].tpl = U.UNIT[id] end end
   table.sort(team, function(a, b) return a.tpl.range < b.tpl.range end)
   local cells = {}
   for col = 2, 0, -1 do for _, row in ipairs(Rn.shuffle(g, { 0, 1, 2, 3 })) do cells[#cells + 1] = col * 4 + row end end

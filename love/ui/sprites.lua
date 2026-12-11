@@ -32,7 +32,7 @@ M.SPR = {
   platino = { 'Reptile', 3, 12 },
 }
 local SPR = M.SPR
-local RIGHT = { Humanoid = true, Undead = true, Elemental = true, Demon = true, Slime = true, East = true }
+local RIGHT = { Humanoid = true, Undead = true, Elemental = true, Demon = true, Slime = true, East = true, Gen = true }
 
 local imgs, quads = {}, {}
 local function img(path)
@@ -45,15 +45,20 @@ local function img(path)
   return im
 end
 M.img = img
-local function quad(im, c, r)
+-- cell: 칸 크기 (기본 16px, 시험 중인 생성 스프라이트는 32px)
+local function quad(im, c, r, cell)
+  cell = cell or 16
   local q = quads[im]
   if not q then q = {}; quads[im] = q end
-  local k = c * 1000 + r
-  if not q[k] then q[k] = lg.newQuad(c * 16, r * 16, 16, 16, im:getDimensions()) end
+  local k = (c * 1000 + r) * 100 + cell
+  if not q[k] then q[k] = lg.newQuad(c * cell, r * cell, cell, cell, im:getDimensions()) end
   return q[k]
 end
 M.quad = quad
-local function sheet(name, fr) return img((name == 'East' and 'sprites/east/' or 'sprites/dawnlike/') .. name .. fr .. '.png') end
+local DIR = { East = 'sprites/east/', Gen = 'gen/' }
+local function sheet(name, fr) return img((DIR[name] or 'sprites/dawnlike/') .. name .. fr .. '.png') end
+-- 스프라이트 한 칸의 픽셀 수 (SPR 항목의 네 번째 값, 없으면 16)
+function M.cell(id) local m = SPR[id]; return m and m[4] or 16 end
 
 -- 한 가지 색 실루엣 (피격 섬광·잔상·둔화): 색·알파는 setColor로
 M.tint = lg.newShader [[ vec4 effect(vec4 c, Image t, vec2 uv, vec2 p) { return vec4(c.rgb, Texel(t, uv).a * c.a); } ]]
@@ -72,9 +77,10 @@ function M.draw(id, fr, x, feet, size, flip, sx, sy, tint)
   local m = SPR[id]
   if not m then return false end
   local im = sheet(m[1], fr)
-  local k = size / 16
+  local cell = m[4] or 16
+  local k = size / cell
   if tint then lg.setShader(M.tint) end
-  lg.draw(im, quad(im, m[2], m[3]), x, feet, 0, (flip and -k or k) * (sx or 1), k * (sy or 1), 8, 16)
+  lg.draw(im, quad(im, m[2], m[3], cell), x, feet, 0, (flip and -k or k) * (sx or 1), k * (sy or 1), cell / 2, cell)
   if tint then lg.setShader() end
   return true
 end

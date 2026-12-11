@@ -1,16 +1,17 @@
 io.stdout:setvbuf("no")
 -- 오버빌드 LÖVE판: 지금은 전투 보기 화면. 무작위 편성(아이템·증강체·공명 포함)을 run.buildBattle로 만들어
 -- 웹판과 같은 연출(ui/arena.lua)로 재생한다. 규칙은 core/ (TS판과 같은 결과가 나온다).
--- love love                         → 전투 보기 (Space 다음 · R 다시 · B 보스전 · S 건너뛰기 · 1/2/4 속도 · Esc)
+-- love love                         → 전투 보기 (Space 다음 · R 다시 · B 보스전 · S 건너뛰기 · 1/2/4 속도 · T 효과음 섞기/레트로/실사 · M 음악 · Esc)
 -- love love --parity                → TS판 비교 (love/test/cases.lua 필요)
 -- love love --shot 초[,초…] 시드 이름 [라운드] → 그 시점 화면들을 저장 폴더에 이름_1.png …으로 찍고 끝낸다
+-- 덧붙이는 값: --team 유닛,유닛…(앞자리 유닛) --elite 정예id --gen(시험 스프라이트)
 -- love love --bench 시드 [라운드]  → 수직 동기화 없이 실시간으로 한 판을 돌려 초당 프레임을 찍는다
 local R = require 'core.run'
 local TR = require 'core.data.traits'
 local Demo = require 'test.demo'
 local lg = love.graphics
 local floor, max, min = math.floor, math.max, math.min
-local G, Arena, Spr -- 그래픽이 준비된 뒤(love.load) 불러온다
+local G, Arena, Spr, Sound -- 그래픽·소리가 준비된 뒤(love.load) 불러온다
 
 local VW, VH = 640, 360
 local FIELD = { x = 0, y = 40, w = 640, h = 294, s = 64 } -- 전장 영역 (위 HUD 40, 아래 26)
@@ -18,13 +19,25 @@ local FIELD = { x = 0, y = 40, w = 640, h = 294, s = 64 } -- 전장 영역 (위 
 local S -- { s = RunState, b, arena, seed, round, syn, res }
 local speed, shot, bench, canvas = 1, nil, nil, nil
 
+local demoOpts = {}
+-- 구역·정예·보스에 맞는 배경음악
+local function bgmOf(s, zone)
+  if zone == 3 then return 'boss' end
+  if s.wave.kind == 'elite' then return 'elite' end
+  return ({ [0] = 'battle_forest', 'battle_ruins', 'battle_abyss' })[zone]
+end
+
 local function newBattle(seed, round)
-  local s, res = Demo.build(seed, round)
+  local s, res = Demo.build(seed, round, demoOpts)
   local b = R.buildBattle(s)
+  local zone = Demo.zoneOf(s)
+  local quiet = shot ~= nil
   S = {
     s = s, b = b, seed = seed, round = round, syn = R.synergies(s), res = res,
-    arena = Arena.new(b, { zone = Demo.zoneOf(s), res = res, x = FIELD.x, y = FIELD.y, w = FIELD.w, h = FIELD.h, s = FIELD.s }),
+    arena = Arena.new(b, { zone = zone, res = res, x = FIELD.x, y = FIELD.y, w = FIELD.w, h = FIELD.h, s = FIELD.s,
+      sfx = function(n) if not quiet then Sound.sfx(n) end end }),
   }
+  if not quiet then Sound.bgm(bgmOf(s, zone)) end
 end
 
 -- ── HUD
@@ -66,7 +79,8 @@ local function drawHud()
     x = x + 18
   end
   for _, r in ipairs(S.res) do x = x + txt(r.name, x + 4, y + 13, 12, '#dad45e', 1, { align = 'left' }) + 8 end
-  txt('Space 다음 · R 다시 · B 보스 · S 건너뛰기 · 1 2 4', VW - 8, y + 13, 12, '#5a5a6a', 1, { align = 'right', bold = false })
+  txt(('Space 다음 · R 다시 · B 보스 · S 건너뛰기 · 1 2 4 · T 효과음 %s · M 음악'):format(({ mix = '섞기', retro = '레트로', real = '실사' })[Sound.set]),
+    VW - 8, y + 13, 12, '#5a5a6a', 1, { align = 'right', bold = false })
   if S.arena.finished then
     G.color('#140c1c', 0.75); lg.rectangle('fill', 0, VH / 2 - 26, VW, 52)
     txt(b.win and '승리' or '패배', VW / 2, VH / 2 - 8, 24, b.win and '#6daa2c' or '#d04648', 1)
@@ -82,6 +96,11 @@ function love.load(args)
       require 'test.parity'
       love.event.quit(0)
       return
+    elseif a == '--team' then
+      demoOpts.team = {}
+      for v in (args[i + 1] or ''):gmatch('[^,]+') do demoOpts.team[#demoOpts.team + 1] = v end
+    elseif a == '--elite' then demoOpts.elite = args[i + 1]
+    elseif a == '--gen' then demoOpts.gen = true
     elseif a == '--bench' then
       bench = { seed = tonumber(args[i + 1]) or 18, round = tonumber(args[i + 2]), frames = 0, t = 0, worst = 0 }
     elseif a == '--shot' then
@@ -92,7 +111,12 @@ function love.load(args)
   end
   lg.setDefaultFilter("nearest", "nearest")
   if shot or bench then love.window.setVSync(0) end -- 화면이 꺼져 있어도 멈추지 않게 (수직 동기화를 기다리지 않는다)
-  G, Arena, Spr = require 'ui.gfx', require 'ui.arena', require 'ui.sprites'
+  G, Arena, Spr, Sound = require 'ui.gfx', require 'ui.arena', require 'ui.sprites', require 'ui.sound'
+  if bench then love.audio.setVolume(0) end -- 벤치는 소리 코드는 돌리되 들리지 않게
+  -- 시험: 생성한 32px 스프라이트(love/gen/Gen0·1.png, 저장소에 넣지 않음)로 몇 유닛을 바꿔 본다
+  if demoOpts.gen and love.filesystem.getInfo('gen/Gen0.png') then
+    for i, id in ipairs({ 'shieldbearer', 'apprentice', 'wolf', 'general', 'goblin', 'gumiho', 'boss' }) do Spr.SPR[id] = { 'Gen', i - 1, 0, 32 } end
+  end
   canvas = lg.newCanvas(VW, VH)
   canvas:setFilter('nearest', 'nearest')
   local job = shot or bench
@@ -132,6 +156,7 @@ function love.update(dt)
     end
   end
   S.arena:update(dt, speed)
+  Sound.update(dt)
 end
 
 function love.draw()
@@ -154,6 +179,8 @@ function love.keypressed(k)
   elseif k == 'r' then newBattle(S.seed, S.round)
   elseif k == 'b' then newBattle(os.time() + floor(love.math.random() * 1e6), 15)
   elseif k == 's' then S.arena:skip()
+  elseif k == 't' then Sound.set = ({ mix = 'retro', retro = 'real', real = 'mix' })[Sound.set]
+  elseif k == 'm' then Sound.bgmVol = Sound.bgmVol > 0 and 0 or 0.55
   elseif k == '1' or k == '2' or k == '4' then speed = tonumber(k) end
 end
 
