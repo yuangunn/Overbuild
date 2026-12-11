@@ -104,7 +104,7 @@ local function teamColor(f)
   if f.boss then return '#ffcc4d' end
   if f.side == 1 then return '#ff5d6c' end
   if f.summoned then return '#7fffd4' end
-  return ({ '#4fd1ff', '#dfe7f2', '#ffcc4d' })[f.star]
+  return G.STAR_C[f.star]
 end
 local TRAIT_COLOR = { guard = '#5b9bff', arcane = '#b07cff', hunter = '#5fd068', shadow = '#ff6fae', undead = '#62e0c8' }
 local function traitColor(f) return TRAIT_COLOR[f.traits[1]] or '#ff9f43' end
@@ -683,7 +683,11 @@ function P:unit(f)
   local by = round(top - bh - 3)
   local tot = max(f.maxHp, f.hp + f.shield)
   local hpw = round((bw * f.hp) / tot)
-  color('#140c1c'); lg.rectangle('fill', bx - 1, by - 1, bw + 2, bh + 2)
+  local own = f.side == 0 and not f.summoned
+  if own and f.star >= 2 then -- 2·3성은 체력바 테를 은·금으로
+    color('#140c1c'); lg.rectangle('fill', bx - 2, by - 2, bw + 4, bh + 4)
+    color(G.STAR_C[f.star]); lg.rectangle('fill', bx - 1, by - 1, bw + 2, bh + 2)
+  else color('#140c1c'); lg.rectangle('fill', bx - 1, by - 1, bw + 2, bh + 2) end
   color('#442434'); lg.rectangle('fill', bx, by, bw, bh)
   color('#deeed6'); lg.rectangle('fill', bx, by, round((bw * a.hpLag * f.maxHp) / tot), bh)
   color(f.side == 1 and '#d04648' or f.summoned and '#6dc2ca' or '#6daa2c'); lg.rectangle('fill', bx, by, hpw, bh)
@@ -693,10 +697,7 @@ function P:unit(f)
     color('#140c1c'); lg.rectangle('fill', bx - 1, by + bh + 1, bw + 2, 3)
     color(f.mana >= f.maxMana * 0.95 and '#6dc2ca' or '#597dce'); lg.rectangle('fill', bx, by + bh + 2, round(bw * min(1, f.mana / f.maxMana)), 1)
   end
-  if f.side == 0 and not f.summoned then
-    -- 별은 체력바 왼쪽 (맨 윗줄에서도 잘리지 않게)
-    txt(('★'):rep(f.star), bx - 2, by + bh / 2, 12, ({ '#d27d2c', '#deeed6', '#dad45e' })[f.star], 1, { align = 'right' })
-  end
+  if own and f.star >= 2 then G.pips(f.star, bx - 6, by + bh / 2, G.STAR_C[f.star], -1) end -- 성급 점은 체력바 왼쪽
 end
 
 function P:drawParts()

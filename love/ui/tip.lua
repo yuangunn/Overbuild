@@ -1,0 +1,272 @@
+-- 설명창: 키({ 종류, 값 })마다 내용 줄을 만들고 그린다. src/ui/app.ts tipHTML과 같은 내용.
+-- 종류: u 내 유닛 · t 상점 유닛 · e 이번 적 · x 정예 예고 · a 증강체 · r 공명 · s 특성 · c 사령관 · h 위험도 · l 지휘 레벨 · i 아이템 · z 시드
+local lg = love.graphics
+local G = require 'ui.gfx'
+local K = require 'ui.kit'
+local Spr = require 'ui.sprites'
+local R = require 'core.run'
+local B = require 'core.battle'
+local U = require 'core.data.units'
+local A = require 'core.data.augments'
+local I = require 'core.data.items'
+local T = require 'core.data.traits'
+local EN = require 'core.data.enemies'
+local C = require 'core.data.commanders'
+local H = require 'core.data.heat'
+local EVOS = require 'core.data.evolutions'
+local fmt = require('ui.arena').fmt
+local floor, min, max = math.floor, math.min, math.max
+
+local M = {}
+M.W = 212
+local PAD = 10
+local DIM, GOLD, GOOD, BAD, TXT = '#8595a1', '#dad45e', '#6daa2c', '#d04648', '#deeed6'
+M.RARITY = { '실버', '골드', '프리즘' }
+M.RAR_C = { '#cbdbfc', '#dad45e', '#d77bba' }
+M.TIER_NAME = { combo = '조합', radiant = '찬란한 아이템', relic = '유물' }
+local stars = function(n) return ('★'):rep(n) end
+M.stars = stars
+
+local function resOf(id) for _, r in ipairs(A.RESONANCES) do if r.id == id then return r end end end
+M.resOf = resOf
+local function other(r, id) return r.pair[1] == id and r.pair[2] or r.pair[1] end
+
+local function unitRows(t, star, extra, evolved)
+  local m = B.STAR_MULT[star]
+  local e = EVOS[t.id]
+  local rows = {
+    { t = 'head', spr = t.id, side = 0, title = t.name, tc = TXT, tag = stars(star) .. '  ' .. (t.custom and '나만의 영웅' or t.cost .. '골드'), tagc = GOLD },
+    { t = 'traits', ids = t.traits },
+    { t = 'p', s = ('체력 %s · 공격 %s · 공속 %s/초 · 사거리 %d'):format(fmt(t.hp * m), fmt(t.atk * m), t.as, t.range), c = DIM },
+  }
+  if evolved and e then
+    rows[#rows + 1] = { t = 'p', s = e.name .. ' (진화) · 마나 ' .. t.mana, c = GOLD, bold = true }
+    rows[#rows + 1] = { t = 'p', s = e.desc }
+  else
+    rows[#rows + 1] = { t = 'p', s = t.skillName .. ' · 마나 ' .. t.mana, c = '#6dc2ca', bold = true }
+    rows[#rows + 1] = { t = 'p', s = t.skillDesc }
+    if e then rows[#rows + 1] = { t = 'p', s = '진화: ★3 + ' .. I.ITEM[e.item].name .. ' → ' .. e.name, c = DIM, icon = e.item } end
+  end
+  for _, r in ipairs(extra or {}) do rows[#rows + 1] = r end
+  return rows
+end
+
+function M.rows(key, run, meta)
+  local k, v = key[1], key[2]
+  if k == 'u' and run then
+    local u = R.unitById(run, v)
+    if not u then return nil end
+    local extra = {}
+    if u.bonus ~= 0 then extra[#extra + 1] = { t = 'p', s = ('성장 +%d%%'):format(floor(u.bonus * 100 + 0.5)), c = GOOD } end
+    for _, it in ipairs(u.items) do extra[#extra + 1] = { t = 'p', s = I.ITEM[it].name .. ' — ' .. I.ITEM[it].desc, icon = it } end
+    extra[#extra + 1] = { t = 'p', s = ('판매 %d골드 · 눌러서 고르기 · 끌어서 옮기기'):format(R.sellValue(u)), c = DIM }
+    return unitRows(U.UNIT[u.tpl], u.star, extra, R.evoOf(u) ~= nil)
+  end
+  if k == 't' then
+    if key[3] then return unitRows(U.UNIT[v], key[3], { { t = 'p', s = '눌러서 영입', c = DIM } }) end -- 전리품 영입 카드: { 't', 틀, 성급 }
+    local full = run and not R.canAdd(run, v)
+    return unitRows(U.UNIT[v], 1, { { t = 'p', s = full and '자리가 없습니다 — 대기석 유닛을 상점으로 끌어 판매' or '눌러서 구매', c = full and BAD or DIM } })
+  end
+  if k == 'x' and run then
+    local id = (run.elites or {})[v]
+    local t = id and EN.ENEMIES[id]
+    if not t then return nil end
+    return {
+      { t = 'head', spr = t.id, side = 1, title = v .. '라운드 · ' .. t.name, tc = TXT },
+      { t = 'p', s = t.skillName, c = '#6dc2ca', bold = true }, { t = 'p', s = t.skillDesc },
+      { t = 'p', s = '원정을 시작할 때 정해집니다. 미리 대비하세요.', c = DIM },
+    }
+  end
+  if k == 'e' and run then
+    local sp = run.wave.spawns[v]
+    local t = sp and R.tplOf(sp.tpl)
+    if not t then return nil end
+    local a = sp.aff and EN.AFFIX[sp.aff]
+    local m = sp.mult * B.STAR_MULT[sp.star or 1] * R.heatMult(run)
+    local rows = {
+      { t = 'head', spr = t.id, side = 1, title = (a and a.name .. ' ' or '') .. t.name, tc = a and a.color or TXT, tag = (sp.star or 1) > 1 and stars(sp.star) or nil, tagc = GOLD },
+      { t = 'p', s = ('체력 %s · 공격 %s · 사거리 %d%s'):format(fmt(t.hp * m), fmt(t.atk * m), t.range, (sp.armor or 0) ~= 0 and ' · 방어 +' .. sp.armor or ''), c = DIM },
+    }
+    if t.skillName then rows[#rows + 1] = { t = 'p', s = t.skillName, c = '#6dc2ca', bold = true }; rows[#rows + 1] = { t = 'p', s = t.skillDesc } end
+    if a then rows[#rows + 1] = { t = 'p', s = a.name .. ' — ' .. a.desc, c = a.color } end
+    return rows
+  end
+  if k == 'a' then
+    local a = A.AUG[v]
+    local rows = { { t = 'head', icon = v, title = a.name, tc = M.RAR_C[a.rarity], tag = M.RARITY[a.rarity], tagc = M.RAR_C[a.rarity] }, { t = 'p', s = a.desc } }
+    for _, r in ipairs(A.RESONANCES) do
+      if r.pair[1] == v or r.pair[2] == v then rows[#rows + 1] = { t = 'p', s = '공명 짝: ' .. A.AUG[other(r, v)].name, c = DIM, icon = other(r, v) } end
+    end
+    return rows
+  end
+  if k == 'r' then
+    local r = resOf(v)
+    return { { t = 'head', icon = v, title = r.name, tc = GOLD, tag = '공명', tagc = GOLD }, { t = 'p', s = r.desc },
+      { t = 'p', s = A.AUG[r.pair[1]].name .. ' + ' .. A.AUG[r.pair[2]].name, c = DIM } }
+  end
+  if k == 's' then
+    local d = T.TRAITS[v]
+    local sy
+    for _, x in ipairs(run and R.synergies(run) or {}) do if x.id == v then sy = x end end
+    local rows = { { t = 'head', icon = v, title = d.name, tc = d.color, tag = sy and sy.crest and '문장: 효과 2배' or nil, tagc = GOLD } }
+    for i, n in ipairs(d.tiers) do rows[#rows + 1] = { t = 'p', s = ('(%d) %s'):format(n, d.desc[i]), c = sy and sy.tier >= i and GOOD or DIM } end
+    local who = {}
+    for _, t in ipairs(U.UNITS) do
+      if not t.custom and (not t.locked or (run and R.includes(run.unlocked, 'u_' .. t.id))) and R.includes(t.traits, v) then who[#who + 1] = t.name end
+    end
+    rows[#rows + 1] = { t = 'p', s = table.concat(who, ' · '), c = TXT }
+    return rows
+  end
+  if k == 'c' and run and run.cmd then
+    local c = C.CMD[run.cmd]
+    local rows = { { t = 'head', portrait = 'cmd_' .. c.id, title = c.name, tc = TXT, tag = '사령관 · ' .. (c.active and '능력' or '패시브'), tagc = DIM }, { t = 'p', s = c.desc } }
+    if c.active then rows[#rows + 1] = { t = 'p', s = run.cmdUsed and '이번 라운드에 썼습니다' or '눌러서 사용', c = DIM } end
+    return rows
+  end
+  if k == 'h' and run then
+    local heat = H.heatOf(run.heat)
+    local rows = { { t = 'head', icon = 'elite', title = '위험도 ' .. heat, tc = BAD, tag = ('별조각 ×%.1f'):format(H.shardMult(heat)), tagc = GOLD } }
+    for _, h in ipairs(H.HEAT) do
+      local n = R.heatRank(run, h.id)
+      if n ~= 0 then rows[#rows + 1] = { t = 'p', s = h.name .. ' — ' .. h.desc(n) } end
+    end
+    return rows
+  end
+  if k == 'l' and run then
+    local L = R.levelOf(run.xp)
+    return {
+      { t = 'head', icon = 'slot', title = '지휘 레벨 ' .. L.lv, tc = TXT, tag = '경험치 ' .. run.xp, tagc = DIM },
+      { t = 'p', s = ('라운드마다 경험치 %d. %d골드로 %d를 더 사면 배치 칸이 늘고 비싼 유닛이 잘 나옵니다.'):format(R.XP_PER_ROUND, R.BUY_XP, R.BUY_XP) },
+      { t = 'odds', lv = L.lv },
+    }
+  end
+  if k == 'i' then
+    local it = I.ITEM[v]
+    local tier = it.tier or (it.from and 'combo')
+    local rows = { { t = 'head', icon = v, title = it.name, tc = TXT, tag = M.TIER_NAME[tier or ''], tagc = GOLD }, { t = 'p', s = it.desc } }
+    if it.tier == 'relic' then rows[#rows + 1] = { t = 'p', s = '다른 아이템과 합쳐지지 않는 고유 아이템', c = DIM }
+    elseif it.tier == 'radiant' then rows[#rows + 1] = { t = 'p', s = I.ITEM[it.base].name .. '의 강화판 · 합쳐지지 않음', c = DIM }
+    elseif it.from then rows[#rows + 1] = { t = 'p', s = '조합: ' .. I.ITEM[it.from[1]].name .. ' + ' .. I.ITEM[it.from[2]].name, c = DIM }
+    else rows[#rows + 1] = { t = 'recipes', id = v } end
+    return rows
+  end
+  if k == 'z' and run then
+    return { { t = 'head', title = run.daily and '일일 도전 ' .. run.daily or '원정', tc = TXT },
+      { t = 'p', s = '시드 ' .. (run.seed and R.seedCode(run.seed) or '없음'), c = GOLD } }
+  end
+  return nil
+end
+
+-- ── 그리기
+local function headH(r) return (r.spr or r.portrait) and 48 or r.icon and 32 or 16 end
+local function traitsH(ids, w)
+  local x, h = 0, 16
+  for _, id in ipairs(ids) do
+    local cw = 20 + G.font:getWidth(T.TRAITS[id].name) + 6
+    if x + cw > w and x > 0 then x, h = 0, h + 18 end
+    x = x + cw
+  end
+  return h
+end
+local function recipeList(id)
+  local out = {}
+  for _, c in ipairs(I.COMBOS) do
+    if c.from[1] == id or c.from[2] == id then out[#out + 1] = { with = c.from[1] == id and c.from[2] or c.from[1], id = c.id } end
+  end
+  return out
+end
+local function rowH(r, w)
+  if r.t == 'head' then return headH(r) end
+  if r.t == 'traits' then return #r.ids > 0 and traitsH(r.ids, w) or 0 end
+  if r.t == 'odds' then return 14 * (R.MAX_LV + 1) end
+  if r.t == 'recipes' then return 18 * math.ceil(#recipeList(r.id) / 3) end
+  return G.paraH(r.s, w - (r.icon and 18 or 0), 12, { bold = r.bold, lead = 13 })
+end
+function M.size(rows)
+  local h = PAD * 2 - 4
+  for _, r in ipairs(rows) do h = h + rowH(r, M.W - PAD * 2) + 4 end
+  return M.W, h
+end
+
+local portraits = {}
+function M.portrait(id)
+  if portraits[id] == nil then
+    local p = 'assets/portraits/' .. id .. '.png'
+    portraits[id] = love.filesystem.getInfo(p) and lg.newImage(p) or false
+  end
+  return portraits[id] or nil
+end
+
+function M.draw(rows, x, y)
+  local w, h = M.size(rows)
+  K.tooltip(x, y, w, h)
+  local cx, cy, cw = x + PAD, y + PAD - 2, w - PAD * 2
+  for _, r in ipairs(rows) do
+    local rh = rowH(r, cw)
+    if r.t == 'head' then
+      local tx = cx
+      lg.setColor(1, 1, 1)
+      if r.spr then
+        Spr.draw(r.spr, 0, cx + 24, cy + 46, Spr.cell(r.spr), Spr.flipFor(r.spr, r.side or 0))
+        tx = cx + 52
+      elseif r.portrait then
+        local im = M.portrait(r.portrait)
+        if im then lg.draw(im, cx, cy, 0, 48 / im:getWidth()) end
+        tx = cx + 52
+      elseif r.icon then
+        Spr.icon(r.icon, cx + 16, cy + 16, 32)
+        tx = cx + 38
+      end
+      local ty = cy + (rh >= 32 and rh / 2 - (r.tag and 8 or 0) or 8)
+      G.txt(G.fit(r.title, cx + cw - tx), tx, ty, 12, r.tc or TXT, 1, { align = 'left' })
+      if r.tag then G.txt(r.tag, tx, ty + 15, 12, r.tagc or DIM, 1, { align = 'left', bold = false }) end
+    elseif r.t == 'traits' then
+      local xx, yy = cx, cy
+      for _, id in ipairs(r.ids) do
+        local d = T.TRAITS[id]
+        local tw = 20 + G.font:getWidth(d.name) + 6
+        if xx + tw > cx + cw and xx > cx then xx, yy = cx, yy + 18 end
+        lg.setColor(1, 1, 1); Spr.icon(id, xx + 8, yy + 8, 16)
+        G.txt(d.name, xx + 18, yy + 8, 12, d.color, 1, { align = 'left' })
+        xx = xx + tw
+      end
+    elseif r.t == 'odds' then
+      local cols = { 0, 34, 74, 114, 154 }
+      local head = { '', '배치', '1골드', '2골드', '3골드' }
+      for i, s in ipairs(head) do G.txt(s, cx + cols[i], cy, 12, DIM, 1, { align = 'left', valign = 'top', bold = false }) end
+      for l = 1, R.MAX_LV do
+        local c = l == r.lv and GOOD or DIM
+        local yy = cy + 14 * l
+        G.txt('Lv' .. l, cx, yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv })
+        G.txt((l + 2) .. '칸', cx + cols[2], yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv })
+        for j = 1, 3 do G.txt(R.ODDS[l][j] .. '%', cx + cols[j + 2], yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv }) end
+      end
+    elseif r.t == 'recipes' then
+      for i, e in ipairs(recipeList(r.id)) do
+        local xx, yy = cx + ((i - 1) % 3) * 64, cy + floor((i - 1) / 3) * 18
+        lg.setColor(1, 1, 1)
+        G.txt('+', xx + 4, yy + 8, 12, DIM, 1, { bold = false })
+        Spr.icon(e.with, xx + 18, yy + 8, 16)
+        G.txt('→', xx + 32, yy + 8, 12, DIM, 1, { bold = false })
+        lg.setColor(1, 1, 1); Spr.icon(e.id, xx + 48, yy + 8, 16)
+      end
+    else
+      local ox = 0
+      if r.icon then lg.setColor(1, 1, 1); Spr.icon(r.icon, cx + 8, cy + 7, 16); ox = 18 end
+      G.para(r.s, cx + ox, cy, cw - ox, 12, r.c or TXT, 1, { bold = r.bold, lead = 13 })
+    end
+    cy = cy + rh + 4
+  end
+end
+
+-- 영역 (ax, ay, aw, ah) 위에 (자리가 없으면 아래에) 화면 안으로
+function M.place(rows, ax, ay, aw, ah, VW, VH)
+  local w, h = M.size(rows)
+  local x = max(2, min(VW - w - 2, ax + aw / 2 - w / 2))
+  local y = ay - h - 4
+  if y < 2 then y = ay + ah + 4 end
+  y = max(2, min(VH - h - 2, y))
+  M.draw(rows, floor(x), floor(y))
+end
+
+return M

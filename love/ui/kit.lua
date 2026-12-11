@@ -2,6 +2,7 @@
 -- 도트가 고르게 보이도록 늘리지 않고, 9분할의 변·가운데는 원본 가운데 띠를 반복해 깐다. 틀 그림이 없으면 단색 상자로 대신한다.
 local lg = love.graphics
 local G = require 'ui.gfx'
+local Spr = require 'ui.sprites'
 local floor, min, max = math.floor, math.min, math.max
 
 local M = {}
@@ -105,13 +106,14 @@ end
 -- 증강체 카드 틀 (144×192). rarity 1·2·3 = 실버·골드·프리즘
 local CARD = { 'card_silver', 'card_gold', 'card_prism' }
 local CARD_FILL = { '#1c2050', '#4a1416', '#2a0f3a' } -- 속이 빈 틀(골드)도 있어 바탕을 먼저 깐다
-function M.card(rarity, x, y, glow)
+function M.card(rarity, x, y, glow, alpha)
+  alpha = alpha or 1
   local im = M.img(CARD[rarity])
-  G.color(CARD_FILL[rarity]); lg.rectangle('fill', x + 8, y + 8, M.CARD_W - 16, M.CARD_H - 16)
-  lg.setColor(1, 1, 1)
+  G.color(CARD_FILL[rarity], alpha); lg.rectangle('fill', x + 8, y + 8, M.CARD_W - 16, M.CARD_H - 16)
+  lg.setColor(1, 1, 1, alpha)
   if im then lg.draw(im, floor(x), floor(y)) else M.nine('panel', x, y, 144, 192, 24) end
   if glow then
-    lg.setBlendMode('add'); G.color(glow, 0.18); lg.rectangle('fill', x + 6, y + 6, M.CARD_W - 12, M.CARD_H - 12); lg.setBlendMode('alpha')
+    lg.setBlendMode('add'); G.color(glow, 0.18 * alpha); lg.rectangle('fill', x + 6, y + 6, M.CARD_W - 12, M.CARD_H - 12); lg.setBlendMode('alpha')
   end
 end
 M.CARD_W, M.CARD_H = 144, 192
@@ -123,13 +125,18 @@ function M.shopCard(cost, x, y)
   if im then lg.draw(im, floor(x), floor(y)) else M.nine('panel', x, y, 72, 92, 16) end
 end
 
--- 토스트: 양피지 띠 위에 한 줄
-function M.toast(text, x, y, alpha)
-  local w = G.bold:getWidth(text) + 44
+-- 토스트: 양피지 띠 위에 한 줄 (icon이 있으면 글 앞에 16px 아이콘)
+-- align = 'right'면 x가 오른쪽 끝, slide는 오른쪽에서 밀려 들어오는 거리
+function M.toast(text, x, y, alpha, icon, align, slide)
+  local tw = G.bold:getWidth(text)
+  local w = tw + 44 + (icon and 18 or 0)
+  if align == 'right' then x = x - w / 2 + (slide or 0) end
   lg.setColor(1, 1, 1, alpha or 1)
   local ok, h = M.three('toast', x - w / 2, y, w, 18)
   if not ok then G.color('#140c1c', 0.9 * (alpha or 1)); lg.rectangle('fill', x - w / 2, y, w, 28); h = 28 end
-  G.txt(text, x, y + h / 2, 12, '#442434', alpha or 1, { stroke = false })
+  local tx = x - tw / 2 + (icon and 9 or 0)
+  if icon then lg.setColor(1, 1, 1, alpha or 1); Spr.icon(icon, tx - 11, y + h / 2, 16) end
+  G.txt(text, tx, y + h / 2, 12, '#442434', alpha or 1, { stroke = false, align = 'left' })
   return h
 end
 

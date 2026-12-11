@@ -1,10 +1,11 @@
 io.stdout:setvbuf("no")
--- 오버빌드 LÖVE판: 지금은 전투 보기 화면. 무작위 편성(아이템·증강체·공명 포함)을 run.buildBattle로 만들어
--- 웹판과 같은 연출(ui/arena.lua)로 재생한다. 규칙은 core/ (TS판과 같은 결과가 나온다).
--- love love                         → 전투 보기 (Space 다음 · R 다시 · B 보스전 · S 건너뛰기 · 1/2/4 속도 · T 효과음 섞기/레트로/실사 · M 음악 · Esc)
+-- 오버빌드 LÖVE판. 규칙은 core/ (TS판과 같은 결과가 나온다), 화면은 ui/.
+-- love love [--seed 시드]           → 원정 (ui/prep.lua: 준비 화면·창·전투)
+-- love love --auto 시드 [이름 [rooms]] → 봇이 마우스 사건으로 한 판을 끝까지 두며 장면마다 화면을 찍는다 (test/autoplay.lua)
+-- love love --demo                  → 전투 보기 (Space 다음 · R 다시 · B 보스전 · S 건너뛰기 · 1/2/4 속도 · T 효과음 섞기/레트로/실사 · M 음악 · Esc)
 -- love love --parity                → TS판 비교 (love/test/cases.lua 필요)
--- love love --shot 초[,초…] 시드 이름 [라운드] → 그 시점 화면들을 저장 폴더에 이름_1.png …으로 찍고 끝낸다
--- 덧붙이는 값: --team 유닛,유닛…(앞자리 유닛) --elite 정예id --ui 1|2 (UI 부품 시험 화면: 증강체 창 / 준비 화면)
+-- love love --shot 초[,초…] 시드 이름 [라운드] → 전투 보기의 그 시점 화면들을 저장 폴더에 이름_1.png …으로 찍고 끝낸다
+-- 덧붙이는 값: --team 유닛,유닛…(앞자리 유닛) --elite 정예id
 -- love love --bench 시드 [라운드]  → 수직 동기화 없이 실시간으로 한 판을 돌려 초당 프레임을 찍는다
 local R = require 'core.run'
 local TR = require 'core.data.traits'
@@ -16,8 +17,10 @@ local G, Arena, Spr, Sound -- 그래픽·소리가 준비된 뒤(love.load) 불�
 local VW, VH = 640, 360
 local FIELD = { x = 0, y = 40, w = 640, h = 294, s = 64 } -- 전장 영역 (위 HUD 40, 아래 26)
 
-local S -- { s = RunState, b, arena, seed, round, syn, res }
-local speed, shot, bench, canvas, showcase, Showcase = 1, nil, nil, nil, false, nil
+local S -- 전투 보기: { s = RunState, b, arena, seed, round, syn, res }
+local speed, shot, bench, canvas = 1, nil, nil, nil
+local Game, auto, viewer, gameSeed -- 원정 화면(ui.prep) · 자동 진행 · 전투 보기 모드
+local view = { k = 1, x = 0, y = 0 } -- 창 좌표 → 가상 화면 좌표
 
 local demoOpts = {}
 -- 구역·정예·보스에 맞는 배경음악
@@ -108,7 +111,9 @@ function love.load(args)
       demoOpts.team = {}
       for v in (args[i + 1] or ''):gmatch('[^,]+') do demoOpts.team[#demoOpts.team + 1] = v end
     elseif a == '--elite' then demoOpts.elite = args[i + 1]
-    elseif a == '--ui' then showcase = tonumber(args[i + 1]) or 1
+    elseif a == '--demo' then viewer = true
+    elseif a == '--seed' then gameSeed = tonumber(args[i + 1])
+    elseif a == '--auto' then auto = { seed = tonumber(args[i + 1]) or 1, name = args[i + 2] or 'auto', rooms = args[i + 3] == 'rooms' }
     elseif a == '--bench' then
       bench = { seed = tonumber(args[i + 1]) or 18, round = tonumber(args[i + 2]), frames = 0, t = 0, worst = 0 }
     elseif a == '--shot' then
@@ -118,17 +123,29 @@ function love.load(args)
     end
   end
   lg.setDefaultFilter("nearest", "nearest")
-  if shot or bench then love.window.setVSync(0) end -- 화면이 꺼져 있어도 멈추지 않게 (수직 동기화를 기다리지 않는다)
+  if shot or bench or auto then love.window.setVSync(0) end -- 화면이 꺼져 있어도 멈추지 않게 (수직 동기화를 기다리지 않는다)
   G, Arena, Spr, Sound = require 'ui.gfx', require 'ui.arena', require 'ui.sprites', require 'ui.sound'
-  if bench then love.audio.setVolume(0) end -- 벤치는 소리 코드는 돌리되 들리지 않게
-  if showcase then Showcase = require 'ui.showcase'; Showcase.load(showcase) end
+  if bench or auto then love.audio.setVolume(0) end -- 소리 코드는 돌리되 들리지 않게
   canvas = lg.newCanvas(VW, VH)
   canvas:setFilter('nearest', 'nearest')
-  local job = shot or bench
-  newBattle(job and job.seed or os.time(), job and job.round)
+  viewer = viewer or shot or bench
+  if viewer then
+    local job = shot or bench
+    newBattle(job and job.seed or os.time(), job and job.round)
+  else
+    Game = require 'ui.prep'
+    Game.start(auto and auto.seed or gameSeed)
+    if auto then auto = require('test.autoplay').new(Game, auto.seed, auto.name, auto.rooms) end
+  end
 end
 
 function love.update(dt)
+  if Game then
+    if auto then auto:update() end
+    Game.update(auto and 1 / 60 or dt)
+    Sound.update(dt)
+    return
+  end
   if not S then return end
   if shot then
     -- 찍기: 실제 시간과 상관없이 정해진 시점까지 1/60초씩. 창이 뜬 직후 몇 프레임은 검게 찍혀서 15프레임째부터
@@ -165,22 +182,36 @@ function love.update(dt)
 end
 
 function love.draw()
-  if not S then return end
+  if not S and not Game then return end
   lg.setCanvas(canvas)
   lg.clear(G.hex('#140c1c'))
-  if Showcase then Showcase.draw(VW, VH) else
+  if Game then Game.draw() else
     S.arena:draw()
     drawHud()
   end
   lg.setCanvas()
   local w, h = lg.getDimensions()
   local k = max(1, min(floor(w / VW), floor(h / VH)))
+  view.k, view.x, view.y = k, floor((w - VW * k) / 2), floor((h - VH * k) / 2)
   lg.clear(0, 0, 0)
   lg.setColor(1, 1, 1)
-  lg.draw(canvas, floor((w - VW * k) / 2), floor((h - VH * k) / 2), 0, k, k)
+  lg.draw(canvas, view.x, view.y, 0, k, k)
+  if auto then auto:afterDraw() end
 end
 
+local function toView(x, y) return (x - view.x) / view.k, (y - view.y) / view.k end
+function love.mousemoved(x, y) if Game and not auto then Game.mousemoved(toView(x, y)) end end
+function love.mousepressed(x, y, b) if Game and not auto then local vx, vy = toView(x, y); Game.mousepressed(vx, vy, b) end end
+function love.mousereleased(x, y, b) if Game and not auto then local vx, vy = toView(x, y); Game.mousereleased(vx, vy, b) end end
+
 function love.keypressed(k)
+  if Game then
+    if auto then return end
+    if k == 'm' then Sound.bgmVol = Sound.bgmVol > 0 and 0 or 0.55
+    elseif k == 't' then Sound.set = ({ mix = 'retro', retro = 'real', real = 'mix' })[Sound.set]
+    else Game.keypressed(k) end
+    return
+  end
   if k == 'escape' then love.event.quit()
   elseif k == 'space' then newBattle(os.time() + floor(love.math.random() * 1e6))
   elseif k == 'r' then newBattle(S.seed, S.round)
@@ -195,6 +226,6 @@ end
 local defaultError = love.errorhandler or love.errhand
 function love.errorhandler(msg)
   print((debug.traceback('오류: ' .. tostring(msg), 3)))
-  if shot then os.exit(1) end
+  if shot or auto then os.exit(1) end
   return defaultError(msg)
 end

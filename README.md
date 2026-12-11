@@ -34,7 +34,7 @@ npm run parity   # LÖVE판(love/) 규칙이 TS판과 같은 시드에서 같은
 npm run build    # dist/ — JS·CSS를 index.html에 넣어 file:// 로도 실행된다 (scripts/inline.js)
 ```
 
-LÖVE판(이식 중, [로드맵](docs/ROADMAP.md#다음-마일스톤-löve-이식))은 LÖVE 11.5를 설치하고 저장소 맨 위에서 `love love`로 연다.
+LÖVE판(이식 중, [로드맵](docs/ROADMAP.md#다음-마일스톤-löve-이식))은 LÖVE 11.5를 설치하고 저장소 맨 위에서 `love love`로 연다(원정 한 판, 타이틀·저장은 아직). `love love --demo`는 전투 보기.
 
 `main`에 푸시하면 `.github/workflows/pages.yml`이 테스트·빌드 후 GitHub Pages에 배포한다.
 
@@ -68,7 +68,7 @@ src/ui/
 scripts/sim.ts       헤드리스 검증
 scripts/levels.ts    라운드별 레벨 통계 (scripts/bot.ts의 봇으로 원정을 돌린다)
 scripts/parity.ts    LÖVE판 비교용: 같은 입력으로 TS를 돌려(전투·편성·봇 한 판·샌드박스·시드) 입력과 결과를 Lua 표로 낸다
-love/                LÖVE판 (이식 중): core/ = src/core를 옮긴 규칙, ui/ = 전투 연출·도트·UI 부품·그리기 도구, assets/ = 소리·세미도트 그림, main.lua = 전투 보기, test/ = 봇·TS판과 비교
+love/                LÖVE판 (이식 중): core/ = src/core를 옮긴 규칙, ui/ = 원정 화면(prep)·설명창·입력·전투 연출·도트·UI 부품·그리기 도구, assets/ = 소리·세미도트 그림, main.lua = 원정·전투 보기·검사 실행, test/ = 봇·자동 진행·TS판과 비교
 ```
 
 ## 콘텐츠 추가

@@ -73,6 +73,15 @@ function M.para(s, x, y, w, px, col, alpha, o)
   return #lines * lh
 end
 
+-- para가 쓸 높이 (그리지 않고 재기만)
+function M.paraH(s, w, px, o)
+  o = o or {}
+  local f = o.bold and M.bold or M.font
+  local k = M.scaleFor(px or 12)
+  local _, lines = f:getWrap(s, w / k)
+  return #lines * (o.lead or f:getHeight() + 2) * k
+end
+
 -- 넓이 w(12픽셀 보통 글꼴 기준)에 들어가게 뒤를 잘라 '…'를 붙인다
 function M.fit(s, w)
   local f = M.font
@@ -158,6 +167,20 @@ function M.gradRect(x, y, w, h, vertical, stops)
   m:setVertices(v)
   lg.setColor(1, 1, 1, 1)
   lg.draw(m)
+end
+
+-- 성급 색: 1성 = 아군 기본 하늘색, 2성 은, 3성 금 (발밑 고리·체력바 테·점이 같은 색)
+M.STAR_C = { '#4fd1ff', '#dfe7f2', '#ffcc4d' }
+-- 성급 점: 도트 마름모 n개 (5×5, 검은 테). dir = 1 오른쪽으로, -1 왼쪽으로 늘어남
+function M.pips(n, x, y, col, dir, a)
+  x, y = math.floor(x + 0.5), math.floor(y + 0.5)
+  for i = 0, n - 1 do
+    local cx = x + i * 6 * (dir or 1)
+    M.color('#140c1c', a)
+    lg.rectangle('fill', cx - 1, y - 3, 3, 7); lg.rectangle('fill', cx - 2, y - 2, 5, 5); lg.rectangle('fill', cx - 3, y - 1, 7, 3)
+    M.color(col, a)
+    lg.rectangle('fill', cx, y - 2, 1, 5); lg.rectangle('fill', cx - 1, y - 1, 3, 3); lg.rectangle('fill', cx - 2, y, 5, 1)
+  end
 end
 
 return M
