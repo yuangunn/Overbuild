@@ -1,11 +1,7 @@
-# Z-Image Turbo(Apache 2.0)로 그림을 뽑고(노트북 ComfyUI, ssh 터널 127.0.0.1:8188) 맥에서 DawnBringer 16색 도트로 바꾼다.
-# python3 zimage.py jobs.json 출력폴더
-import json, sys, os, time, uuid, urllib.request, urllib.parse
-from PIL import Image
+# Z-Image Turbo(Apache 2.0) 호출: 노트북 ComfyUI API(ssh 터널 127.0.0.1:8188)에 그래프를 넣고 PNG를 받는다.
+import json, time, uuid, urllib.request, urllib.parse
 
 API = 'http://127.0.0.1:8188'
-DB16 = ['140c1c', '442434', '30346d', '4e4a4e', '854c30', '346524', 'd04648', '757161',
-        '597dce', 'd27d2c', '8595a1', '6daa2c', 'd2aa99', '6dc2ca', 'dad45e', 'deeed6']
 NEG = 'text, letters, watermark, signature, logo, blurry, photo, 3d render, smooth gradient, anti-aliasing'
 
 
@@ -30,8 +26,15 @@ def post(path, data):
     return json.load(urllib.request.urlopen(req))
 
 
+def submit(prompt, w, h, seed, prefix):
+    return post('/prompt', {'prompt': graph(prompt, w, h, seed, prefix), 'client_id': str(uuid.uuid4())})['prompt_id']
+
+
 def run(prompt, w, h, seed, prefix):
-    pid = post('/prompt', {'prompt': graph(prompt, w, h, seed, prefix), 'client_id': str(uuid.uuid4())})['prompt_id']
+    return wait(submit(prompt, w, h, seed, prefix))
+
+
+def wait(pid):
     while True:
         hist = json.load(urllib.request.urlopen(f'{API}/history/{pid}'))
         if pid in hist and hist[pid].get('outputs'):
@@ -41,38 +44,3 @@ def run(prompt, w, h, seed, prefix):
         if pid in hist and hist[pid].get('status', {}).get('status_str') == 'error':
             raise RuntimeError(json.dumps(hist[pid]['status'])[:500])
         time.sleep(1)
-
-
-def palette_img():
-    p = Image.new('P', (1, 1))
-    flat = []
-    for c in DB16:
-        flat += [int(c[i:i + 2], 16) for i in (0, 2, 4)]
-    p.putpalette(flat + [0] * (768 - len(flat)))
-    return p
-
-
-def pixelate(src, size, dither=False):
-    """BOX로 줄여 색을 평균한 뒤 DB16에 맞춘다. 미리보기는 4배 nearest"""
-    small = src.convert('RGB').resize(size, Image.BOX)
-    q = small.quantize(palette=palette_img(), dither=Image.Dither.FLOYDSTEINBERG if dither else Image.Dither.NONE)
-    return q.convert('RGB')
-
-
-if __name__ == '__main__':
-    jobs = json.load(open(sys.argv[1]))
-    out = sys.argv[2]
-    os.makedirs(out, exist_ok=True)
-    for j in jobs:
-        for seed in j['seeds']:
-            name = f"{j['name']}_{seed}"
-            t0 = time.time()
-            png = run(j['prompt'], j['w'], j['h'], seed, 'overbuild_' + name)
-            raw = os.path.join(out, name + '_raw.png')
-            open(raw, 'wb').write(png)
-            src = Image.open(raw)
-            for tag, dither in (('', False), ('_d', True)):
-                px = pixelate(src, tuple(j['px']), dither)
-                px.save(os.path.join(out, f'{name}{tag}_px.png'))
-                px.resize((px.width * 4, px.height * 4), Image.NEAREST).save(os.path.join(out, f'{name}{tag}_x4.png'))
-            print(f'{name}: {time.time() - t0:.1f}s', flush=True)

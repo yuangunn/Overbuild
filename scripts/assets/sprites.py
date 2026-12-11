@@ -1,18 +1,14 @@
-# 유닛 스프라이트 시험: Z-Image Turbo로 자홍 배경 캐릭터를 그려 맥에서 투명 배경 도트 스프라이트(32·16px, 2프레임)로 바꾼다.
-# python3 sprites.py sprite_jobs.json 출력폴더 [--skip-gen]
-import json, sys, os
+# 자홍 배경 생성 그림 → 투명 배경 세미도트: 배경 지우기·크기 맞추기·색 줄이기·테두리·2프레임. gen_all.py·install.py가 쓴다.
 import numpy as np
 from PIL import Image, ImageDraw
-import zimage
 
-PROMPT = ('pixel art game character sprite, a single full body character standing, side view facing right, {desc}. '
-          'Retro 16-bit RPG unit sprite, chunky pixels, thick dark outline, limited palette, centered in frame, whole body visible, '
-          'plain flat solid magenta background (#FF00FF), no shadow, no ground, no text')
 OUTLINE = (20, 12, 28)
 
 
-def key_out(img):
-    """가장자리에서 배경색(자홍)을 따라 채워 투명하게. 몸 안의 비슷한 색은 남는다"""
+def key_out(img, mode=None):
+    """가장자리에서 배경색(자홍)을 따라 채워 투명하게.
+    mode='ui' 면 갇힌 자홍·어두운 자홍 번짐도, 'unit' 이면 거기에 발밑 그림자까지 지운다.
+    아이콘은 기본(밝은 자홍만): 분홍 하트·주사위처럼 그림 자체가 분홍인 것이 있다"""
     rgb = img.convert('RGB')
     w, h = rgb.size
     mark = (0, 255, 0)
@@ -25,7 +21,18 @@ def key_out(img):
     # 발밑에 그린 어두운 자홍 그림자·가장자리 번짐도 지운다 (빨강·파랑이 비슷하고 초록이 훨씬 낮은 색)
     c = np.array(rgb).astype(int)
     r, g, b = c[..., 0], c[..., 1], c[..., 2]
-    bg |= (g < 0.55 * r) & (g < 0.55 * b) & (np.abs(r - b) < 70) & (r + b > 140)
+    bg |= (g < 0.45 * r) & (g < 0.45 * b) & (np.abs(r - b) < 70) & (r > 140) & (b > 140)  # 밝은 자홍만 (짙은 보라는 남긴다)
+    if mode in ('ui', 'unit'):
+        # 갇힌 자홍: 색상 285~335°·채도 0.35·명도 0.45 이상 (짙은 보라 갑옷·로브는 명도·색상으로 남는다)
+        hsv = np.array(rgb.convert('HSV')).astype(int)
+        hue, sat, val = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255, hsv[..., 2] / 255
+        bg |= (hue > 285) & (hue < 335) & (sat > 0.35) & (val > 0.45)
+        # 발밑 그림자: 몸의 아래 15%에서는 채도 0.2 이상 자홍 계열을 모두 지운다
+        rows = np.where((~bg).any(axis=1))[0]
+        if mode == 'unit' and len(rows):
+            pink = (hue > 280) & (hue < 335) & (sat > 0.2)
+            pink[:rows[-1] - int((rows[-1] - rows[0]) * 0.15)] = False
+            bg |= pink
     rgba = np.dstack([np.array(rgb), np.where(bg, 0, 255).astype(np.uint8)])
     return Image.fromarray(rgba, 'RGBA')
 
@@ -78,23 +85,3 @@ def bob(img, feet=2):
     b[1:h - feet] = top
     b[0] = 0
     return Image.fromarray(b)
-
-
-if __name__ == '__main__':
-    jobs = json.load(open(sys.argv[1]))
-    out = sys.argv[2]
-    os.makedirs(out, exist_ok=True)
-    gen = '--skip-gen' not in sys.argv
-    for j in jobs:
-        for seed in j['seeds']:
-            name = f"{j['name']}_{seed}"
-            raw = os.path.join(out, name + '_raw.png')
-            if gen:
-                open(raw, 'wb').write(zimage.run(PROMPT.format(desc=j['desc']), 1024, 1024, seed, 'overbuild_spr_' + name))
-            keyed = key_out(Image.open(raw))
-            keyed.save(os.path.join(out, name + '_keyed.png'))
-            for size in (32, 16):
-                s = outline(quant(fit(keyed, size, margin=1), 15))
-                s.save(os.path.join(out, f'{name}_{size}_0.png'))
-                bob(s).save(os.path.join(out, f'{name}_{size}_1.png'))
-            print(name, flush=True)

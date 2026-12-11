@@ -2,6 +2,7 @@ function love.conf(t)
   t.identity = 'overbuild'
   t.version = '11.5'
   t.window.title = '오버빌드'
+  t.window.icon = 'assets/icons/app.png'
   t.window.width, t.window.height = 1280, 720
   t.window.resizable = true
   t.window.highdpi = true

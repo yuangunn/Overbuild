@@ -59,6 +59,20 @@ function M.txt(s, x, y, px, col, alpha, o)
   return w
 end
 
+-- 여러 줄 글: 넓이 w 안에서 줄을 바꿔 위에서부터. 돌려주는 값 = 쓴 높이
+function M.para(s, x, y, w, px, col, alpha, o)
+  o = o or {}
+  local f = o.bold and M.bold or M.font
+  local k = M.scaleFor(px or 12)
+  local _, lines = f:getWrap(s, w / k)
+  local lh = (o.lead or f:getHeight() + 2) * k
+  for i, line in ipairs(lines) do
+    local ax = o.align == 'center' and x + w / 2 or x
+    M.txt(line, ax, y + (i - 1) * lh, px, col, alpha, { bold = o.bold or false, align = o.align or 'left', valign = 'top', stroke = o.stroke })
+  end
+  return #lines * lh
+end
+
 -- 넓이 w(12픽셀 보통 글꼴 기준)에 들어가게 뒤를 잘라 '…'를 붙인다
 function M.fit(s, w)
   local f = M.font

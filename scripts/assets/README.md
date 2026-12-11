@@ -6,11 +6,18 @@
 |---|---|---|
 | 배경음악·실사 효과음 | `sa3_batch.py sa3_jobs.json 출력폴더` (Stable Audio 3 Medium, 8스텝, 시드 고정) | GPU 컴퓨터의 stable-audio-3 가상환경 |
 | 레트로 효과음 | `sfx.py 출력폴더` (파형·높이 변화·포락선 레시피, 모델 없음) | 아무 데서나 (numpy) |
-| 게임에 넣기 | `audio_prep.py bgm\|sfx 입력.wav 출력.ogg` | soundfile(libsndfile, OGG Vorbis 쓰기) + ffmpeg |
-| 그림 | `zimage.py art_jobs.json 출력폴더` (Z-Image Turbo, ComfyUI API 127.0.0.1:8188) | ComfyUI가 도는 GPU 컴퓨터로 터널 |
-| 유닛 스프라이트(시험) | `sprites.py sprite_jobs.json 출력폴더` | 위와 같음 |
+| 소리 게임에 넣기 | `audio_prep.py bgm\|sfx 입력.wav 출력.ogg` | soundfile(libsndfile, OGG Vorbis 쓰기) + ffmpeg |
+| 그림 주문서 | `make_jobs.py` → `assets.json` (유닛·초상·아이콘·UI 틀·일러스트, 묘사·시드·크기·색 수) | 아무 데서나 |
+| 그림 그리기·처리 | `gen_all.py assets.json 생성폴더 [--kind 종류] [--only 이름,이름] [--skip-gen]` (Z-Image Turbo, ComfyUI API 127.0.0.1:8188) | ComfyUI가 도는 GPU 컴퓨터로 터널 |
+| 고르기 | `sheet.py assets.json 생성폴더 종류 비교표.png [배율]` → 고른 시드를 `picks.json`에 | 아무 데서나 |
+| 그림 게임에 넣기 | `install.py assets.json 생성폴더 picks.json love/assets` | 아무 데서나 |
+| 구역 배경 | `backgrounds.py bg_jobs.json 출력폴더` → 고른 것을 `love/assets/bg/zone0..3.png`로 | ComfyUI 터널 |
 
 - 배경음악: 끝 2초를 처음 2초에 등전력으로 겹쳐 끊김 없이 반복되게 하고, loudnorm(-16 LUFS, 최대 -1.5 dBTP) 뒤 OGG Vorbis 약 100kbps.
 - 효과음: 앞뒤 무음을 자르고 최대 -1 dB로 맞춘다.
-- 그림: 생성 그림의 도트 한 칸(약 8px)에 맞춰 BOX로 줄이고 그림마다 32색(옥트리 + k-평균, 디더 없음). 게임 팔레트(DawnBringer 16)로 억지로 맞추면 얼룩지고 보라가 사라진다.
-- 스프라이트: 자홍 단색 배경으로 그려 가장자리부터 지우고(자홍 계열 그림자도), 발을 칸 바닥에 맞춰 32px로 줄인 뒤 15색 + 어두운 테두리, 두 번째 프레임은 몸통을 1px 내린다. 16px로 줄이면 뭉개져 손으로 찍은 도트보다 못하다.
+- 그림은 세미도트로 게임 화면(640×360)에 1:1로 그린다. 생성 그림을 BOX로 줄이고 그림마다 옥트리 + k-평균으로 색을 줄인다(디더 없음). 게임 팔레트(DawnBringer 16)로 억지로 맞추면 얼룩지고 보라가 사라진다.
+  - 유닛: 자홍(#FF00FF) 단색 배경으로 그려 지우고, 발을 칸 바닥에 맞춰 48px(큰 적 56·64·80, 소환수 40, 작은 적 32)로 줄인 뒤 24색 + 어두운 테두리, 두 번째 프레임은 몸통을 1px 내린다.
+  - 아이콘 32px(20색), 화면에 따라 `@16`(12색)·`@64`(28색)을 원본에서 따로 만든다. 초상 64px, UI 틀은 정해진 크기(9분할·3분할로 늘려 쓴다), 일러스트 320×180(타이틀 640×360) 64색.
+- 자홍 배경 지우기(`sprites.key_out`): 가장자리에서 채워 지우고 밝은 자홍을 더 지운다. 유닛·UI 틀은 색상 285~335°·채도 0.35·명도 0.45 이상(갇힌 자홍, 어두운 자홍 번짐)도 지우고, 유닛은 몸 아래 15%의 자홍 그림자까지 지운다. 아이콘에는 쓰지 않는다 — 분홍 하트·주사위처럼 그림 자체가 분홍인 것이 있다.
+- 첫 시드가 나쁘면 `make_jobs.py`에서 묘사를 고치고 시드를 더해(`+5000`) `--only`로 그 이름만 다시 그린다. 아이콘은 밝은 색·바탕 판 없는 v2 프롬프트(`style: v2`)를 쓴다.
+- 프롬프트에 사람을 떠올리는 말(군대·전투·'캐릭터 없음')을 넣으면 배경에 작은 병사를 그려 넣는다. 현대 복장으로 나오는 것(교관·도박꾼·거울)은 '중세 판타지'를 묘사에 넣는다.

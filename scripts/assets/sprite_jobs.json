@@ -1,9 +1,0 @@
-[
-  {"name": "shieldbearer", "seeds": [51, 52], "desc": "a stocky human knight in steel plate armor holding a big round blue shield and a short sword"},
-  {"name": "apprentice", "seeds": [53, 54], "desc": "a young fire mage apprentice in a red robe and pointed hat, holding a small staff with a flame on top"},
-  {"name": "wolf", "seeds": [55, 56], "desc": "a dark grey shadow wolf with glowing purple eyes, prowling on four legs"},
-  {"name": "general", "seeds": [57, 58], "desc": "an ancient Chinese general with a long black beard, green robe over lamellar armor, holding a crescent moon blade glaive (guandao)"},
-  {"name": "goblin", "seeds": [59, 60], "desc": "a small green goblin with big pointy ears, ragged brown tunic, holding a crude wooden club"},
-  {"name": "gumiho", "seeds": [61, 62], "desc": "a nine-tailed fox spirit, an elegant woman in a white hanbok with nine fluffy white fox tails and fox ears, blue foxfire floating near her hand"},
-  {"name": "boss", "seeds": [63, 64], "desc": "a huge horned demon lord with dark red skin, black spiked armor, bat wings and a flaming greatsword, menacing"}
-]

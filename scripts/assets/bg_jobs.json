@@ -1,0 +1,6 @@
+[
+  {"name": "zone0", "seeds": [101, 102], "desc": "an empty grassy clearing in an enchanted forest, soft grass with small flowers, a dirt patch, mossy stones, tree trunks and bushes along the top edge"},
+  {"name": "zone1", "seeds": [103, 104], "desc": "the cracked stone floor of a haunted ruined temple courtyard, broken pillars and rubble along the top edge, ghostly blue light, cold grey tones"},
+  {"name": "zone2", "seeds": [105, 106], "desc": "a dark abyss cavern floor of black rock with glowing purple crystal veins and cracks, purple mist, natural cave walls and crystals along the top edge, no border"},
+  {"name": "zone3", "seeds": [107, 108], "desc": "an infernal throne hall floor of dark red stone tiles with lava cracks, demonic carvings and braziers with fire along the top edge"}
+]

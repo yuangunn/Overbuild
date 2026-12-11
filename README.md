@@ -68,7 +68,7 @@ src/ui/
 scripts/sim.ts       헤드리스 검증
 scripts/levels.ts    라운드별 레벨 통계 (scripts/bot.ts의 봇으로 원정을 돌린다)
 scripts/parity.ts    LÖVE판 비교용: 같은 입력으로 TS를 돌려(전투·편성·봇 한 판·샌드박스·시드) 입력과 결과를 Lua 표로 낸다
-love/                LÖVE판 (이식 중): core/ = src/core를 옮긴 규칙, ui/ = 전투 연출·도트·그리기 도구, main.lua = 전투 보기, test/ = 봇·TS판과 비교
+love/                LÖVE판 (이식 중): core/ = src/core를 옮긴 규칙, ui/ = 전투 연출·도트·UI 부품·그리기 도구, assets/ = 소리·세미도트 그림, main.lua = 전투 보기, test/ = 봇·TS판과 비교
 ```
 
 ## 콘텐츠 추가
@@ -85,6 +85,7 @@ love/                LÖVE판 (이식 중): core/ = src/core를 옮긴 규칙, u
 
 ## 출처
 
+- LÖVE판의 소리·세미도트 그림(`love/assets/`): Stable Audio 3·Z-Image Turbo로 만들었다. 출처와 만드는 방법은 `love/assets/CREDITS.md`·`scripts/assets/README.md`.
 - 캐릭터·아이콘·바닥 도트: [DawnLike 16x16 Universal Rogue-like tileset v1.81](https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181) — DragonDePlatino, CC-BY 4.0. 팔레트: DawnBringer. 원본 라이선스 문서는 `public/sprites/dawnlike/README.txt`.
   - UI 패널 테두리(`src/assets/ui/p*`)는 DawnLike `GUI0.png`의 패널을 12px 9분할로 잘라 2배 키운 것, 버튼(`b*`)은 같은 팔레트로 만든 것.
 - 동방 캐릭터·요괴 도트(`public/sprites/east/`): [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) — Pixel-Boy·AAA, CC0. 오른쪽을 보는 걷기 첫 두 프레임을 DawnBringer 16색 중 가장 가까운 색으로 바꾸고, 청룡도 장수(옷 색)·강시(얼굴색과 부적)는 픽셀을 손봤다. 구미호는 DawnLike `Dog` 시트의 한 칸을 좌우로 뒤집은 것.

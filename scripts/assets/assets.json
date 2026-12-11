@@ -1,0 +1,2339 @@
+[
+{
+"kind": "unit",
+"name": "shieldbearer",
+"desc": "a stocky dwarf shield warrior woman with braided red hair, steel plate armor, a huge round blue shield and a short axe",
+"seeds": [
+1000,
+1001
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "apprentice",
+"desc": "a young fire mage girl in a red hooded robe, holding a small wooden staff with a flame on top",
+"seeds": [
+1002,
+1003
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "ranger",
+"desc": "a slender elf ranger woman with long blonde hair, green hood and leather armor, drawing a longbow",
+"seeds": [
+1004,
+1005
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "cutthroat",
+"desc": "a small halfling rogue with a black bandana mask and two curved daggers, crouching low",
+"seeds": [
+1006,
+1007
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "skeleton_w",
+"desc": "a skeleton warrior with clearly visible white bones and a grinning skull, a rusty iron helmet, a round wooden shield and a sword",
+"seeds": [
+1008,
+1009,
+6008,
+6009
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "wolf",
+"desc": "a dark grey shadow wolf with glowing purple eyes and smoky dark fur, prowling on four legs",
+"seeds": [
+1010,
+1011
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "frostwitch",
+"desc": "a pale undead ice witch with long white hair and a tattered blue dress, ice crystals floating around her hands",
+"seeds": [
+1012,
+1013
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "sniper",
+"desc": "a gnome sniper with brass goggles and a leather cap holding a long brass rifle taller than himself",
+"seeds": [
+1014,
+1015
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "golem",
+"desc": "a bulky stone rune golem with glowing blue runes carved into its body and huge stone fists",
+"seeds": [
+1016,
+1017
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "necromancer",
+"desc": "an old necromancer with a long grey beard and a dark purple robe holding a skull-topped staff with green flame",
+"seeds": [
+1018,
+1019
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "bear",
+"desc": "a huge bearfolk warrior, a brown bear standing on two legs wearing leather armor and holding a war hammer",
+"seeds": [
+1020,
+1021
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "stormcaller",
+"desc": "a dark-skinned storm mage woman with braided white hair and blue robes, lightning crackling between her hands",
+"seeds": [
+1022,
+1023
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "bladedancer",
+"desc": "a red-skinned tiefling dancer with small horns and a flowing silk sash holding a curved blade in each hand",
+"seeds": [
+1024,
+1025
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "monk",
+"desc": "a bald shaolin monk in orange robes with prayer beads in a martial arts stance with bare fists",
+"seeds": [
+1026,
+1027
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "archer",
+"desc": "a korean joseon dynasty archer wearing a black gat hat and a white and blue hanbok coat, holding a short horn bow",
+"seeds": [
+1028,
+1029
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "swordsman",
+"desc": "a wandering wuxia swordsman in a wide straw hat and grey robes with one hand on a sheathed sword",
+"seeds": [
+1030,
+1031
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "taoist",
+"desc": "an old taoist priest with a long white beard and blue robes holding yellow paper talismans",
+"seeds": [
+1032,
+1033
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "jiangshimaster",
+"desc": "a young female taoist sorceress in black robes holding a small bronze bell and a peachwood sword",
+"seeds": [
+1034,
+1035
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "monkeyking",
+"desc": "a monkey martial artist with golden fur, a red headband and a long red fighting staff",
+"seeds": [
+1036,
+1037
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "general",
+"desc": "a tall east asian general with a long black beard, green robe over lamellar armor, holding a long crescent moon glaive",
+"seeds": [
+1038,
+1039
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "phoenix",
+"desc": "a phoenix firebird with blazing orange and gold feathers and a long flaming tail, wings half spread",
+"seeds": [
+1040,
+1041
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "dragonknight",
+"desc": "a dragonborn knight with green scales and a dragon head, heavy steel armor and a long spear",
+"seeds": [
+1042,
+1043
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "shadowlord",
+"desc": "a dark lord in black spiked armor with glowing purple trim and glowing purple eyes, a tattered purple cape, bright purple aura outline",
+"seeds": [
+1044,
+1045,
+6044,
+6045
+],
+"size": 48
+},
+{
+"kind": "unit",
+"name": "skeleton",
+"desc": "a small skeleton minion holding a bone club",
+"seeds": [
+1046,
+1047
+],
+"size": 40
+},
+{
+"kind": "unit",
+"name": "spirit",
+"desc": "a small teal ghost spirit with a wispy tail, translucent and glowing",
+"seeds": [
+1048,
+1049
+],
+"size": 40
+},
+{
+"kind": "unit",
+"name": "shade",
+"desc": "a shadow clone of a warrior made of dark purple smoke with a bright glowing purple outline and glowing white eyes",
+"seeds": [
+1050,
+1051,
+6050,
+6051
+],
+"size": 40
+},
+{
+"kind": "unit",
+"name": "slime",
+"desc": "a round green slime blob with two big eyes",
+"seeds": [
+1052,
+1053
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "goblin",
+"desc": "a small green goblin with big pointy ears, a ragged brown tunic and a crude wooden club",
+"seeds": [
+1054,
+1055
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "thrower",
+"desc": "a small green goblin bomb thrower with a leather cap and a satchel of round black bombs, holding a lit bomb",
+"seeds": [
+1056,
+1057
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "orc",
+"desc": "a muscular green orc warrior with tusks, iron armor and a huge cleaver",
+"seeds": [
+1058,
+1059
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "bat",
+"desc": "a giant cave bat with red eyes flying with leathery wings spread",
+"seeds": [
+1060,
+1061
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "shaman",
+"desc": "a lizardfolk shaman with a feathered headdress and a bone staff with a glowing green gem",
+"seeds": [
+1062,
+1063
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "skelarcher",
+"desc": "a skeleton archer with a tattered hood and a bow",
+"seeds": [
+1064,
+1065
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "demon",
+"desc": "a red imp demon soldier with small horns, leathery wings and a trident",
+"seeds": [
+1066,
+1067
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "spider",
+"desc": "a giant poisonous black spider with glowing purple markings",
+"seeds": [
+1068,
+1069
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "troll",
+"desc": "a huge mossy green troll chieftain with a tree trunk club and a bone necklace",
+"seeds": [
+1070,
+1071
+],
+"size": 64,
+"colors": 28
+},
+{
+"kind": "unit",
+"name": "scorpion",
+"desc": "a giant black abyss scorpion with a glowing purple stinger and big pincers",
+"seeds": [
+1072,
+1073
+],
+"size": 64,
+"colors": 28
+},
+{
+"kind": "unit",
+"name": "kingslime",
+"desc": "a big green king slime wearing a small golden crown",
+"seeds": [
+1074,
+1075
+],
+"size": 56,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "slimelet",
+"desc": "a tiny green baby slime",
+"seeds": [
+1076,
+1077
+],
+"size": 32,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "bomber",
+"desc": "a crazy green-skinned goblin with big pointy ears carrying a wooden barrel of explosives on his back with a lit fuse",
+"seeds": [
+1078,
+1079,
+6078,
+6079
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "treasure",
+"desc": "a greedy green-skinned goblin with big pointy ears carrying a huge sack of gold coins on his back, running",
+"seeds": [
+1080,
+1081,
+6080,
+6081
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "priest",
+"desc": "a hooded cultist necromancer priest in black and red robes holding a skull lantern",
+"seeds": [
+1082,
+1083
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "wraith",
+"desc": "a spectral wraith knight in rusted black armor with a glowing blue sword and a tattered cape",
+"seeds": [
+1084,
+1085
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "dokkaebi",
+"desc": "a korean dokkaebi goblin with one horn, blue skin, a tiger skin loincloth and a spiked iron club",
+"seeds": [
+1086,
+1087
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "wisp",
+"desc": "a floating ball of blue fire with two big eyes, a will-o-wisp flame spirit with no body and no legs",
+"seeds": [
+1088,
+1089,
+6088,
+6089
+],
+"size": 32,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "clubber",
+"desc": "a big red korean dokkaebi ogre with two horns holding a magic wooden club",
+"seeds": [
+1090,
+1091
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "lantern",
+"desc": "a floating red paper lantern monster with one big eye in the middle and a long tongue, no arms and no legs",
+"seeds": [
+1092,
+1093,
+6092,
+6093
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "jiangshi",
+"desc": "a chinese hopping vampire jiangshi in a qing dynasty official robe and hat with a yellow paper talisman on the forehead, arms stretched forward",
+"seeds": [
+1094,
+1095
+],
+"size": 48,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "goblinking",
+"desc": "a fat green-skinned goblin king with big pointy ears, a big golden crown, a fur cape and a jeweled scepter",
+"seeds": [
+1096,
+1097,
+6096,
+6097
+],
+"size": 64,
+"colors": 28
+},
+{
+"kind": "unit",
+"name": "lich",
+"desc": "an undead lich king skeleton in ornate purple robes and a crown holding a glowing green orb",
+"seeds": [
+1098,
+1099
+],
+"size": 64,
+"colors": 28
+},
+{
+"kind": "unit",
+"name": "gumiho",
+"desc": "a nine-tailed fox spirit, an elegant woman in a white hanbok with nine fluffy white fox tails and fox ears, blue foxfire floating near her hand",
+"seeds": [
+1100,
+1101
+],
+"size": 64,
+"colors": 28
+},
+{
+"kind": "unit",
+"name": "foxclone",
+"desc": "a small white fox spirit with glowing blue eyes and a wispy tail",
+"seeds": [
+1102,
+1103
+],
+"size": 40,
+"colors": 24
+},
+{
+"kind": "unit",
+"name": "boss",
+"desc": "a huge horned demon lord with dark red skin, black spiked armor, bat wings and a flaming greatsword, menacing",
+"seeds": [
+1104,
+1105
+],
+"size": 80,
+"colors": 28
+},
+{
+"kind": "portrait",
+"name": "cmd_merchant",
+"desc": "a cheerful plump merchant with a gold-trimmed hat and a coin purse",
+"seeds": [
+1106,
+1107
+],
+"size": 64
+},
+{
+"kind": "portrait",
+"name": "cmd_seer",
+"desc": "a blindfolded young woman seer with a glowing third eye mark on her forehead",
+"seeds": [
+1108,
+1109
+],
+"size": 64
+},
+{
+"kind": "portrait",
+"name": "cmd_smith",
+"desc": "a dwarf blacksmith woman with goggles on her head and soot on her face",
+"seeds": [
+1110,
+1111
+],
+"size": 64
+},
+{
+"kind": "portrait",
+"name": "cmd_lord",
+"desc": "a young king with a golden crown and a red fur-trimmed cape",
+"seeds": [
+1112,
+1113
+],
+"size": 64
+},
+{
+"kind": "portrait",
+"name": "cmd_twin",
+"desc": "twin mage siblings, a boy and a girl with matching blue hair, side by side",
+"seeds": [
+1114,
+1115
+],
+"size": 64
+},
+{
+"kind": "portrait",
+"name": "cmd_drill",
+"desc": "a scarred medieval fantasy veteran drill sergeant with an eyepatch, a leather and chainmail armor and a brass whistle",
+"seeds": [
+1116,
+1117,
+6116,
+6117
+],
+"size": 64
+},
+{
+"kind": "portrait",
+"name": "cmd_resonator",
+"desc": "an elven scholar holding a glowing crystal tuning fork with floating runes",
+"seeds": [
+1118,
+1119
+],
+"size": 64
+},
+{
+"kind": "portrait",
+"name": "cmd_recruiter",
+"desc": "a grinning medieval fantasy recruiting officer with a big feathered tricorn hat, a blue coat and a parchment scroll",
+"seeds": [
+1120,
+1121,
+6120,
+6121
+],
+"size": 64
+},
+{
+"kind": "icon",
+"name": "sword",
+"desc": "a giant greatsword",
+"seeds": [
+1122
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "feather",
+"desc": "a blue wind feather",
+"seeds": [
+1123
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "helm",
+"desc": "a steel knight helmet",
+"seeds": [
+1124
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "crystal",
+"desc": "a glowing blue mana crystal",
+"seeds": [
+1125
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "dice",
+"desc": "a pair of assassin's dice",
+"seeds": [
+1126
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "fang",
+"desc": "a sharp vampire fang",
+"seeds": [
+1127
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "charm",
+"desc": "a protective amulet charm",
+"seeds": [
+1128
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "rune",
+"desc": "a red explosive rune stone",
+"seeds": [
+1129
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "ring",
+"desc": "two twin silver rings",
+"seeds": [
+1130
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "execblade",
+"desc": "an executioner's broad sword",
+"seeds": [
+1131
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "stormrune",
+"desc": "a rune stone crackling with lightning",
+"seeds": [
+1132
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "bastion",
+"desc": "a big steel tower shield with a stone castle emblem",
+"seeds": [
+1133,
+6133,
+7133
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "infinity",
+"desc": "a golden infinity symbol shaped like a figure eight lying on its side",
+"seeds": [
+1134,
+6134,
+7134
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "bloodthirst",
+"desc": "a blood red sword",
+"seeds": [
+1135
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "luckyring",
+"desc": "a golden ring with a green four leaf clover",
+"seeds": [
+1136,
+6136,
+7136
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "oath",
+"desc": "a glowing pink heart locket amulet",
+"seeds": [
+1137,
+6137,
+7137
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "arcburst",
+"desc": "an exploding purple arcane orb",
+"seeds": [
+1138
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "titan",
+"desc": "a titan's stone fist gauntlet",
+"seeds": [
+1139
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "quickdraw",
+"desc": "a leather quiver with three bright arrows",
+"seeds": [
+1140,
+6140,
+7140
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "twinblade",
+"desc": "two crossed swords",
+"seeds": [
+1141
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "spellspear",
+"desc": "a glowing magic spear",
+"seeds": [
+1142
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "lastblade",
+"desc": "a cracked blade glowing red",
+"seeds": [
+1143
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "flameblade",
+"desc": "a flaming greatsword",
+"seeds": [
+1144,
+6144,
+7144
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "awaken",
+"desc": "a sword glowing with golden light",
+"seeds": [
+1145
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "charger",
+"desc": "a shining steel cavalry breastplate",
+"seeds": [
+1146,
+6146,
+7146
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "thunderdagger",
+"desc": "a dagger crackling with lightning",
+"seeds": [
+1147
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "hunterfang",
+"desc": "a wolf fang necklace",
+"seeds": [
+1148
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "brokenwing",
+"desc": "a broken white wing charm",
+"seeds": [
+1149,
+6149,
+7149
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "arcarrow",
+"desc": "a glowing blue magic arrow with a white feather",
+"seeds": [
+1150,
+6150,
+7150
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "sagehelm",
+"desc": "a blue wizard's helmet with a glowing gem",
+"seeds": [
+1151,
+6151,
+7151
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "stoneheart",
+"desc": "a grey stone heart with cracks",
+"seeds": [
+1152,
+6152,
+7152
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "regen",
+"desc": "a green armor with a leaf emblem",
+"seeds": [
+1153
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "sunfire",
+"desc": "a burning armor wreathed in flame",
+"seeds": [
+1154
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "quakeshield",
+"desc": "a round shield with cracks of earth",
+"seeds": [
+1155
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "sagestone",
+"desc": "a sage's purple gemstone",
+"seeds": [
+1156
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "salvation",
+"desc": "a holy healing crystal",
+"seeds": [
+1157
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "hymn",
+"desc": "a small golden harp",
+"seeds": [
+1158
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "vampdice",
+"desc": "a die dripping with blood",
+"seeds": [
+1159
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "luckcharm",
+"desc": "a lucky horseshoe charm",
+"seeds": [
+1160
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "emberdice",
+"desc": "a die on fire",
+"seeds": [
+1161
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "bloodrune",
+"desc": "a red blood rune stone",
+"seeds": [
+1162
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "lifering",
+"desc": "a ring with a green life gem",
+"seeds": [
+1163
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "bombcharm",
+"desc": "an amulet with a small bomb",
+"seeds": [
+1164
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "guardring",
+"desc": "a ring with a tiny shield",
+"seeds": [
+1165
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "manarune",
+"desc": "a blue glowing rune scroll",
+"seeds": [
+1166
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "bloodsword",
+"desc": "a blood soaked greatsword",
+"seeds": [
+1167
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "crossbow",
+"desc": "a wooden double crossbow",
+"seeds": [
+1168,
+6168,
+7168
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "thornmail",
+"desc": "a green armor covered in thorns",
+"seeds": [
+1169,
+6169,
+7169
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "wellspring",
+"desc": "a small stone fountain with glowing blue water",
+"seeds": [
+1170,
+6170,
+7170
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "fatedice",
+"desc": "a fate tarot card",
+"seeds": [
+1171
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "hungryfang",
+"desc": "a big monster jaw with sharp teeth",
+"seeds": [
+1172,
+6172,
+7172
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "angelcharm",
+"desc": "an amulet with angel wings",
+"seeds": [
+1173
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "chainbomb",
+"desc": "three round bombs tied together with a chain and a lit fuse",
+"seeds": [
+1174,
+6174,
+7174
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "bondring",
+"desc": "two linked golden rings",
+"seeds": [
+1175,
+6175,
+7175
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "lantern",
+"desc": "a glowing golden time lantern",
+"seeds": [
+1176
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "cloak",
+"desc": "a purple hooded cloak",
+"seeds": [
+1177,
+6177,
+7177
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "gloves",
+"desc": "a pair of craftsman's leather gloves",
+"seeds": [
+1178
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "prism",
+"desc": "a rainbow prism crystal",
+"seeds": [
+1179
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "cursed",
+"desc": "a cursed black greatsword with a skull hilt",
+"seeds": [
+1180
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "angel",
+"desc": "an angel feather quill",
+"seeds": [
+1181
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "scope",
+"desc": "a brass spyglass telescope",
+"seeds": [
+1182
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "bigpotion",
+"desc": "a giant growth potion bottle",
+"seeds": [
+1183
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "bloodvial",
+"desc": "a vial of vampire blood",
+"seeds": [
+1184
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "spring",
+"desc": "a clockwork spring gear",
+"seeds": [
+1185
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "crown",
+"desc": "a golden crown",
+"seeds": [
+1186
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "trident",
+"desc": "a golden duelist's trident",
+"seeds": [
+1187,
+6187,
+7187
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "gourd",
+"desc": "a drunken master wine gourd",
+"seeds": [
+1188
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "seal",
+"desc": "an imperial jade seal",
+"seeds": [
+1189
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "talisman",
+"desc": "a yellow taoist sealing talisman paper with red writing",
+"seeds": [
+1190
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "echo",
+"desc": "a ringing bronze bell with sound waves",
+"seeds": [
+1191
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "chain",
+"desc": "a golden chain sparking",
+"seeds": [
+1192
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "soulpact",
+"desc": "a contract scroll with a ghost",
+"seeds": [
+1193
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "frenzy",
+"desc": "a red frenzy potion boiling",
+"seeds": [
+1194
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "laststand",
+"desc": "a cracked heroic shield glowing",
+"seeds": [
+1195
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "manasurge",
+"desc": "an overflowing blue mana potion",
+"seeds": [
+1196
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "vamp",
+"desc": "a goblet of blood",
+"seeds": [
+1197
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "giant",
+"desc": "a giant's boulder",
+"seeds": [
+1198
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "executioner",
+"desc": "an executioner's big axe with a red handle",
+"seeds": [
+1199,
+6199,
+7199
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "corpse",
+"desc": "an exploding skull",
+"seeds": [
+1200
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "lonehero",
+"desc": "a lone hero's sword stuck in the ground",
+"seeds": [
+1201
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "growth",
+"desc": "a sprouting green seed",
+"seeds": [
+1202
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "midas",
+"desc": "a golden hand",
+"seeds": [
+1203
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "multishot",
+"desc": "a fan of three glowing golden arrows",
+"seeds": [
+1204,
+6204,
+7204
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "overload",
+"desc": "a crackling overloaded magic wand",
+"seeds": [
+1205
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "martyr",
+"desc": "a martyr's candle",
+"seeds": [
+1206
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "duplicate",
+"desc": "a magic hand mirror",
+"seeds": [
+1207
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "armory",
+"desc": "a chest full of weapons",
+"seeds": [
+1208
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "smite",
+"desc": "a bright yellow lightning bolt from a white cloud",
+"seeds": [
+1209,
+6209,
+7209
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "timewarp",
+"desc": "an hourglass",
+"seeds": [
+1210
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "splitsoul",
+"desc": "a soul orb half light half dark",
+"seeds": [
+1211
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "gate_east",
+"desc": "a yin yang symbol gate",
+"seeds": [
+1212
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "guard",
+"desc": "a knight's shield emblem",
+"seeds": [
+1213
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "arcane",
+"desc": "a purple arcane orb emblem",
+"seeds": [
+1214
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "hunter",
+"desc": "a wooden hunting bow with a nocked arrow",
+"seeds": [
+1215,
+6215,
+7215
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "shadow",
+"desc": "a purple glowing dagger emblem",
+"seeds": [
+1216,
+6216,
+7216
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "undead",
+"desc": "a skull emblem",
+"seeds": [
+1217
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "beast",
+"desc": "a brown beast claw emblem",
+"seeds": [
+1218,
+6218,
+7218
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "east",
+"desc": "a black and white yin yang symbol with a golden rim",
+"seeds": [
+1219,
+6219,
+7219
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "res_infinite",
+"desc": "a glowing infinity circuit",
+"seeds": [
+1220
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "res_storm",
+"desc": "a blue lightning tornado",
+"seeds": [
+1221,
+6221,
+7221
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "res_bomb",
+"desc": "a ghost holding a bomb",
+"seeds": [
+1222
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "res_bloodfrenzy",
+"desc": "a dripping vampire fang",
+"seeds": [
+1223
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "res_titan",
+"desc": "a mountain titan's helmet",
+"seeds": [
+1224
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "res_execution",
+"desc": "a wooden guillotine with a shining blade",
+"seeds": [
+1225,
+6225,
+7225
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "res_shotgun",
+"desc": "a burst of fiery arrows",
+"seeds": [
+1226
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "res_legend",
+"desc": "a golden crown with laurel leaves",
+"seeds": [
+1227
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "res_march",
+"desc": "glowing ghost footprints",
+"seeds": [
+1228
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "res_thunder",
+"desc": "a thunder god's hammer",
+"seeds": [
+1229
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "coin",
+"desc": "a gold coin",
+"seeds": [
+1230
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "heart",
+"desc": "a red heart",
+"seeds": [
+1231
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "heart0",
+"desc": "an empty grey heart outline",
+"seeds": [
+1232,
+6232,
+7232
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "shard",
+"desc": "a glowing star shard crystal",
+"seeds": [
+1233
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "codex",
+"desc": "an old leather book",
+"seeds": [
+1234
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "wave",
+"desc": "two crossed swords",
+"seeds": [
+1235
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "elite",
+"desc": "a horned skull",
+"seeds": [
+1236
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "bossmark",
+"desc": "a demon crown",
+"seeds": [
+1237
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "train",
+"desc": "a straw training dummy",
+"seeds": [
+1238
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "slot",
+"desc": "a brass key",
+"seeds": [
+1239
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "xp",
+"desc": "a glowing blue experience gem",
+"seeds": [
+1240,
+6240,
+7240
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "reroll",
+"desc": "two circular refresh arrows",
+"seeds": [
+1241
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "lock",
+"desc": "a golden padlock",
+"seeds": [
+1242,
+6242,
+7242
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "star",
+"desc": "a gold star",
+"seeds": [
+1243
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "life",
+"desc": "a red potion heart",
+"seeds": [
+1244
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "gold",
+"desc": "a pile of shiny gold coins",
+"seeds": [
+1245,
+6245,
+7245
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "augroll",
+"desc": "a pair of white dice with glowing blue pips",
+"seeds": [
+1246,
+6246,
+7246
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "shop6",
+"desc": "a merchant stall",
+"seeds": [
+1247
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "startaug",
+"desc": "a brown leather boot with small white wings",
+"seeds": [
+1248,
+6248,
+7248
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "ui",
+"name": "panel",
+"desc": "a square panel frame with an ornate dark stone border, gold metal corners and rivets, and an empty dark navy center",
+"seeds": [
+1249,
+1250
+],
+"wh": [
+96,
+96
+]
+},
+{
+"kind": "ui",
+"name": "panel_wood",
+"desc": "a square panel frame with a carved wooden border and brass corners, and an empty parchment center",
+"seeds": [
+1251,
+1252
+],
+"wh": [
+96,
+96
+]
+},
+{
+"kind": "ui",
+"name": "tooltip",
+"desc": "a small square frame with a thin dark wooden border, tiny gold corners, and an empty dark center",
+"seeds": [
+1253,
+1254
+],
+"wh": [
+48,
+48
+]
+},
+{
+"kind": "ui",
+"name": "card_silver",
+"desc": "a vertical fantasy card frame with an ornate polished silver border and an empty dark blue center",
+"seeds": [
+1255,
+1256
+],
+"wh": [
+144,
+192
+]
+},
+{
+"kind": "ui",
+"name": "card_gold",
+"desc": "a vertical fantasy card frame with an ornate shining gold border and an empty dark crimson center",
+"seeds": [
+1257,
+1258
+],
+"wh": [
+144,
+192
+]
+},
+{
+"kind": "ui",
+"name": "card_prism",
+"desc": "a vertical fantasy card frame with an iridescent rainbow prismatic crystal border and an empty dark purple center",
+"seeds": [
+1259,
+1260
+],
+"wh": [
+144,
+192
+]
+},
+{
+"kind": "ui",
+"name": "shop_1",
+"desc": "a small vertical unit card frame with a dull bronze border and an empty dark grey center",
+"seeds": [
+1261,
+1262
+],
+"wh": [
+72,
+92
+]
+},
+{
+"kind": "ui",
+"name": "shop_2",
+"desc": "a small vertical unit card frame with a silver border with blue gems and an empty dark blue center",
+"seeds": [
+1263,
+1264
+],
+"wh": [
+72,
+92
+]
+},
+{
+"kind": "ui",
+"name": "shop_3",
+"desc": "a small vertical unit card frame with a gold border with purple gems and an empty dark purple center",
+"seeds": [
+1265,
+1266
+],
+"wh": [
+72,
+92
+]
+},
+{
+"kind": "ui",
+"name": "button",
+"desc": "a wide horizontal game button, a rounded rectangle of dark carved wood with a thin gold trim, empty",
+"seeds": [
+1267,
+1268
+],
+"wh": [
+96,
+28
+]
+},
+{
+"kind": "ui",
+"name": "button_red",
+"desc": "a wide horizontal game button, a rounded rectangle of red lacquer with a gold trim, empty",
+"seeds": [
+1269,
+1270
+],
+"wh": [
+96,
+28
+]
+},
+{
+"kind": "ui",
+"name": "toast",
+"desc": "a long horizontal parchment scroll ribbon banner, empty",
+"seeds": [
+1271,
+1272
+],
+"wh": [
+240,
+36
+]
+},
+{
+"kind": "ui",
+"name": "banner",
+"desc": "a wide horizontal ornate title banner, red cloth with gold edges and tassels, empty",
+"seeds": [
+1273,
+1274
+],
+"wh": [
+320,
+48
+]
+},
+{
+"kind": "ui",
+"name": "slot",
+"desc": "a square inventory slot frame of dark stone with metal corners, empty center",
+"seeds": [
+1275,
+1276
+],
+"wh": [
+36,
+36
+]
+},
+{
+"kind": "illus",
+"name": "title",
+"desc": "a band of diverse fantasy adventurers - a dwarf shield maiden, an elf ranger, a fire mage girl and a straw hat swordsman - seen from behind on a cliff before a huge ancient dungeon gate glowing with purple magic, torches, night sky with stars, wide landscape",
+"seeds": [
+1277,
+1278
+],
+"wh": [
+640,
+360
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_peddler",
+"desc": "a hooded mysterious merchant with glowing eyes holding out an ornate glowing treasure box in a dark dungeon corridor lit by a hanging lantern",
+"seeds": [
+1279,
+1280
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_well",
+"desc": "an old cursed stone well in a dark dungeon chamber, something glittering at the bottom, eerie green glow",
+"seeds": [
+1281,
+1282
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_merc",
+"desc": "a lone mercenary warrior sitting by a small campfire in a dungeon, leaning on a big sword, looking for work",
+"seeds": [
+1283,
+1284
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_mirror",
+"desc": "a dark stone room with a tall ornate magic mirror, a medieval fantasy knight in steel armor inside the mirror reaching out a hand",
+"seeds": [
+1285,
+1286,
+6285,
+6286
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_gambler",
+"desc": "a medieval fantasy gambler's table in a dim candle-lit tavern with cards, dice and piles of gold coins, a shady hooded rogue dealer smiling",
+"seeds": [
+1287,
+1288,
+6287,
+6288
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_drill",
+"desc": "an abandoned training ground with straw training dummies in a row and weapon racks",
+"seeds": [
+1289,
+1290
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_barracks",
+"desc": "an abandoned barracks hall with rows of empty bunk beds and dusty armor stands",
+"seeds": [
+1291,
+1292
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_altar",
+"desc": "an alchemy altar with two glowing slots on a stone table, bubbling flasks and arcane circles",
+"seeds": [
+1293,
+1294
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_spring",
+"desc": "a calm glowing blue mana spring in a quiet cave with crystals",
+"seeds": [
+1295,
+1296
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_forge",
+"desc": "an ancient abandoned dwarven forge in a cave with a huge stone anvil and an eternal fire",
+"seeds": [
+1297,
+1298
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "ev_eastern",
+"desc": "an east asian merchant in silk robes unrolling a bundle of treasures, with a martial artist companion behind him, paper lanterns",
+"seeds": [
+1299,
+1300
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "room_shop",
+"desc": "a wandering merchant's small stall in a dungeon with potions, weapons and a lantern",
+"seeds": [
+1301,
+1302
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "room_rest",
+"desc": "a cozy campfire rest site in a dungeon alcove with bedrolls and a cooking pot",
+"seeds": [
+1303,
+1304
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "room_treasure",
+"desc": "a treasure vault full of gold coins and chests, a few goblins running away with sacks",
+"seeds": [
+1305,
+1306
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "victory",
+"desc": "diverse fantasy heroes raising their weapons in triumph on a hill at golden sunrise",
+"seeds": [
+1307,
+1308
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "illus",
+"name": "defeat",
+"desc": "a fallen torn banner stuck in the ground in a dark dungeon, broken shields around it",
+"seeds": [
+1309,
+1310
+],
+"wh": [
+320,
+180
+],
+"colors": 64
+},
+{
+"kind": "icon",
+"name": "app",
+"desc": "a steel sword and a curved katana crossed over a round shield with a glowing purple crystal",
+"seeds": [
+1311,
+1312
+],
+"size": 128,
+"colors": 48
+}
+]

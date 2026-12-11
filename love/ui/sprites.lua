@@ -32,7 +32,7 @@ M.SPR = {
   platino = { 'Reptile', 3, 12 },
 }
 local SPR = M.SPR
-local RIGHT = { Humanoid = true, Undead = true, Elemental = true, Demon = true, Slime = true, East = true, Gen = true }
+local RIGHT = { Humanoid = true, Undead = true, Elemental = true, Demon = true, Slime = true, East = true, Gen = true, file = true }
 
 local imgs, quads = {}, {}
 local function img(path)
@@ -45,7 +45,7 @@ local function img(path)
   return im
 end
 M.img = img
--- cell: 칸 크기 (기본 16px, 시험 중인 생성 스프라이트는 32px)
+-- cell: 칸 크기 (DawnLike 16px, 생성 스프라이트는 32·48·64·80px)
 local function quad(im, c, r, cell)
   cell = cell or 16
   local q = quads[im]
@@ -57,7 +57,8 @@ end
 M.quad = quad
 local DIR = { East = 'sprites/east/', Gen = 'gen/' }
 local function sheet(name, fr) return img((DIR[name] or 'sprites/dawnlike/') .. name .. fr .. '.png') end
--- 스프라이트 한 칸의 픽셀 수 (SPR 항목의 네 번째 값, 없으면 16)
+-- 스프라이트 한 칸의 픽셀 수 (SPR 항목의 네 번째 값, 없으면 16).
+-- 낱장 그림은 { 'file', '경로_%d.png'(프레임 번호), 0, 칸 }
 function M.cell(id) local m = SPR[id]; return m and m[4] or 16 end
 
 -- 한 가지 색 실루엣 (피격 섬광·잔상·둔화): 색·알파는 setColor로
@@ -76,11 +77,18 @@ end
 function M.draw(id, fr, x, feet, size, flip, sx, sy, tint)
   local m = SPR[id]
   if not m then return false end
-  local im = sheet(m[1], fr)
   local cell = m[4] or 16
+  local im, q
+  if m[1] == 'file' then
+    im = img(m[2]:format(fr))
+    q = quad(im, 0, 0, cell)
+  else
+    im = sheet(m[1], fr)
+    q = quad(im, m[2], m[3], cell)
+  end
   local k = size / cell
   if tint then lg.setShader(M.tint) end
-  lg.draw(im, quad(im, m[2], m[3], cell), x, feet, 0, (flip and -k or k) * (sx or 1), k * (sy or 1), cell / 2, cell)
+  lg.draw(im, q, x, feet, 0, (flip and -k or k) * (sx or 1), k * (sy or 1), cell / 2, cell)
   if tint then lg.setShader() end
   return true
 end
@@ -123,13 +131,53 @@ M.ICON = {
 }
 for k, v in pairs(TRAIT_ICON) do M.ICON[k] = v; M.ICON['crest_' .. k] = v end
 
+-- 세미도트 아이콘: assets/icons/<id>.png(32px)와 크기별 <id>@16·@64.png. 문장 증강체는 특성 그림, 보스 표시는 bossmark
+local ALIAS = { boss = 'bossmark' }
+local iconFile = {}
+local function semiIcon(id, size)
+  local key = id .. '@' .. size
+  if iconFile[key] == nil then
+    local base = ALIAS[id] or id:gsub('^crest_', '')
+    local found = false
+    for _, p in ipairs({ ('assets/icons/%s@%d.png'):format(base, size), ('assets/icons/%s.png'):format(base) }) do
+      if love.filesystem.getInfo(p) then found = p; break end
+    end
+    iconFile[key] = found
+  end
+  return iconFile[key] and img(iconFile[key]) or nil
+end
+
 -- (x, y) 가운데에 size 크기로. 찬란한 아이템(rad_)은 원래 조합 아이템 그림
 function M.icon(id, x, y, size)
-  local m = M.ICON[id] or (id:sub(1, 4) == 'rad_' and M.ICON[id:sub(5)])
+  if id:sub(1, 4) == 'rad_' then id = id:sub(5) end
+  local im = semiIcon(id, size)
+  if im then
+    local k = size / im:getWidth()
+    lg.draw(im, math.floor(x - size / 2), math.floor(y - size / 2), 0, k, k)
+    return true
+  end
+  local m = M.ICON[id]
   if not m then return false end
-  local im = img('sprites/dawnlike/items/' .. m[1] .. '.png')
+  im = img('sprites/dawnlike/items/' .. m[1] .. '.png')
   lg.draw(im, quad(im, m[2], m[3]), x - size / 2, y - size / 2, 0, size / 16, size / 16)
   return true
 end
+
+-- 세미도트 유닛: assets/units/<id>_0·1.png가 있으면 그 유닛은 이 그림 (칸 크기 = 그림 너비). 강시 소환수는 적 강시 그림
+function M.useSemi()
+  local dir = 'assets/units'
+  if not love.filesystem.getInfo(dir) then return 0 end
+  local n = 0
+  for _, f in ipairs(love.filesystem.getDirectoryItems(dir)) do
+    local id = f:match('^(.+)_0%.png$')
+    if id then
+      SPR[id] = { 'file', dir .. '/' .. id .. '_%d.png', 0, img(dir .. '/' .. f):getWidth() }
+      n = n + 1
+    end
+  end
+  if SPR.jiangshi and SPR.jiangshi[1] == 'file' and not (SPR.jiangshi_s and SPR.jiangshi_s[1] == 'file') then SPR.jiangshi_s = SPR.jiangshi end
+  return n
+end
+M.useSemi()
 
 return M

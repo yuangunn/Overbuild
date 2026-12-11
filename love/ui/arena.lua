@@ -97,7 +97,7 @@ local STYLE_COLORS = {
 
 -- 도트가 고르게 보이도록 스프라이트 칸(16·32px)의 정수배로 키운다
 local function pixSize(R, k, cell)
-  if cell and cell > 16 then return max(cell * 2, math.ceil((R * k) / cell) * cell) end
+  if cell and cell > 16 then return cell * max(1, round((R * k) / cell)) end -- 생성 스프라이트는 화면에 1:1
   return max(32, round((R * k) / 16) * 16)
 end
 local function teamColor(f)
@@ -113,7 +113,7 @@ local P = {}
 P.__index = P
 
 -- opts: { zone = 0~3, res = { {id, name, ids = {짝 A, 짝 B, 공명}} … }, x, y, w, h = 화면 안 전장 영역, s = 칸당 픽셀,
---         sfx = function(이름) (효과음: hit·crit·cast·explosion·heal·shield·death·zap·whoosh·boss_roar·victory·defeat) }
+--         bg = 구역 배경 그림(없으면 바닥 타일), sfx = function(이름) (효과음: hit·crit·cast·explosion·heal·shield·death·zap·whoosh·boss_roar·victory·defeat) }
 function M.new(b, opts)
   local self = setmetatable({}, P)
   self.b, self.opts = b, opts
@@ -123,6 +123,7 @@ function M.new(b, opts)
   self.px = self.s / 110
   self.res = opts.res or {}
   self.sfx = opts.sfx or function() end
+  self.bg = opts.bg
   b.keepFx = true
   self.parts, self.traces, self.nums, self.corpses, self.banners, self.cutins = {}, {}, {}, {}, {}, {}
   self.anims, self.combo, self.resShown, self.enemyDeaths = {}, {}, {}, {}
@@ -548,7 +549,24 @@ function P:background()
   color(z.bot)
   lg.rectangle('fill', -W * s, -H * s, W * 3 * s, H * 3 * s)
   lg.setColor(1, 1, 1)
-  lg.draw(M.zoneFloor(self.zoneI), -PAD_X / 2 * s, -PAD_Y / 2 * s, 0, s / 32, s / 32)
+  if self.bg then
+    -- 배경 그림(게임 화면 1:1 기준)을 전장 가운데에 맞추고 진영 칸은 선으로
+    local k = s / 64
+    lg.draw(self.bg, W / 2 * s - self.bg:getWidth() * k / 2, H / 2 * s - self.bg:getHeight() * k / 2, 0, k, k)
+    for side = 0, 1 do
+      color(side == 1 and '#d04648' or '#597dce', 0.35)
+      for c2 = 0, 2 do
+        for row = 0, 3 do
+          local cx, cy = B.cellXY(c2 * 4 + row, side)
+          local x0, y0, w = round(cx * s - 0.42 * s), round(cy * s - 0.42 * s), round(0.84 * s)
+          lg.rectangle('fill', x0, y0, w, 1); lg.rectangle('fill', x0, y0 + w - 1, w, 1)
+          lg.rectangle('fill', x0, y0, 1, w); lg.rectangle('fill', x0 + w - 1, y0, 1, w)
+        end
+      end
+    end
+  else
+    lg.draw(M.zoneFloor(self.zoneI), -PAD_X / 2 * s, -PAD_Y / 2 * s, 0, s / 32, s / 32)
+  end
   if z.crack ~= '' and self.zoneI >= 2 then
     lg.setBlendMode('add')
     color(z.crack, (0.25 + 0.15 * sin(self.clock * (self.zoneI == 3 and 3 or 1.5))) * 0x33 / 255)

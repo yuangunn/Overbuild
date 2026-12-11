@@ -4,7 +4,7 @@ io.stdout:setvbuf("no")
 -- love love                         → 전투 보기 (Space 다음 · R 다시 · B 보스전 · S 건너뛰기 · 1/2/4 속도 · T 효과음 섞기/레트로/실사 · M 음악 · Esc)
 -- love love --parity                → TS판 비교 (love/test/cases.lua 필요)
 -- love love --shot 초[,초…] 시드 이름 [라운드] → 그 시점 화면들을 저장 폴더에 이름_1.png …으로 찍고 끝낸다
--- 덧붙이는 값: --team 유닛,유닛…(앞자리 유닛) --elite 정예id --gen(시험 스프라이트)
+-- 덧붙이는 값: --team 유닛,유닛…(앞자리 유닛) --elite 정예id --ui 1|2 (UI 부품 시험 화면: 증강체 창 / 준비 화면)
 -- love love --bench 시드 [라운드]  → 수직 동기화 없이 실시간으로 한 판을 돌려 초당 프레임을 찍는다
 local R = require 'core.run'
 local TR = require 'core.data.traits'
@@ -17,7 +17,7 @@ local VW, VH = 640, 360
 local FIELD = { x = 0, y = 40, w = 640, h = 294, s = 64 } -- 전장 영역 (위 HUD 40, 아래 26)
 
 local S -- { s = RunState, b, arena, seed, round, syn, res }
-local speed, shot, bench, canvas = 1, nil, nil, nil
+local speed, shot, bench, canvas, showcase, Showcase = 1, nil, nil, nil, false, nil
 
 local demoOpts = {}
 -- 구역·정예·보스에 맞는 배경음악
@@ -27,6 +27,14 @@ local function bgmOf(s, zone)
   return ({ [0] = 'battle_forest', 'battle_ruins', 'battle_abyss' })[zone]
 end
 
+-- 구역 배경 (assets/bg/zone<n>.png, 없으면 바닥 타일)
+local bgCache = {}
+local function bgOf(zone)
+  local p = ('assets/bg/zone%d.png'):format(zone)
+  if bgCache[p] == nil then bgCache[p] = love.filesystem.getInfo(p) and lg.newImage(p) or false end
+  return bgCache[p] or nil
+end
+
 local function newBattle(seed, round)
   local s, res = Demo.build(seed, round, demoOpts)
   local b = R.buildBattle(s)
@@ -34,7 +42,7 @@ local function newBattle(seed, round)
   local quiet = shot ~= nil
   S = {
     s = s, b = b, seed = seed, round = round, syn = R.synergies(s), res = res,
-    arena = Arena.new(b, { zone = zone, res = res, x = FIELD.x, y = FIELD.y, w = FIELD.w, h = FIELD.h, s = FIELD.s,
+    arena = Arena.new(b, { zone = zone, res = res, x = FIELD.x, y = FIELD.y, w = FIELD.w, h = FIELD.h, s = FIELD.s, bg = bgOf(zone),
       sfx = function(n) if not quiet then Sound.sfx(n) end end }),
   }
   if not quiet then Sound.bgm(bgmOf(s, zone)) end
@@ -79,7 +87,7 @@ local function drawHud()
     x = x + 18
   end
   for _, r in ipairs(S.res) do x = x + txt(r.name, x + 4, y + 13, 12, '#dad45e', 1, { align = 'left' }) + 8 end
-  txt(('Space 다음 · R 다시 · B 보스 · S 건너뛰기 · 1 2 4 · T 효과음 %s · M 음악'):format(({ mix = '섞기', retro = '레트로', real = '실사' })[Sound.set]),
+  txt(('Space·R·B·S·1/2/4·T %s·M'):format(({ mix = '섞기', retro = '레트로', real = '실사' })[Sound.set]),
     VW - 8, y + 13, 12, '#5a5a6a', 1, { align = 'right', bold = false })
   if S.arena.finished then
     G.color('#140c1c', 0.75); lg.rectangle('fill', 0, VH / 2 - 26, VW, 52)
@@ -100,7 +108,7 @@ function love.load(args)
       demoOpts.team = {}
       for v in (args[i + 1] or ''):gmatch('[^,]+') do demoOpts.team[#demoOpts.team + 1] = v end
     elseif a == '--elite' then demoOpts.elite = args[i + 1]
-    elseif a == '--gen' then demoOpts.gen = true
+    elseif a == '--ui' then showcase = tonumber(args[i + 1]) or 1
     elseif a == '--bench' then
       bench = { seed = tonumber(args[i + 1]) or 18, round = tonumber(args[i + 2]), frames = 0, t = 0, worst = 0 }
     elseif a == '--shot' then
@@ -113,10 +121,7 @@ function love.load(args)
   if shot or bench then love.window.setVSync(0) end -- 화면이 꺼져 있어도 멈추지 않게 (수직 동기화를 기다리지 않는다)
   G, Arena, Spr, Sound = require 'ui.gfx', require 'ui.arena', require 'ui.sprites', require 'ui.sound'
   if bench then love.audio.setVolume(0) end -- 벤치는 소리 코드는 돌리되 들리지 않게
-  -- 시험: 생성한 32px 스프라이트(love/gen/Gen0·1.png, 저장소에 넣지 않음)로 몇 유닛을 바꿔 본다
-  if demoOpts.gen and love.filesystem.getInfo('gen/Gen0.png') then
-    for i, id in ipairs({ 'shieldbearer', 'apprentice', 'wolf', 'general', 'goblin', 'gumiho', 'boss' }) do Spr.SPR[id] = { 'Gen', i - 1, 0, 32 } end
-  end
+  if showcase then Showcase = require 'ui.showcase'; Showcase.load(showcase) end
   canvas = lg.newCanvas(VW, VH)
   canvas:setFilter('nearest', 'nearest')
   local job = shot or bench
@@ -163,8 +168,10 @@ function love.draw()
   if not S then return end
   lg.setCanvas(canvas)
   lg.clear(G.hex('#140c1c'))
-  S.arena:draw()
-  drawHud()
+  if Showcase then Showcase.draw(VW, VH) else
+    S.arena:draw()
+    drawHud()
+  end
   lg.setCanvas()
   local w, h = lg.getDimensions()
   local k = max(1, min(floor(w / VW), floor(h / VH)))
