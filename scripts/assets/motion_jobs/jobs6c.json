@@ -1,0 +1,13 @@
+[
+ {
+  "name": "shieldbearer_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/shieldbearer_1000.png",
+  "prompt": "An armored red-haired shield warrior attacks to the right. Keeping the blue round shield up in front, the warrior raises the battle axe high and chops it down hard into the empty air in front of her while stepping forward behind the shield, holds that pose for a moment, then returns to the starting stance. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no dust, no flying debris.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

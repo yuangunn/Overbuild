@@ -1,0 +1,35 @@
+[
+ {
+  "name": "ranger_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/ranger_1004.png",
+  "prompt": "An elf ranger shoots an arrow to the right. The ranger nocks and draws the bowstring fully back to the cheek and holds, then lets go: the string snaps forward and the arrow is gone instantly, the drawing hand flies back past the ear with open fingers, the bow kicks forward from the recoil and the body rocks back, then the ranger quickly returns to the starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "frostwitch_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/frostwitch_1012.png",
+  "prompt": "An ice witch casts a frost spell to the right. She raises the ice crystal high above her head with one hand while the other arm sweeps back, then thrusts her open palm forward toward the right with force, long hair and wide sleeves whipping forward, holds that pose for a moment, then returns to her starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "sniper_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/sniper_1015.png",
+  "prompt": "A dwarf sniper fires his long rifle to the right. He swings the rifle up, shoulders it and aims to the right bracing his legs, then fires: the rifle kicks back hard from the recoil and his whole body jolts backward, then he lowers the rifle and returns to his starting pose holding it upright.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

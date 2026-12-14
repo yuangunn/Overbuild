@@ -1,0 +1,123 @@
+[
+ {
+  "name": "shieldbearer_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/shieldbearer_1000.png",
+  "prompt": "An armored red-haired shield warrior attacks to the right. Keeping the blue round shield up in front, the warrior raises the battle axe high and chops it down hard at an enemy on the right while stepping forward behind the shield, holds that pose for a moment, then returns to the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "cutthroat_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/cutthroat_1006.png",
+  "prompt": "A masked black-clad assassin attacks to the right. The assassin lunges forward low and slashes the curved dagger twice very fast, first a forward diagonal slash and then a quick backhand slash at an enemy on the right, then hops back to the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "skeleton_w_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/skeleton_w_6008.png",
+  "prompt": "A skeleton warrior in an iron helmet attacks to the right. Holding the round wooden shield up, the skeleton draws back a short rusty sword and swings it in a wide horizontal slash at an enemy on the right, its bones rattling, then returns to the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "wolf_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/wolf_1010.png",
+  "prompt": "A dark grey wolf attacks to the right. The wolf crouches, then lunges forward and rears up, snapping its jaws and swiping a front paw at an enemy on the right, then lands back on all four paws in the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "golem_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/golem_1016.png",
+  "prompt": "A huge stone golem with glowing cyan runes attacks to the right. The golem raises both massive stone fists high above its head and smashes them down hard onto the ground in front of it to the right, its whole body leaning into the blow, then slowly straightens back up to the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "bladedancer_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/bladedancer_1025.png",
+  "prompt": "A red horned blade dancer attacks to the right. The dancer crosses both curved blades in front of the chest, then steps forward and slashes both blades outward in a fast X-shaped strike at an enemy on the right, holds the pose for a moment, then returns to the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "monk_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/monk_1026.png",
+  "prompt": "A bald monk in an orange robe attacks to the right. The monk pulls one fist back to the hip, drops into a low wide stance, then throws a powerful straight punch at an enemy on the right while stepping forward, holds the punch for a moment, then returns to the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "monkeyking_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/monkeyking_1037.png",
+  "prompt": "A monkey warrior with a red headband attacks to the right. The monkey spins the long red staff once overhead with both hands, then swings it down hard in a big arc onto an enemy on the right, leaning into the blow, then pulls the staff back to the starting pose.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "general_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/general_1039.png",
+  "prompt": "A bearded general in green armor attacks to the right. The general raises the long crescent-bladed glaive high with both hands and cleaves it down in a big diagonal arc at an enemy on the right while stepping forward, holds that pose for a moment, then returns to the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "dragonknight_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/dragonknight_1042.png",
+  "prompt": "A green dragon-headed knight in silver armor attacks to the right. The knight draws the long spear back with both hands, then lunges forward and thrusts the spear hard straight at an enemy on the right, holds the thrust for a moment, then pulls back to the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "shadowlord_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/shadowlord_6044.png",
+  "prompt": "A dark lord in black horned armor with a purple glowing cape attacks to the right. The dark lord draws a black greatsword glowing with purple energy and slashes it in a wide sweeping arc at an enemy on the right, the cape billowing, then returns to the starting stance.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

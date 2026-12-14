@@ -1,0 +1,24 @@
+[
+ {
+  "name": "general_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/general_1142.png",
+  "prompt": "A bearded general in green armor attacks to the right. Gripping the long guandao with both hands, the general swings it up high over his head, then cleaves the big curved blade down hard in a wide arc in front of him so the blade ends low on the right, holds that pose for a moment, then raises the guandao back to the starting stance, the pole staying one straight piece. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "general_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/general_1142.png",
+  "prompt": "A bearded general in green armor attacks to the right. Gripping the long guandao with both hands, the general swings it up high over his head, then cleaves the big curved blade down hard in a wide arc in front of him so the blade ends low on the right, holds that pose for a moment, then raises the guandao back to the starting stance, the pole staying one straight piece. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no dust, no flying debris.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

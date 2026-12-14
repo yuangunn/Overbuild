@@ -118,17 +118,16 @@ function M.card(rarity, x, y, glow, alpha)
 end
 M.CARD_W, M.CARD_H = 144, 192
 
--- 상점 유닛 카드 틀 (72×92). 가격 1·2·3
-function M.shopCard(cost, x, y)
-  local im = M.img('shop_' .. min(3, max(1, cost)))
-  lg.setColor(1, 1, 1)
-  if im then lg.draw(im, floor(x), floor(y)) else M.nine('panel', x, y, 72, 92, 16) end
+-- 상점 유닛 카드 틀 (원본 72×92를 9분할로 w×h에). 가격 1·2·3
+M.SHOP_W, M.SHOP_H = 100, 128
+function M.shopCard(cost, x, y, w, h)
+  M.nine('shop_' .. min(3, max(1, cost)), x, y, w or M.SHOP_W, h or M.SHOP_H, 14, 8)
 end
 
 -- 토스트: 양피지 띠 위에 한 줄 (icon이 있으면 글 앞에 16px 아이콘)
 -- align = 'right'면 x가 오른쪽 끝, slide는 오른쪽에서 밀려 들어오는 거리
 function M.toast(text, x, y, alpha, icon, align, slide)
-  local tw = G.bold:getWidth(text)
+  local tw = G.tw(text, true)
   local w = tw + 44 + (icon and 18 or 0)
   if align == 'right' then x = x - w / 2 + (slide or 0) end
   lg.setColor(1, 1, 1, alpha or 1)

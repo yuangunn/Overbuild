@@ -1,0 +1,24 @@
+[
+ {
+  "name": "archer_d5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/archer_1029.png",
+  "prompt": "An archer fires an arrow to the right. He raises the bow and draws the string fully back to his cheek, then lets go: the string snaps forward and the arrow is gone instantly, his drawing hand flies back past his ear with open fingers, the bow kicks forward from the recoil and his body rocks back, then he quickly lowers the bow to his starting pose.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "archer_d9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/archer_1029.png",
+  "prompt": "An archer fires an arrow to the right. He raises the bow and draws the string fully back to his cheek, then lets go: the string snaps forward and the arrow is gone instantly, his drawing hand flies back past his ear with open fingers, the bow kicks forward from the recoil and his body rocks back, then he quickly lowers the bow to his starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

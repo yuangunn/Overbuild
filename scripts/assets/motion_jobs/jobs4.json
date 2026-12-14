@@ -1,0 +1,200 @@
+[
+ {
+  "name": "apprentice_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/apprentice_1003.png",
+  "prompt": "A young fire mage in a red hood casts a spell to the right. The mage lifts the flaming staff high above the head with both hands and leans back gathering power, then swings the staff forward and down hard, thrusting the burning tip at an enemy on the right while stepping forward, holds that pose for a moment, then pulls the staff back to the starting pose.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "ranger_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/ranger_1004.png",
+  "prompt": "An elf ranger shoots an arrow to the right. The ranger nocks and draws the bowstring fully back to the cheek and holds, then lets go: the string snaps forward and the arrow is gone instantly, the drawing hand flies back past the ear with open fingers, the bow kicks forward from the recoil and the body rocks back, then the ranger quickly returns to the starting pose.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "frostwitch_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/frostwitch_1012.png",
+  "prompt": "An ice witch casts a frost spell to the right. She raises the ice crystal high above her head with one hand while the other arm sweeps back, then thrusts her open palm forward toward the right with force, long hair and wide sleeves whipping forward, holds that pose for a moment, then returns to her starting pose.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "sniper_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/sniper_1015.png",
+  "prompt": "A dwarf sniper fires his long rifle to the right. He swings the rifle up, shoulders it and aims to the right bracing his legs, then fires: the rifle kicks back hard from the recoil and his whole body jolts backward, then he lowers the rifle and returns to his starting pose holding it upright.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "necromancer_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/necromancer_1018.png",
+  "prompt": "An old necromancer casts a dark spell to the right. He raises the skull staff high above his head with both hands, his cloak flaring out, then swings the staff forward and down hard, pointing the skull at an enemy on the right while leaning forward, holds that pose for a moment, then returns to his starting pose.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "stormcaller_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/stormcaller_1023.png",
+  "prompt": "A storm mage casts lightning to the right. She raises both arms high above her head, white hair flying up, then throws both hands forward toward the right with force, leaning her whole body into the throw, sleeves whipping forward, holds that pose for a moment, then returns to her starting pose.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "taoist_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/taoist_1032.png",
+  "prompt": "An old Taoist priest casts a talisman spell to the right. He lifts the yellow paper talisman above his head, then flicks it forward toward the right with a sharp two-finger sword gesture while stepping forward, robe sleeves whipping, holds that pose for a moment, then returns to his starting pose.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "jiangshimaster_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/jiangshimaster_1035.png",
+  "prompt": "A dark Taoist priest in black robes casts a spell to the right. He raises the bronze bell high and shakes it hard, then thrusts the sword forward toward the right with a strong lunging step, holds that pose for a moment, then returns to his starting pose.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "phoenix_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/phoenix_1040.png",
+  "prompt": "A phoenix attacks to the right. It rears back and lifts its huge fiery wings high, then beats the wings down powerfully and lunges forward with its head and beak toward the right, tail feathers whipping, holds that pose for a moment, then settles back to its starting pose with wings spread.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "apprentice_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/apprentice_1003.png",
+  "prompt": "A young fire mage in a red hood casts a spell to the right. The mage lifts the flaming staff high above the head with both hands and leans back gathering power, then swings the staff forward and down hard, thrusting the burning tip at an enemy on the right while stepping forward, holds that pose for a moment, then pulls the staff back to the starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "ranger_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/ranger_1004.png",
+  "prompt": "An elf ranger shoots an arrow to the right. The ranger nocks and draws the bowstring fully back to the cheek and holds, then lets go: the string snaps forward and the arrow is gone instantly, the drawing hand flies back past the ear with open fingers, the bow kicks forward from the recoil and the body rocks back, then the ranger quickly returns to the starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "frostwitch_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/frostwitch_1012.png",
+  "prompt": "An ice witch casts a frost spell to the right. She raises the ice crystal high above her head with one hand while the other arm sweeps back, then thrusts her open palm forward toward the right with force, long hair and wide sleeves whipping forward, holds that pose for a moment, then returns to her starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "sniper_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/sniper_1015.png",
+  "prompt": "A dwarf sniper fires his long rifle to the right. He swings the rifle up, shoulders it and aims to the right bracing his legs, then fires: the rifle kicks back hard from the recoil and his whole body jolts backward, then he lowers the rifle and returns to his starting pose holding it upright.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "necromancer_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/necromancer_1018.png",
+  "prompt": "An old necromancer casts a dark spell to the right. He raises the skull staff high above his head with both hands, his cloak flaring out, then swings the staff forward and down hard, pointing the skull at an enemy on the right while leaning forward, holds that pose for a moment, then returns to his starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "stormcaller_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/stormcaller_1023.png",
+  "prompt": "A storm mage casts lightning to the right. She raises both arms high above her head, white hair flying up, then throws both hands forward toward the right with force, leaning her whole body into the throw, sleeves whipping forward, holds that pose for a moment, then returns to her starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "taoist_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/taoist_1032.png",
+  "prompt": "An old Taoist priest casts a talisman spell to the right. He lifts the yellow paper talisman above his head, then flicks it forward toward the right with a sharp two-finger sword gesture while stepping forward, robe sleeves whipping, holds that pose for a moment, then returns to his starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "jiangshimaster_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/jiangshimaster_1035.png",
+  "prompt": "A dark Taoist priest in black robes casts a spell to the right. He raises the bronze bell high and shakes it hard, then thrusts the sword forward toward the right with a strong lunging step, holds that pose for a moment, then returns to his starting pose.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "phoenix_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/phoenix_1040.png",
+  "prompt": "A phoenix attacks to the right. It rears back and lifts its huge fiery wings high, then beats the wings down powerfully and lunges forward with its head and beak toward the right, tail feathers whipping, holds that pose for a moment, then settles back to its starting pose with wings spread.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

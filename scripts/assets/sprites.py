@@ -56,6 +56,47 @@ def fit(img, size, margin=1):
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8), 'RGBA')
 
 
+def body_span(img, head=0.18, run=5):
+    """무기를 뺀 몸의 위·아래 줄과 가로 중심: 행마다 불투명 폭을 세어, 몸 폭(행 폭 90백분위)의 head 비율 이상이
+    run줄 이어지는 가장 위 줄 = 머리 꼭대기 (창 자루·칼날 끝처럼 가는 줄은 건너뛴다), 맨 아래 줄 = 발.
+    가로 중심 = 몸 아래쪽 30~90% 줄의 무게중심 중앙값 (비스듬한 무기에 덜 끌린다)"""
+    a = np.array(img)[..., 3] > 0
+    w = a.sum(axis=1)
+    rows = np.where(w > 0)[0]
+    bw = np.percentile(w[rows], 90)
+    ok = w >= head * bw
+    top = next((int(r) for r in rows if ok[r:r + run].all()), int(rows[0]))
+    bot = int(rows[-1])
+    xs = np.arange(a.shape[1])
+    lo, hi = top + int((bot - top) * 0.3), top + int((bot - top) * 0.9)
+    cs = [(a[r] * xs).sum() / a[r].sum() for r in range(lo, hi + 1) if a[r].any()]
+    return top, bot, float(np.median(cs)) if cs else a.shape[1] / 2
+
+
+def fit_body(img, body_h, min_size=48, margin=1):
+    """몸 키(무기 제외)를 body_h px로 맞춘 정사각 칸: 발은 칸 바닥, 몸 가로 중심은 칸 가운데.
+    무기가 나오는 만큼 칸을 키운다(최소 min_size). 압축 비례(사람 40·소인 34·늑대 30·대형 50~54)를 그림에 담는다"""
+    bbox = img.getchannel('A').getbbox()
+    img = img.crop(bbox)
+    top, bot, cx = body_span(img)
+    k = body_h / (bot - top + 1)
+    w, h = max(1, round(img.width * k)), max(1, round(img.height * k))
+    cxs = cx * k
+    side = max(cxs, w - cxs)
+    size = int(max(min_size, 2 * side + margin * 2 + 1, h + margin))
+    size += size % 2
+    a = np.array(img).astype(float) / 255
+    pre = a.copy(); pre[..., :3] *= pre[..., 3:4]
+    small = np.array(Image.fromarray((pre * 255).astype(np.uint8), 'RGBA').resize((w, h), Image.BOX)).astype(float) / 255
+    al = small[..., 3:4]
+    rgb = np.where(al > 0, small[..., :3] / np.maximum(al, 1e-6), 0)
+    out = np.zeros((size, size, 4))
+    x0, y0 = int(round(size / 2 - cxs)), size - margin - h
+    out[y0:y0 + h, x0:x0 + w, :3] = rgb
+    out[y0:y0 + h, x0:x0 + w, 3] = (al[..., 0] > 0.5).astype(float)
+    return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8), 'RGBA')
+
+
 def quant(img, colors=16, palette=None):
     rgb = img.convert('RGB')
     q = rgb.quantize(colors=colors, method=Image.Quantize.FASTOCTREE, kmeans=4, dither=Image.Dither.NONE) if palette is None \

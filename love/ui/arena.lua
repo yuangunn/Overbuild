@@ -5,6 +5,7 @@
 -- 연출의 난수는 love.math.random (전투 결과와 무관). 픽셀 크기는 웹판(칸 110px 안팎) 기준 값에 s/110을 곱한다.
 local B = require 'core.battle'
 local Spr = require 'ui.sprites'
+local FxS = require 'ui.fxsheet'
 local G = require 'ui.gfx'
 local lg = love.graphics
 local W, H, STEP = B.W, B.H, B.STEP
@@ -96,8 +97,11 @@ local STYLE_COLORS = {
 }
 
 -- 도트가 고르게 보이도록 스프라이트 칸(16·32px)의 정수배로 키운다
+-- 발밑 높이: 칸 가운데에서 R+1 아래(48px 그림이면 그림 크기의 절반과 같다). 무기 때문에 커진 그림도 발은 같은 땅에 둔다
+local function footOff(size, R) return min(size * 0.5, R + 1) end
+
 local function pixSize(R, k, cell)
-  if cell and cell > 16 then return cell * max(1, round((R * k) / cell)) end -- 생성 스프라이트는 화면에 1:1
+  if cell and cell > 16 then return cell * max(1.5, round((R * k) / cell * 2) / 2) end -- 생성 스프라이트는 0.5배 단위, 최소 1.5배(48px 그림 → 72px)
   return max(32, round((R * k) / 16) * 16)
 end
 local function teamColor(f)
@@ -110,6 +114,31 @@ local TRAIT_COLOR = { guard = '#5b9bff', arcane = '#b07cff', hunter = '#5fd068',
 local function traitColor(f) return TRAIT_COLOR[f.traits[1]] or '#ff9f43' end
 
 local P = {}
+local ATK_T = 0.6 -- 공격 동작 프레임 한 번의 길이(초)
+-- 시트 효과(PixelFX). t0: 시트의 어디서 시작할지, cut: 어디서 끊을지(초), sp: 재생 배율,
+-- back: 유닛 뒤에 그림, on: 'target'이면 맞는 쪽 발밑에, 아니면 치는 쪽 앞에 둔다
+-- most: 같은 효과가 동시에 이만큼 떠 있으면 새것은 옛 연출로 (아이템·증강체의 연쇄 폭발로 화면이 덮이지 않게)
+local SFX = {
+  ['sword-slash'] = { t0 = 0.02, cut = 0.6 },
+  ['double-slash'] = { t0 = 0, cut = 0.65 },
+  ['claw-swipe'] = { t0 = 0, cut = 0.7 },
+  ['heavy-cleave'] = { t0 = 0.22, cut = 1.1 },
+  ['hammer-smash'] = { t0 = 0.08, cut = 1.0 },
+  ['blunt-hit'] = { t0 = 0, cut = 0.6, on = 'target' },
+  ['crit-hit'] = { t0 = 0, cut = 0.7, on = 'target', most = 2 },
+  ['zap-hit'] = { t0 = 0.05, cut = 0.8 },
+  ['fire-ring'] = { t0 = 0.4, cut = 2.1, sp = 1.8, back = true, most = 2 },
+  ['frost-nova'] = { t0 = 0.36, cut = 2.4, sp = 1.6, back = true, most = 2 },
+  ['arrow'] = { cut = 0.2 },
+}
+-- 근접 평타 시트 (없는 유닛은 지금처럼 불꽃만)
+local MELEE = {
+  swordsman = 'sword-slash', skeleton_w = 'sword-slash', shadowlord = 'sword-slash',
+  cutthroat = 'double-slash', bladedancer = 'double-slash', wolf = 'claw-swipe',
+  bear = 'hammer-smash', golem = 'hammer-smash', monk = 'blunt-hit', shieldbearer = 'blunt-hit',
+  monkeyking = 'heavy-cleave', general = 'heavy-cleave', dragonknight = 'heavy-cleave',
+}
+local ARROW = { ranger = true, archer = true }
 P.__index = P
 
 -- opts: { zone = 0~3, res = { {id, name, ids = {짝 A, 짝 B, 공명}} … }, x, y, w, h = 화면 안 전장 영역, s = 칸당 픽셀,
@@ -126,6 +155,10 @@ function M.new(b, opts)
   self.bg = opts.bg
   b.keepFx = true
   self.parts, self.traces, self.nums, self.corpses, self.banners, self.cutins = {}, {}, {}, {}, {}, {}
+  self.sheets = {}
+  -- 시트·동작 프레임은 전투 중에 처음 불러오면 한 프레임이 끊기므로 시작할 때 미리
+  for name in pairs(SFX) do FxS.get(name) end
+  for _, f in ipairs(b.fighters) do Spr.atk(f.tpl.id); Spr.walk(f.tpl.id) end
   self.anims, self.combo, self.resShown, self.enemyDeaths = {}, {}, {}, {}
   self.streakShown = 0
   self.lastEnemyDeath = { x = W * 0.75, y = H / 2 }
@@ -196,6 +229,9 @@ function P:ingest()
         a.lx = ((e.tx - f.x) / d) * (e.ranged and -0.35 or 1)
         a.ly = ((e.ty - f.y) / d) * (e.ranged and -0.35 or 1)
         a.lt = e.ranged and 0.12 or 0.2
+        a.ranged, a.dir = e.ranged, (e.tx >= f.x) and 1 or -1
+        a.at = 0 -- 공격 동작 프레임이 있는 유닛은 이 시계로 프레임을 고른다
+        self:weaponFx(f, e)
       end
     elseif k == 'hit' then
       self:hit(e)
@@ -215,7 +251,10 @@ function P:ingest()
           end
         end
       end
-    elseif k == 'cast' then self:anim(e.uid).castT = 0; self.sfx('cast')
+    elseif k == 'cast' then
+      local a = self:anim(e.uid)
+      a.castT, a.at = 0, 0 -- 공격 동작 프레임이 있으면 스킬도 내지르는 프레임부터 (효과가 나오는 순간과 맞게)
+      self.sfx('cast')
     elseif k == 'spawn' then
       self:anim(e.uid).spawnT = 0
       local f = self:byUid(e.uid)
@@ -235,20 +274,26 @@ function P:ingest()
       if e.side == 1 and not e.summoned then self.sfx('death') end
       if e.boss then self.sfx('explosion'); self.sfx('boss_roar') end
     elseif k == 'ring' then
-      self:trace(e, (e.style == 'roar' or e.style == 'dark') and 0.6 or 0.45)
-      self:ringParticles(e.x, e.y, e.r, e.style)
+      local nm = e.r >= 1 and (e.style == 'fire' and 'fire-ring' or e.style == 'ice' and 'frost-nova')
+      if not (nm and self:sheet(nm, e.x * self.s, e.y * self.s + 24)) then
+        self:trace(e, (e.style == 'roar' or e.style == 'dark') and 0.6 or 0.45)
+        self:ringParticles(e.x, e.y, e.r, e.style)
+      end
       local st = e.style
       if st == 'fire' or st == 'dark' or st == 'earth' or st == 'roar' then self.sfx('explosion')
       elseif st == 'shield' or st == 'holy' then self.sfx('shield')
       elseif st == 'shock' then self.sfx('zap') end
       if e.style == 'roar' then for i = 1, 2 do self:trace(e, 0.5, -i * 0.1) end end
+    elseif k == 'shot' and self.skipShot then self.skipShot = false -- 화살 시트로 그렸다
     elseif k == 'shot' then
       self:trace(e, (e.style == 'snipe' or e.style == 'fire') and 0.22 or 0.15)
       if e.style == 'snipe' then self:burst(e.x2, e.y2, 10, { '#ffffff', '#fff176' }, { speed = 3 }); self:addShake(2) end
     elseif k == 'line' then
       self.sfx('zap')
       self:trace(e, 0.28)
-      self:burst(e.x2, e.y2, 4, { e.color, '#ffffff' }, { speed = 2.4, life = 0.25 })
+      if not self:sheet('zap-hit', e.x2 * self.s, e.y2 * self.s, { flip = e.x2 < e.x1 }) then
+        self:burst(e.x2, e.y2, 4, { e.color, '#ffffff' }, { speed = 2.4, life = 0.25 })
+      end
     elseif k == 'text' then self:trace(e, 1.0)
     elseif k == 'banner' then
       self:banner(e.text, e.color, true)
@@ -257,9 +302,58 @@ function P:ingest()
     end
   end
   b.fx = {}
+  self.sheetHit, self.skipShot = nil, false
   self.parts = trim(self.parts, 900)
   self.traces = trim(self.traces, 400)
   self.nums = trim(self.nums, 160)
+end
+
+-- 시트 효과 하나를 띄운다 (x, y: 전장 픽셀, 기준점 = 효과를 내는 몸의 발밑). 시트가 없으면 false
+function P:sheet(name, x, y, o)
+  local c = SFX[name]
+  if not (c and FxS.get(name)) then return false end
+  if c.most then
+    local n = 0
+    for _, q in ipairs(self.sheets) do if q.name == name then n = n + 1 end end
+    if n >= c.most then return false end
+  end
+  o = o or {}
+  self.sheets[#self.sheets + 1] = { name = name, x = x, y = y, flip = o.flip, rot = o.rot, vx = o.vx, vy = o.vy,
+    t = c.t0 or 0, cut = o.cut or c.cut, sp = c.sp or 1, back = c.back or false }
+  return true
+end
+
+-- 평타 무기 효과: 근접은 치는 쪽 앞에 베기·내려찍기, 활은 화살이 날아간다 (곧 뒤따르는 hit의 불꽃은 뺀다)
+function P:weaponFx(f, e)
+  local s, t = self.s, nil
+  for _, g in ipairs(self.b.fighters) do
+    if g.alive and g.side ~= f.side and g.x == e.tx and g.y == e.ty then t = g; break end
+  end
+  if not t then return end
+  local tx, ty = e.tx * s, self:anim(t.uid).fy or e.ty * s + 24
+  local x0, y0 = f.x * s, self:anim(f.uid).fy or f.y * s + 24
+  local dx = tx - x0
+  if e.ranged then
+    if not ARROW[f.tpl.id] then return end
+    local dy = ty - y0
+    local life = max(0.08, min(0.25, hypot(dx, dy) / 900))
+    if self:sheet('arrow', x0, y0 - 22, { vx = dx / life, vy = dy / life, cut = life, rot = math.atan2(dy, dx) }) then self.skipShot = true end
+    return
+  end
+  local nm = MELEE[f.tpl.id]
+  if not nm then return end
+  local dir = dx >= 0 and 1 or -1
+  local x = SFX[nm].on == 'target' and tx or tx - dir * min(52, math.abs(dx))
+  if self:sheet(nm, x, ty, { flip = dir < 0 }) then
+    self.sheetHit = t.uid
+    if nm == 'hammer-smash' or nm == 'heavy-cleave' then self:addShake(1.5) end
+  end
+end
+
+function P:drawSheets(back)
+  for _, q in ipairs(self.sheets) do
+    if q.back == back then FxS.draw(q.name, q.t, q.x, q.y, q.flip, q.vx and 1 or clamp01((q.cut - q.t) / 0.15), q.rot) end
+  end
 end
 
 function P:hit(e)
@@ -272,8 +366,15 @@ function P:hit(e)
   end
   local tgt = self:byUid(e.uid)
   if tgt and tgt.summoned and e.side == 0 then self:burst(e.x, e.y, 1, { '#ffb0b0' }, { speed = 1.2, life = 0.2 }); return end
-  local spark = e.side == 0 and { '#ffb0b0', '#ff6b6b' } or e.crit and { '#fff3b0', '#ffd23f', '#ff9d3c' } or e.kind == 'proc' and { '#c9fbff', '#7fe8ff' } or { '#ffffff', '#ffe9a8' }
-  self:burst(e.x, e.y, e.crit and 9 or 3, spark, { speed = e.crit and 3.2 or 1.8, life = 0.3 })
+  if e.kind == 'atk' and self.sheetHit == e.uid then
+    self.sheetHit = nil
+    if e.crit and not self:sheet('crit-hit', e.x * self.s, (self.anims[e.uid] and self.anims[e.uid].fy) or e.y * self.s + 24) then
+      self:burst(e.x, e.y, 9, { '#fff3b0', '#ffd23f', '#ff9d3c' }, { speed = 3.2, life = 0.3 })
+    end
+  else
+    local spark = e.side == 0 and { '#ffb0b0', '#ff6b6b' } or e.crit and { '#fff3b0', '#ffd23f', '#ff9d3c' } or e.kind == 'proc' and { '#c9fbff', '#7fe8ff' } or { '#ffffff', '#ffe9a8' }
+    self:burst(e.x, e.y, e.crit and 9 or 3, spark, { speed = e.crit and 3.2 or 1.8, life = 0.3 })
+  end
   if e.crit and e.side == 1 and e.pct > 0.3 then self.freeze = max(self.freeze, 0.06); self:addShake(3) end
   local col = e.side == 0 and '#ff9a9a' or e.crit and '#ffd23f' or e.kind == 'skill' and '#d8b4ff' or e.kind == 'proc' and '#8ff0ff' or '#ffffff'
   local c = self.combo[e.uid]
@@ -291,7 +392,9 @@ end
 
 function P:death(e)
   local b = self.b
-  self.corpses[#self.corpses + 1] = { x = e.x, y = e.y, id = e.tpl, size = e.size, side = e.side, summoned = e.summoned, t = 0, life = 0.55, spin = rnd(-1, 1) }
+  local a = e.uid and self.anims[e.uid]
+  local fall = (a and a.kt > 0 and a.kx ~= 0) and (a.kx > 0 and 1 or -1) or (e.side == 0 and -1 or 1) -- 밀려난 쪽, 없으면 등 뒤
+  self.corpses[#self.corpses + 1] = { x = e.x, y = e.y, id = e.tpl, size = e.size, side = e.side, summoned = e.summoned, t = 0, life = e.summoned and 0.55 or 0.8, fall = fall, boss = e.boss }
   self:burst(e.x, e.y, e.boss and 60 or 14, e.side == 1 and { '#ffb3bb', '#ff5d6c', '#7a2333' } or { '#c9f3ff', '#4fd1ff', '#1d4a66' },
     { speed = e.boss and 5 or 2.6, kind = 'shard', add = false, g = 3, life = 0.7 })
   if e.summoned and e.side == 0 then self:burst(e.x, e.y, 6, { '#d6fff6', '#7fffd4' }, { kind = 'wisp', vy = -0.8, speed = 0.6 }) end
@@ -440,6 +543,13 @@ function P:age(dt, vdt)
   cam.x = max(hw - W * 0.14, min(W * 1.14 - hw, cam.x))
   cam.y = max(hh - H * 0.14, min(H * 1.14 - hh, cam.y))
   self.shake = self.shake * 0.02 ^ dt
+  local keep = {}
+  for _, q in ipairs(self.sheets) do
+    q.t = q.t + vdt * q.sp
+    if q.vx then q.x, q.y = q.x + q.vx * vdt, q.y + q.vy * vdt end
+    if q.t < q.cut then keep[#keep + 1] = q end
+  end
+  self.sheets = keep
   self.flashA = self.flashA * 0.0005 ^ dt
 
   -- 떠다니는 입자
@@ -463,6 +573,14 @@ function P:age(dt, vdt)
       local a = self:anim(f.uid)
       a.lt, a.kt = max(0, a.lt - vdt), max(0, a.kt - vdt)
       a.hitT, a.castT, a.spawnT = a.hitT + vdt, a.castT + vdt, a.spawnT + vdt
+      a.at = (a.at or 9) + vdt
+      if vdt > 0 then -- 걸음: 움직인 거리로 통통 튀는 박자를 잰다 (순간이동처럼 크게 뛴 것은 빼고)
+        local d = a.px and hypot(f.x - a.px, f.y - a.py) or 0
+        if d > 0.5 then d = 0 end
+        a.walk = (a.walk or 0) + d
+        a.mv = (a.mv or 0) + (d / vdt - (a.mv or 0)) * min(1, vdt * 10)
+        a.px, a.py = f.x, f.y
+      end
       local ratio = f.hp / f.maxHp
       a.hpLag = a.hpLag > ratio and max(ratio, a.hpLag - max(0.15, (a.hpLag - ratio) * 2.5) * vdt) or ratio
       if f.asBonus > 0.6 then
@@ -514,10 +632,12 @@ function P:draw()
   self:background()
   self:ambient()
   for _, c in ipairs(self.corpses) do self:corpse(c) end
+  self:drawSheets(true)
   local fs = {}
   for _, f in ipairs(self.b.fighters) do if f.alive then fs[#fs + 1] = f end end
   table.sort(fs, function(p, q) return p.y < q.y or (p.y == q.y and p.uid < q.uid) end)
   for _, f in ipairs(fs) do self:unit(f) end
+  self:drawSheets(false)
   for _, t in ipairs(self.traces) do if t.t >= 0 then self:drawTrace(t) end end
   self:drawParts()
   for _, n in ipairs(self.nums) do self:num(n) end
@@ -550,8 +670,8 @@ function P:background()
   lg.rectangle('fill', -W * s, -H * s, W * 3 * s, H * 3 * s)
   lg.setColor(1, 1, 1)
   if self.bg then
-    -- 배경 그림(게임 화면 1:1 기준)을 전장 가운데에 맞추고 진영 칸은 선으로
-    local k = s / 64
+    -- 배경 그림(게임 화면 1:1)을 전장 가운데에 맞추고 진영 칸은 선으로
+    local k = 1
     lg.draw(self.bg, W / 2 * s - self.bg:getWidth() * k / 2, H / 2 * s - self.bg:getHeight() * k / 2, 0, k, k)
     for side = 0, 1 do
       color(side == 1 and '#d04648' or '#597dce', 0.35)
@@ -592,12 +712,24 @@ function P:corpse(c)
   local p = c.t / c.life
   local R = c.size * 0.5 * s * (c.summoned and 0.8 or 1)
   local size = pixSize(R, c.size > 1 and 2.3 or 2.0, Spr.cell(c.id))
+  local X, feet = c.x * s, c.y * s + footOff(size, R)
+  if c.summoned then -- 소환수는 떠오르며 사라진다
+    lg.setColor(1, 1, 1, 1 - p)
+    Spr.draw(c.id, 0, X, feet - p * R, size, Spr.flipFor(c.id, c.side), 1 - p * 0.3, 1 - p * 0.3, p < 0.2)
+    return
+  end
+  -- 쓰러짐: 발을 축으로 점점 빨리 넘어가고(0~0.4) 바닥에 닿으면 먼지, 그 뒤 흐려진다
+  local q = min(1, p / 0.4)
+  local ang = c.fall * (math.pi * 0.45) * q * q
+  if q >= 1 and not c.landed then
+    c.landed = true
+    self:burst(c.x + c.fall * c.size * 0.45, c.y + c.size * 0.45, c.boss and 16 or 6, { '#8a7a6a', '#5a4d44' }, { kind = 'smoke', add = false, speed = 0.5, size = 0.1, life = 0.5, vy = -0.2 })
+  end
   lg.push()
-  lg.translate(c.x * s, c.y * s + size * 0.5 - (c.summoned and p * R or 0))
-  lg.rotate(c.spin * p * 1.1)
-  lg.scale(1 - p * 0.3)
-  lg.setColor(1, 1, 1, 1 - p)
-  Spr.draw(c.id, 0, 0, 0, size, Spr.flipFor(c.id, c.side), 1, 1, p < 0.2)
+  lg.translate(X, feet)
+  lg.rotate(ang)
+  lg.setColor(1, 1, 1, p < 0.5 and 1 or 1 - (p - 0.5) / 0.5)
+  Spr.draw(c.id, 0, 0, 0, size, Spr.flipFor(c.id, c.side), 1, 1, p < 0.12)
   lg.pop()
 end
 
@@ -605,19 +737,44 @@ function P:unit(f)
   local s, a, clock, PX = self.s, self:anim(f.uid), self.clock, self.px
   local R = f.size * 0.5 * s * (f.summoned and 0.8 or 1)
   local size = pixSize(R, f.boss and 2.3 or 2.0, Spr.cell(self:sprId(f)))
-  local baseX, baseY = f.x * s, f.y * s + size * 0.5 -- 발밑: 스프라이트가 칸 가운데에 오게
+  local baseX, baseY = f.x * s, f.y * s + footOff(size, R) -- 발밑: 칸 가운데 조금 아래 (그림 크기와 무관)
+  local bh = Spr.bodyH(self:sprId(f), size) -- 몸 키: 오라·체력바 높이
+  a.fy = baseY -- 시트 효과가 이 유닛 발밑에 붙을 때 쓴다
   local X, feet = baseX, baseY
-  if a.lt > 0 then
-    local p = 1 - a.lt / 0.2
-    local kk = p < 0.35 and p / 0.35 or 1 - (p - 0.35) / 0.65
-    X, feet = X + a.lx * kk * R * 0.55, feet + a.ly * kk * R * 0.55
-  end
-  if a.kt > 0 then local kk = a.kt / 0.2; X, feet = X + a.kx * kk * R * 0.3, feet + a.ky * kk * R * 0.3 end
+  local lean = 0
   local sx, sy = 1, 1 + sin(clock * 3 + f.uid) * 0.025
+  if a.lt > 0 and a.ranged then
+    -- 원거리: 몸이 조금 물러나며 머리가 뒤로 젖혀지는 반동
+    local p = 1 - a.lt / 0.12
+    local kk = sin(p * math.pi)
+    X, feet = X + a.lx * kk * R * 0.55, feet + a.ly * kk * R * 0.55
+    lean = -0.16 * a.dir * kk
+  elseif a.lt > 0 then
+    -- 근접: 살짝 뒤로 젖혀 모았다가(0~0.25) 앞으로 내지르고(0.25~0.45) 돌아온다
+    local p = 1 - a.lt / 0.2
+    local kk, ln
+    if p < 0.25 then kk, ln = -0.15 * p / 0.25, -0.22 * p / 0.25
+    elseif p < 0.45 then local q = (p - 0.25) / 0.2; kk, ln = -0.15 + 1.15 * q, -0.22 + 0.64 * q; sx, sy = sx * (1 + 0.1 * q), sy * (1 - 0.07 * q)
+    else local q = 1 - (p - 0.45) / 0.55; kk, ln = q * q, 0.42 * q * q end
+    X, feet = X + a.lx * kk * R * 0.55, feet + a.ly * kk * R * 0.55
+    lean = ln * (a.dir or 1)
+  end
+  if a.kt > 0 then local kk = a.kt / 0.2; X, feet = X + a.kx * kk * R * 0.3, feet + a.ky * kk * R * 0.3; lean = lean + a.kx * kk * 0.18 end
+  local mv = clamp01(((a.mv or 0) - 0.15) / 0.6)
+  local step = 0
+  if mv > 0 and a.lt <= 0 then -- 걸음: 다리를 번갈아 내딛고, 두 발이 모일 때 몸이 올라가고 벌어질 때 내려간다
+    local ph = (a.walk or 0) * 7
+    step = sin(ph) * mv
+    if not Spr.walk(self:sprId(f)) then -- 걷기 프레임이 있으면 그 그림에 오르내림이 들어 있다
+      feet = feet - (1 - math.abs(sin(ph))) * R * 0.1 * mv
+      lean = lean + sin(ph) * 0.03 * mv
+    end
+  end
+  if a.castT < 0.3 then feet = feet - sin(a.castT / 0.3 * math.pi) * R * 0.18 end -- 시전: 제자리에서 살짝 뜀
   if a.spawnT < 0.35 then local k2 = max(0.05, easeOutBack(a.spawnT / 0.35)); sx, sy = sx * k2, sy * k2 end
   if a.hitT < 0.1 then local kk = 1 - a.hitT / 0.1; sx, sy = sx * (1 + 0.14 * kk), sy * (1 - 0.12 * kk) end
   if a.castT < 0.3 then local kk = 1 - a.castT / 0.3; sx, sy = sx * (1 - 0.06 * kk), sy * (1 + 0.2 * kk) end
-  local cy = feet - size * 0.45 -- 몸 가운데 (오라 중심)
+  local cy = feet - bh * 0.53 -- 몸 가운데 (오라 중심)
   local col = teamColor(f)
 
   -- 그림자 + 발밑 받침 (팀·별 색)
@@ -659,17 +816,35 @@ function P:unit(f)
   local id, fr = self:sprId(f), self:frameOf(f.uid)
   local flip = Spr.flipFor(id, f.side)
   local fy = feet + (f.tpl.id == 'spirit' and sin(clock * 4 + f.uid) * R * 0.12 or 0)
+  -- 공격 동작 프레임이 있으면 공격하는 동안(ATK_T) 그 프레임을 그리고, 몸 기울이기는 프레임이 대신한다
+  -- 다음 공격이 모으기 시간 안에 오면 미리 모으기 시작해서, 공격(피해) 순간에 맞히는 프레임이 오게 한다.
+  -- 전투 결과는 그대로이고 그리기만 f.cd(다음 공격까지 남은 시간)를 본다
+  local atkP
+  local atkS = Spr.atk(id)
+  if atkS then
+    local hitAt = atkS.hit / #atkS.qs * ATK_T
+    local t = f.target
+    local soon = t and t.alive and f.stunT <= 0 and not (f.maxMana > 0 and f.mana >= f.maxMana) and f.cd > 0 and f.cd <= hitAt
+      and hypot(t.x - f.x, t.y - f.y) <= f.range + (t.size - 0.72) * 0.5
+    if soon then atkP = (hitAt - f.cd) / ATK_T
+    elseif (a.at or 9) < ATK_T - hitAt then atkP = (hitAt + a.at) / ATK_T end
+  end
+  local function body(tint)
+    if atkP then Spr.drawAtk(id, atkP, X, fy, size, flip, sx, sy, tint, 0); return true end
+    if step ~= 0 and Spr.walk(id) then Spr.drawWalk(id, (a.walk or 0) * 7 / (2 * math.pi), X, fy, size, flip, sx, sy, tint); return true end
+    return Spr.draw(id, fr, X, fy, size, flip, sx, sy, tint, lean, step)
+  end
   lg.setColor(1, 1, 1, stealth and 0.45 or (f.tpl.id == 'spirit' or f.tpl.id == 'shade') and 0.78 or 1)
-  if not Spr.draw(id, fr, X, fy, size, flip, sx, sy) then
+  if not body(false) then
     color(col)
     lg.rectangle('fill', X - size * 0.3, fy - size * 0.8, size * 0.6, size * 0.8)
   end
-  if a.hitT < 0.09 then lg.setColor(1, 1, 1, (1 - a.hitT / 0.09) * (f.boss and 0.4 or 0.8)); Spr.draw(id, fr, X, fy, size, flip, sx, sy, true) end
-  if f.slowT > 0 then color('#8fe3ff', 0.4); Spr.draw(id, fr, X, fy, size, flip, sx, sy, true) end
-  if stealth then color('#9a6bff', 0.35); Spr.draw(id, fr, X, fy, size, flip, sx, sy, true) end
+  if a.hitT < 0.09 then lg.setColor(1, 1, 1, (1 - a.hitT / 0.09) * (f.boss and 0.4 or 0.8)); body(true) end
+  if f.slowT > 0 then color('#8fe3ff', 0.4); body(true) end
+  if stealth then color('#9a6bff', 0.35); body(true) end
 
   -- 머리 위: 기절 별 · 체력 · 마나 · 별
-  local top = max(10 * PX, feet - size * 0.92)
+  local top = max(10 * PX, feet - bh - 4)
   if f.stunT > 0 then
     for i = 0, 2 do
       local ang = clock * 5 + (i * TAU) / 3
@@ -803,7 +978,7 @@ function P:drawTrace(t)
     local gs = pixSize(R, 2.0, Spr.cell(e.id))
     lg.setBlendMode('add')
     lg.push()
-    lg.translate(e.x * s, e.y * s + gs * 0.5)
+    lg.translate(e.x * s, e.y * s + footOff(gs, R))
     lg.scale(1 + p * 0.7)
     color(e.color, (1 - p) * 0.8)
     Spr.draw(e.id, 0, 0, 0, gs, e.flip, 1, 1, true)

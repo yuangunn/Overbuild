@@ -12,10 +12,13 @@
 | 고르기 | `sheet.py assets.json 생성폴더 종류 비교표.png [배율]` → 고른 시드를 `picks.json`에 | 아무 데서나 |
 | 그림 게임에 넣기 | `install.py assets.json 생성폴더 picks.json love/assets` | 아무 데서나 |
 | 구역 배경 | `backgrounds.py bg_jobs.json 출력폴더` → 고른 것을 `love/assets/bg/zone0..3.png`로 | ComfyUI 터널 |
+| 상점 카드 그림 | `card_batch.py [유닛,유닛]` (Z-Image 새로 그리기 + 유닛 원본 img2img, 후보는 `~/broken-build-media/card-pilot`) → 고른 것을 `card_picks.json`에, `cards.py`가 86×80·40색으로 `love/assets/cards`에 | ComfyUI 터널 |
+| 공격·걷기 동작 | `wan_motion.py 출력폴더 motion_jobs/jobsN.json` (Wan 2.2 I2V, 첫·끝 프레임 = 유닛 원본) → `wan_contact.py`로 프레임 번호 대조표 → 고른 번호를 `motion_build.py` PICKS에 → `motion_build.py [유닛]`이 `wan_frames.py`(자홍 지우기·몸 키 비율·첫 프레임 팔레트)와 `wan_pick.py`(16장·hit 프레임)로 `love/assets/atk/<id>.png`+`meta.lua` | ComfyUI 터널 |
+| 효과 | `pfx_export.py 묶음/이름 ...` (PixelFX를 `~/broken-build-media/pixelfx`에 clone, node로 시트 렌더) → `love/assets/fx/<이름>.png`+`meta.lua` | node |
 
 - 배경음악: 끝 2초를 처음 2초에 등전력으로 겹쳐 끊김 없이 반복되게 하고, loudnorm(-16 LUFS, 최대 -1.5 dBTP) 뒤 OGG Vorbis 약 100kbps.
 - 효과음: 앞뒤 무음을 자르고 최대 -1 dB로 맞춘다.
-- 그림은 세미도트로 게임 화면(640×360)에 1:1로 그린다. 생성 그림을 BOX로 줄이고 그림마다 옥트리 + k-평균으로 색을 줄인다(디더 없음). 게임 팔레트(DawnBringer 16)로 억지로 맞추면 얼룩지고 보라가 사라진다.
+- 그림은 세미도트로 그린다. 게임 화면은 960×540이고 유닛은 1.5배(48px 그림 → 72px), 배경·카드·아이콘은 1:1이다. 생성 그림을 BOX로 줄이고 그림마다 옥트리 + k-평균으로 색을 줄인다(디더 없음). 게임 팔레트(DawnBringer 16)로 억지로 맞추면 얼룩지고 보라가 사라진다.
   - 유닛: 자홍(#FF00FF) 단색 배경으로 그려 지우고, 발을 칸 바닥에 맞춰 48px(큰 적 56·64·80, 소환수 40, 작은 적 32)로 줄인 뒤 24색 + 어두운 테두리, 두 번째 프레임은 몸통을 1px 내린다.
   - 아이콘 32px(20색), 화면에 따라 `@16`(12색)·`@64`(28색)을 원본에서 따로 만든다. 초상 64px, UI 틀은 정해진 크기(9분할·3분할로 늘려 쓴다), 일러스트 320×180(타이틀 640×360) 64색.
 - 자홍 배경 지우기(`sprites.key_out`): 가장자리에서 채워 지우고 밝은 자홍을 더 지운다. 유닛·UI 틀은 색상 285~335°·채도 0.35·명도 0.45 이상(갇힌 자홍, 어두운 자홍 번짐)도 지우고, 유닛은 몸 아래 15%의 자홍 그림자까지 지운다. 아이콘에는 쓰지 않는다 — 분홍 하트·주사위처럼 그림 자체가 분홍인 것이 있다.

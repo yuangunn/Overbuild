@@ -33,4 +33,8 @@ for j in jobs:
     else:
         shutil.copy(src + '.png', os.path.join(out, name + '.png'))
     n += 1
-print(f'{n}개 넣음 → {dst}')
+# 유닛 몸 키(무기 제외, px): 게임이 체력바·오라·피격 범위를 몸 키에 맞춘다 (없는 유닛은 그림 크기로 어림)
+hs = {j['name']: j['h'] for j in jobs if j['kind'] == 'unit' and 'h' in j}
+with open(os.path.join(dst, 'units', 'meta.lua'), 'w') as f:
+    f.write('-- install.py가 만든다: 유닛 몸 키(px, 무기 제외)\nreturn { ' + ', '.join(f'{k} = {{ h = {v} }}' for k, v in sorted(hs.items())) + ' }\n')
+print(f'{n}개 넣음 → {dst} (몸 키 {len(hs)}종)')

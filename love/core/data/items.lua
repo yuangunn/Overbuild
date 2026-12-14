@@ -480,6 +480,21 @@ for _, i in ipairs(M.RELICS) do M.HIDDEN[#M.HIDDEN + 1] = i end
 for _, i in ipairs(M.RADIANTS) do M.HIDDEN[#M.HIDDEN + 1] = i end
 M.ITEM = {}
 for _, list in ipairs({ M.ITEMS, M.COMBOS, M.HIDDEN }) do for _, i in ipairs(list) do M.ITEM[i.id] = i end end
+-- 도구: 유닛에 끼우지 않고 쓰는 소모품 (LÖVE판 뽑기 원정에서만 나온다 — core/run.lua equip·rollOffers·rollRewards)
+M.REMOVER = 'remover'
+M.ITEM.remover = { id = 'remover', name = '아이템 회수기', emoji = '🧲', tool = true,
+  desc = '유닛에 끌어다 놓으면 그 유닛이 낀 아이템을 모두 아이템 칸으로 돌려준다 (조합 아이템은 조합된 채로). 쓰면 사라진다' }
+-- 물약: 유닛에 끌어다 놓으면 그 유닛의 능력치가 영구히 오른다 (유닛의 아이템 3칸을 쓰지 않는다). up = 유닛 u.up 의 키
+M.POTIONS = {
+  { id = 'p_hp', name = '생명의 물약', emoji = '❤', up = 'hp', n = 0.2, stat = '체력' },
+  { id = 'p_atk', name = '힘의 물약', emoji = '💪', up = 'atk', n = 0.15, stat = '공격력' },
+  { id = 'p_as', name = '신속의 물약', emoji = '💨', up = 'as', n = 0.15, stat = '공격 속도' },
+}
+for _, p in ipairs(M.POTIONS) do
+  p.tool = true
+  p.desc = ('유닛에 끌어다 놓으면 그 유닛의 %s이 영구히 +%d%%. 유닛의 아이템 칸을 쓰지 않고, 쓰면 사라진다'):format(p.stat, floor(p.n * 100 + 0.5))
+  M.ITEM[p.id] = p
+end
 function M.isBase(id) return BASE[id] ~= nil end
 function M.recipeOf(a, b)
   for _, c in ipairs(M.COMBOS) do

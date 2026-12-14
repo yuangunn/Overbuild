@@ -14,7 +14,27 @@ function M.begin()
   M.hovered = r
 end
 
+-- 틀: 그 안에서 그린 것과 영역을 (dx, dy)만큼 옮긴다. 640×360으로 짠 창을 960×540 화면 가운데에 놓을 때 쓴다
+M.ox, M.oy = 0, 0
+-- 창 틀: (dx, dy)로 옮기고 s배로 키운다 (겹쳐 쓰지 않는다). 그 안에서 만든 영역도 같이 옮기고 키운다
+M.os = 1
+function M.frame(dx, dy, s)
+  love.graphics.push()
+  love.graphics.translate(dx, dy)
+  if s then love.graphics.scale(s) end
+  M.ox, M.oy, M.os = dx, dy, s or 1
+end
+function M.unframe()
+  love.graphics.pop()
+  M.ox, M.oy, M.os = 0, 0, 1
+end
+
 function M.hit(r)
+  if r.key ~= 'block' then
+    local s = M.os
+    r.x, r.y = r.x * s + M.ox, r.y * s + M.oy
+    if r.w then r.w, r.h = r.w * s, r.h * s end
+  end
   r.key = r.key or ((r.act or r.drop or 'r') .. ':' .. tostring(r.arg))
   M.regions[#M.regions + 1] = r
   return r
@@ -62,10 +82,12 @@ function M.updateToasts(dt)
     if t.t >= t.life then table.remove(M.toasts, i) end
   end
 end
-function M.drawToasts(right, y0)
+-- x: align이 'right'(기본)면 오른쪽 끝, 'center'면 가운데
+function M.drawToasts(x, y0, align)
+  align = align or 'right'
   for i, t in ipairs(M.toasts) do
     local a = math.min(1, t.t / 0.12, (t.life - t.t) / 0.3)
-    K.toast(t.text, right, y0 + (i - 1) * 30, a, t.icon, 'right', (1 - math.min(1, t.t / 0.12)) * 12)
+    K.toast(t.text, x, y0 + (i - 1) * 30, a, t.icon, align, align == 'right' and (1 - math.min(1, t.t / 0.12)) * 12 or 0)
   end
 end
 

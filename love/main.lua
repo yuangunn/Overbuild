@@ -7,20 +7,24 @@ io.stdout:setvbuf("no")
 -- love love --shot 초[,초…] 시드 이름 [라운드] → 전투 보기의 그 시점 화면들을 저장 폴더에 이름_1.png …으로 찍고 끝낸다
 -- 덧붙이는 값: --team 유닛,유닛…(앞자리 유닛) --elite 정예id
 -- love love --bench 시드 [라운드]  → 수직 동기화 없이 실시간으로 한 판을 돌려 초당 프레임을 찍는다
+-- love love --motion [rec] [walk]   → 모션 보기 (test/motion.lua: 전투를 돌리지 않고 동작만 되풀이, rec면 찍고 끝낸다, walk면 걷기만)
 local R = require 'core.run'
 local TR = require 'core.data.traits'
 local Demo = require 'test.demo'
 local lg = love.graphics
-local floor, max, min = math.floor, math.max, math.min
+local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local G, Arena, Spr, Sound -- 그래픽·소리가 준비된 뒤(love.load) 불러온다
 
-local VW, VH = 640, 360
-local FIELD = { x = 0, y = 40, w = 640, h = 294, s = 64 } -- 전장 영역 (위 HUD 40, 아래 26)
+local VW, VH = 960, 540
+local FIELD = { x = 0, y = 40, w = 960, h = 470, s = 96 } -- 전장 영역 (위 HUD 40, 아래 30)
 
 local S -- 전투 보기: { s = RunState, b, arena, seed, round, syn, res }
-local speed, shot, bench, canvas = 1, nil, nil, nil
-local Game, auto, viewer, gameSeed -- 원정 화면(ui.prep) · 자동 진행 · 전투 보기 모드
-local view = { k = 1, x = 0, y = 0 } -- 창 좌표 → 가상 화면 좌표
+local speed, shot, bench = 1, nil, nil
+Settings = nil -- ui.settings (설정 창: 소리·창 크기·글꼴). 타이틀·원정 화면이 같이 쓴다
+-- Game: 지금 화면(ui.title · ui.store · ui.prep). 화면끼리 Game을 바꿔 끼워 넘어가므로 전역으로 둔다
+Game = nil
+local auto, viewer, gameSeed, motion, storeshot -- 자동 진행 · 전투 보기 모드 · 시드 지정 · 모션 보기 · 상점 화면 찍기
+local view = { k = 1, x = 0, y = 0, n = 2 } -- 창 좌표 → 가상 화면 좌표 (n: 캔버스 배율)
 
 local demoOpts = {}
 -- 구역·정예·보스에 맞는 배경음악
@@ -113,6 +117,9 @@ function love.load(args)
     elseif a == '--elite' then demoOpts.elite = args[i + 1]
     elseif a == '--demo' then viewer = true
     elseif a == '--seed' then gameSeed = tonumber(args[i + 1])
+    elseif a == '--storeshot' then storeshot = true
+    elseif a == '--uishot' then storeshot = 'ui'
+    elseif a == '--motion' then motion = { rec = args[i + 1] == 'rec', walk = args[i + 1] == 'walk' or args[i + 2] == 'walk' }
     elseif a == '--auto' then auto = { seed = tonumber(args[i + 1]) or 1, name = args[i + 2] or 'auto', rooms = args[i + 3] == 'rooms' }
     elseif a == '--bench' then
       bench = { seed = tonumber(args[i + 1]) or 18, round = tonumber(args[i + 2]), frames = 0, t = 0, worst = 0 }
@@ -123,23 +130,45 @@ function love.load(args)
     end
   end
   lg.setDefaultFilter("nearest", "nearest")
-  if shot or bench or auto then love.window.setVSync(0) end -- 화면이 꺼져 있어도 멈추지 않게 (수직 동기화를 기다리지 않는다)
+  if shot or bench or auto or storeshot or (motion and motion.rec) then love.window.setVSync(0) end -- 화면이 꺼져 있어도 멈추지 않게 (수직 동기화를 기다리지 않는다)
   G, Arena, Spr, Sound = require 'ui.gfx', require 'ui.arena', require 'ui.sprites', require 'ui.sound'
   if bench or auto then love.audio.setVolume(0) end -- 소리 코드는 돌리되 들리지 않게
-  canvas = lg.newCanvas(VW, VH)
-  canvas:setFilter('nearest', 'nearest')
+  -- 가상 화면(960×540)은 정수배 캔버스(view.n배)에 그린다. 가위(scissor)는 캔버스 화소를 받으므로 가상 좌표를 바꿔 넘기고,
+  -- 빈 호출은 게임 영역 전체로 되돌린다
+  local rawScissor = lg.setScissor
+  lg.setScissor = function(x, y, w, h)
+    local n = view.n
+    if not x then return rawScissor(0, 0, VW * n, VH * n) end
+    local x0, y0 = math.max(x, 0), math.max(y, 0)
+    local x1, y1 = math.min(x + w, VW), math.min(y + h, VH)
+    rawScissor(x0 * n, y0 * n, math.max(0, x1 - x0) * n, math.max(0, y1 - y0) * n)
+  end
+  Settings = require 'ui.settings'
+  Settings.apply(not (shot or bench or auto or storeshot or motion))
   viewer = viewer or shot or bench
-  if viewer then
+  if motion then
+    motion = require('test.motion').new(Arena, FIELD, motion.rec, motion.walk)
+  elseif viewer then
     local job = shot or bench
     newBattle(job and job.seed or os.time(), job and job.round)
   else
-    Game = require 'ui.prep'
-    Game.start(auto and auto.seed or gameSeed)
+    if storeshot then
+      storeshot = require(storeshot == 'ui' and 'test.uishot' or 'test.storeshot').new()
+    elseif auto or gameSeed then -- 자동 진행·시드 지정은 바로 원정
+      Game = require 'ui.prep'
+      Game.noSave = auto ~= nil
+      Game.start(auto and auto.seed or gameSeed)
+    else
+      Game = require 'ui.title'
+      Game.enter()
+    end
     if auto then auto = require('test.autoplay').new(Game, auto.seed, auto.name, auto.rooms) end
   end
 end
 
 function love.update(dt)
+  if storeshot then storeshot:update(dt); return end
+  if motion then motion:update(motion.rec and 1 / 60 or math.min(dt, 0.1)); return end
   if Game then
     if auto then auto:update() end
     Game.update(auto and 1 / 60 or dt)
@@ -182,21 +211,42 @@ function love.update(dt)
 end
 
 function love.draw()
-  if not S and not Game then return end
-  lg.setCanvas(canvas)
-  lg.clear(G.hex('#140c1c'))
-  if Game then Game.draw() else
+  if not S and not Game and not motion and not storeshot then return end
+  -- 창을 꽉 채운다(배율 k는 소수도 됨). 도트가 고르게 나오도록 먼저 짝수 배(n) 캔버스에 nearest로 그리고
+  -- (유닛 1.5배 그림도 n이 짝수면 화소에 딱 맞는다) 그 캔버스를 창 크기로 부드럽게(linear) 늘리거나 줄인다
+  local w, h = lg.getDimensions()
+  local dpi = love.window.getDPIScale()
+  local k = min(w / VW, h / VH)
+  local n = max(2, 2 * ceil(k * dpi / 2))
+  if view.n ~= n or not view.canvas then
+    view.canvas = lg.newCanvas(VW * n, VH * n, { dpiscale = 1 })
+    view.canvas:setFilter('linear', 'linear')
+    view.n = n
+  end
+  view.k, view.x, view.y = k, floor((w - VW * k) / 2), floor((h - VH * k) / 2)
+  G.k, Spr.snap = n, n
+  lg.push('all')
+  lg.setCanvas(view.canvas)
+  lg.clear(0, 0, 0, 1)
+  lg.scale(n)
+  lg.setScissor()
+  G.color('#140c1c'); lg.rectangle('fill', 0, 0, VW, VH)
+  lg.setColor(1, 1, 1)
+  if storeshot then storeshot:draw()
+  elseif motion then motion:draw()
+  elseif Game then Game.draw() else
     S.arena:draw()
     drawHud()
   end
-  lg.setCanvas()
-  local w, h = lg.getDimensions()
-  local k = max(1, min(floor(w / VW), floor(h / VH)))
-  view.k, view.x, view.y = k, floor((w - VW * k) / 2), floor((h - VH * k) / 2)
+  lg.pop()
   lg.clear(0, 0, 0)
   lg.setColor(1, 1, 1)
-  lg.draw(canvas, view.x, view.y, 0, k, k)
+  lg.setBlendMode('alpha', 'premultiplied')
+  lg.draw(view.canvas, view.x, view.y, 0, k / n)
+  lg.setBlendMode('alpha')
   if auto then auto:afterDraw() end
+  if motion then motion:afterDraw() end
+  if storeshot then storeshot:afterDraw() end
 end
 
 local function toView(x, y) return (x - view.x) / view.k, (y - view.y) / view.k end
@@ -207,8 +257,9 @@ function love.mousereleased(x, y, b) if Game and not auto then local vx, vy = to
 function love.keypressed(k)
   if Game then
     if auto then return end
-    if k == 'm' then Sound.bgmVol = Sound.bgmVol > 0 and 0 or 0.55
-    elseif k == 't' then Sound.set = ({ mix = 'retro', retro = 'real', real = 'mix' })[Sound.set]
+    if k == 'f11' then Settings.act({ act = 'opt', arg = { 'full', not Settings.opt().full } })
+    elseif k == 'm' then Settings.act({ act = 'opt', arg = { 'bgm', Sound.bgmVol > 0 and 0 or 0.55 } })
+    elseif k == 't' then Settings.act({ act = 'opt', arg = { 'set', ({ mix = 'retro', retro = 'real', real = 'mix' })[Sound.set] } })
     else Game.keypressed(k) end
     return
   end

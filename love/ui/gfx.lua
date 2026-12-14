@@ -32,7 +32,21 @@ M.bold = lg.newFont('fonts/Galmuri11-Bold.ttf', 12, 'mono')
 M.font:setFilter('nearest', 'nearest')
 M.bold:setFilter('nearest', 'nearest')
 
--- 글자 크기는 12픽셀 글꼴을 0.5배 단위로 키운다 (도트 글꼴은 정수배에 가까울수록 고르다)
+-- (글꼴, 그릴 배율): 갈무리 12픽셀을 0.5배 단위로 키운다 (도트 글꼴은 정수배에 가까울수록 고르다)
+M.k = 1 -- 가상 화면 1픽셀이 실제 화면 몇 픽셀인지 (main.lua가 프레임마다 넣는다)
+-- minK: 글꼴 배율 하한. 1.5배 창 틀 안에서는 2/3로 내려 px 8 = 화면 12px로 그린다 (prep.lua 창)
+M.minK = 1
+local function face(bold, px)
+  return bold and M.bold or M.font, max(M.minK, floor((px or 12) / 12 * 2 + 0.5) / 2)
+end
+M.face = face
+-- 글자 넓이 (가상 화면 px)
+function M.tw(s, bold, px)
+  local f, k = face(bold, px)
+  return f:getWidth(s) * k
+end
+
+-- 예전 이름 (도트 배율)
 function M.scaleFor(px) return max(1, floor(px / 12 * 2 + 0.5) / 2) end
 local DIRS = { { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 1, 0 }, { -1, 1 }, { 0, 1 }, { 1, 1 } }
 -- (x, y)에 글자. o: { bold, align = 'center'|'left'|'right', valign = 'middle'|'top', stroke = 테두리 색(false면 없음) }
@@ -40,8 +54,7 @@ function M.txt(s, x, y, px, col, alpha, o)
   o = o or {}
   alpha = max(0, min(1, alpha or 1))
   if alpha <= 0 then return 0 end
-  local f = o.bold == false and M.font or M.bold
-  local k = M.scaleFor(px or 12)
+  local f, k = face(o.bold ~= false, px)
   local w, h = f:getWidth(s) * k, f:getHeight() * k
   local align = o.align or 'center'
   local X = align == 'center' and x - w / 2 or align == 'right' and x - w or x
@@ -59,13 +72,18 @@ function M.txt(s, x, y, px, col, alpha, o)
   return w
 end
 
+-- 줄 높이 (가상 px)
+local function leadOf(f, k, px, o)
+  local u = M.scaleFor(px or 12)
+  return o.lead and o.lead * u or f:getHeight() * k + 2 * u
+end
+
 -- 여러 줄 글: 넓이 w 안에서 줄을 바꿔 위에서부터. 돌려주는 값 = 쓴 높이
 function M.para(s, x, y, w, px, col, alpha, o)
   o = o or {}
-  local f = o.bold and M.bold or M.font
-  local k = M.scaleFor(px or 12)
+  local f, k = face(o.bold or false, px)
   local _, lines = f:getWrap(s, w / k)
-  local lh = (o.lead or f:getHeight() + 2) * k
+  local lh = leadOf(f, k, px, o)
   for i, line in ipairs(lines) do
     local ax = o.align == 'center' and x + w / 2 or x
     M.txt(line, ax, y + (i - 1) * lh, px, col, alpha, { bold = o.bold or false, align = o.align or 'left', valign = 'top', stroke = o.stroke })
@@ -76,19 +94,17 @@ end
 -- para가 쓸 높이 (그리지 않고 재기만)
 function M.paraH(s, w, px, o)
   o = o or {}
-  local f = o.bold and M.bold or M.font
-  local k = M.scaleFor(px or 12)
+  local f, k = face(o.bold or false, px)
   local _, lines = f:getWrap(s, w / k)
-  return #lines * (o.lead or f:getHeight() + 2) * k
+  return #lines * leadOf(f, k, px, o)
 end
 
 -- 넓이 w(12픽셀 보통 글꼴 기준)에 들어가게 뒤를 잘라 '…'를 붙인다
 function M.fit(s, w)
-  local f = M.font
-  if f:getWidth(s) <= w then return s end
+  if M.tw(s) <= w then return s end
   local out = ''
   for ch in s:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
-    if f:getWidth(out .. ch .. '…') > w then break end
+    if M.tw(out .. ch .. '…') > w then break end
     out = out .. ch
   end
   return out .. '…'
@@ -170,6 +186,19 @@ function M.gradRect(x, y, w, h, vertical, stops)
 end
 
 -- 성급 색: 1성 = 아군 기본 하늘색, 2성 은, 3성 금 (발밑 고리·체력바 테·점이 같은 색)
+-- 한쪽이 진하고 반대쪽으로 사라지는 띠 (상자 대신 화면 가장자리에 깐다). dir = 진한 쪽: 'top'|'bottom'|'left'|'right'
+local gradMesh
+function M.grad(dir, x, y, w, h, col, a)
+  if not gradMesh then
+    gradMesh = lg.newMesh({ { 0, 0, 0, 0, 1, 1, 1, 1 }, { 1, 0, 0, 0, 1, 1, 1, 1 }, { 1, 1, 0, 0, 1, 1, 1, 0 }, { 0, 1, 0, 0, 1, 1, 1, 0 } }, 'fan', 'static')
+  end
+  M.color(col, a)
+  if dir == 'top' then lg.draw(gradMesh, x, y, 0, w, h)
+  elseif dir == 'bottom' then lg.draw(gradMesh, x, y + h, 0, w, -h)
+  elseif dir == 'left' then lg.draw(gradMesh, x, y + h, -math.pi / 2, h, w)
+  else lg.draw(gradMesh, x + w, y, math.pi / 2, h, w) end
+end
+
 M.STAR_C = { '#4fd1ff', '#dfe7f2', '#ffcc4d' }
 -- 성급 점: 도트 마름모 n개 (5×5, 검은 테). dir = 1 오른쪽으로, -1 왼쪽으로 늘어남
 function M.pips(n, x, y, col, dir, a)

@@ -1,0 +1,38 @@
+[
+ {
+  "name": "swordsman_walk",
+  "src": "~/broken-build-media/assets-gen/unit/raw/swordsman_1030.png",
+  "prompt": "A swordsman in a straw hat walks to the right at a steady pace. Clear walking steps: the legs alternate, the back foot lifts off and swings forward past the other leg, the free arm swings, the body bobs up and down with each step, the sword stays in hand.",
+  "tail": "Smooth looping walk cycle animation, walking in place, the character stays in the center of the frame.",
+  "seed": 5,
+  "flf": true,
+  "length": 33,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "bear_walk",
+  "src": "~/broken-build-media/assets-gen/unit/raw/bear_1020.png",
+  "prompt": "A bear warrior with a hammer walks to the right with heavy steps. The legs alternate clearly, each foot lifts high and stomps down, the shoulders sway side to side and the body bobs with each step, the hammer rests on the shoulder.",
+  "tail": "Smooth looping walk cycle animation, walking in place, the character stays in the center of the frame.",
+  "seed": 5,
+  "flf": true,
+  "length": 33,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "apprentice_walk",
+  "src": "~/broken-build-media/assets-gen/unit/raw/apprentice_1003.png",
+  "prompt": "A young fire mage in a red hood walks to the right at a steady pace. The legs alternate clearly under the robe, each foot steps forward, the robe swings, the body bobs with each step, the flaming staff is held upright.",
+  "tail": "Smooth looping walk cycle animation, walking in place, the character stays in the center of the frame.",
+  "seed": 5,
+  "flf": true,
+  "length": 33,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

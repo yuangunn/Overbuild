@@ -1,0 +1,13 @@
+[
+ {
+  "name": "cutthroat_s3",
+  "src": "~/broken-build-media/assets-gen/unit/raw/cutthroat_1006.png",
+  "prompt": "A masked assassin in dark grey clothes attacks to the right. The assassin steps forward and makes one quick diagonal slash with the curved dagger in front of him, then hops back to the starting stance. His clothes keep their grey and brown colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 3,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

@@ -7,6 +7,7 @@
 1000,
 1001
 ],
+"h": 34,
 "size": 48
 },
 {
@@ -17,6 +18,7 @@
 1002,
 1003
 ],
+"h": 38,
 "size": 48
 },
 {
@@ -27,6 +29,7 @@
 1004,
 1005
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -37,6 +40,7 @@
 1006,
 1007
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -49,6 +53,7 @@
 6008,
 6009
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -59,6 +64,7 @@
 1010,
 1011
 ],
+"h": 30,
 "size": 48
 },
 {
@@ -69,6 +75,7 @@
 1012,
 1013
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -79,6 +86,7 @@
 1014,
 1015
 ],
+"h": 32,
 "size": 48
 },
 {
@@ -89,6 +97,7 @@
 1016,
 1017
 ],
+"h": 46,
 "size": 48
 },
 {
@@ -99,6 +108,7 @@
 1018,
 1019
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -109,6 +119,7 @@
 1020,
 1021
 ],
+"h": 44,
 "size": 48
 },
 {
@@ -119,6 +130,7 @@
 1022,
 1023
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -129,6 +141,7 @@
 1024,
 1025
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -139,6 +152,7 @@
 1026,
 1027
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -149,6 +163,7 @@
 1028,
 1029
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -159,6 +174,7 @@
 1030,
 1031
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -169,6 +185,7 @@
 1032,
 1033
 ],
+"h": 38,
 "size": 48
 },
 {
@@ -179,6 +196,7 @@
 1034,
 1035
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -189,16 +207,20 @@
 1036,
 1037
 ],
+"h": 34,
 "size": 48
 },
 {
 "kind": "unit",
 "name": "general",
-"desc": "a tall east asian general with a long black beard, green robe over lamellar armor, holding a long crescent moon glaive",
+"desc": "a tall east asian general with a long black beard, green robe over lamellar armor, holding a guandao diagonally across his body with both hands: one long straight continuous wooden pole, and at its upper end a large broad curved single-edged blade that continues straight on from the pole along the same axis like a giant curved knife, its curved cutting edge facing forward, with a notched back, the blade end raised forward and up to the right",
 "seeds": [
-1038,
-1039
+1142,
+1143,
+1144,
+1145
 ],
+"h": 44,
 "size": 48
 },
 {
@@ -209,6 +231,7 @@
 1040,
 1041
 ],
+"h": 40,
 "size": 48
 },
 {
@@ -219,6 +242,7 @@
 1042,
 1043
 ],
+"h": 44,
 "size": 48
 },
 {
@@ -231,344 +255,395 @@
 6044,
 6045
 ],
+"h": 44,
 "size": 48
 },
 {
 "kind": "unit",
 "name": "skeleton",
-"desc": "a small skeleton minion holding a bone club",
+"desc": "a skeleton warrior minion with cracked yellowed bones, a rusty short sword and a broken wooden shield, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1046,
-1047
+7000,
+7001,
+7002
 ],
+"h": 36,
 "size": 40
 },
 {
 "kind": "unit",
 "name": "spirit",
-"desc": "a small teal ghost spirit with a wispy tail, translucent and glowing",
+"desc": "a teal ghost spirit of a hooded woman with a wispy tail instead of legs, translucent and softly glowing, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1048,
-1049
+7003,
+7004,
+7005
 ],
+"h": 30,
 "size": 40
 },
 {
 "kind": "unit",
 "name": "shade",
-"desc": "a shadow clone of a warrior made of dark purple smoke with a bright glowing purple outline and glowing white eyes",
+"desc": "a shadow clone of a warrior made of dark purple smoke with a bright glowing purple outline and glowing white eyes, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1050,
-1051,
-6050,
-6051
+7006,
+7007,
+7008
 ],
+"h": 40,
 "size": 40
 },
 {
 "kind": "unit",
 "name": "slime",
-"desc": "a round green slime blob with two big eyes",
+"desc": "a round green slime blob, glossy translucent jelly with bubbles inside and two small dark eyes, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1052,
-1053
+7009,
+7010,
+7011
 ],
+"h": 22,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "goblin",
-"desc": "a small green goblin with big pointy ears, a ragged brown tunic and a crude wooden club",
+"desc": "a lean wiry green goblin with long pointed ears, a sharp nose, a ragged brown tunic and a crude wooden club, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1054,
-1055
+7012,
+7013,
+7014
 ],
+"h": 30,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "thrower",
-"desc": "a small green goblin bomb thrower with a leather cap and a satchel of round black bombs, holding a lit bomb",
+"desc": "a lean green goblin bomb thrower with long pointed ears, a leather cap and a satchel of round black bombs, holding a lit bomb, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1056,
-1057
+7015,
+7016,
+7017
 ],
+"h": 30,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "orc",
-"desc": "a muscular green orc warrior with tusks, iron armor and a huge cleaver",
+"desc": "a tall muscular green orc warrior with tusks, battered iron armor and a huge cleaver, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1058,
-1059
+7018,
+7019,
+7020
 ],
+"h": 46,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "bat",
-"desc": "a giant cave bat with red eyes flying with leathery wings spread",
+"desc": "a giant cave bat with red eyes and leathery wings spread, flying, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1060,
-1061
+7021,
+7022,
+7023
 ],
+"h": 26,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "shaman",
-"desc": "a lizardfolk shaman with a feathered headdress and a bone staff with a glowing green gem",
+"desc": "a lizardfolk shaman with scaly green skin, a feathered headdress and a bone staff with a glowing green gem, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1062,
-1063
+7024,
+7025,
+7026
 ],
+"h": 40,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "skelarcher",
-"desc": "a skeleton archer with a tattered hood and a bow",
+"desc": "a skeleton archer with a tattered hood and a longbow, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1064,
-1065
+7027,
+7028,
+7029
 ],
+"h": 40,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "demon",
-"desc": "a red imp demon soldier with small horns, leathery wings and a trident",
+"desc": "a lean red imp demon soldier with small horns, leathery wings and a trident, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1066,
-1067
+7030,
+7031,
+7032
 ],
+"h": 36,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "spider",
-"desc": "a giant poisonous black spider with glowing purple markings",
+"desc": "a giant poisonous black spider with glowing purple markings, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1068,
-1069
+7033,
+7034,
+7035
 ],
+"h": 24,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "troll",
-"desc": "a huge mossy green troll chieftain with a tree trunk club and a bone necklace",
+"desc": "a huge hunched mossy green troll chieftain with long arms, a tree trunk club and a bone necklace, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1070,
-1071
+7036,
+7037,
+7038
 ],
+"h": 58,
 "size": 64,
 "colors": 28
 },
 {
 "kind": "unit",
 "name": "scorpion",
-"desc": "a giant black abyss scorpion with a glowing purple stinger and big pincers",
+"desc": "a giant black abyss scorpion with a glowing purple stinger and big pincers, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1072,
-1073
+7039,
+7040,
+7041
 ],
+"h": 34,
 "size": 64,
 "colors": 28
 },
 {
 "kind": "unit",
 "name": "kingslime",
-"desc": "a big green king slime wearing a small golden crown",
+"desc": "a big green king slime, glossy translucent jelly, wearing a small golden crown, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1074,
-1075
+7042,
+7043,
+7044
 ],
+"h": 42,
 "size": 56,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "slimelet",
-"desc": "a tiny green baby slime",
+"desc": "a tiny green slime blob, glossy translucent jelly, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1076,
-1077
+7045,
+7046,
+7047
 ],
+"h": 14,
 "size": 32,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "bomber",
-"desc": "a crazy green-skinned goblin with big pointy ears carrying a wooden barrel of explosives on his back with a lit fuse",
+"desc": "a lean green goblin with long pointed ears carrying a wooden barrel of explosives on his back with a lit fuse, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1078,
-1079,
-6078,
-6079
+7048,
+7049,
+7050
 ],
+"h": 32,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "treasure",
-"desc": "a greedy green-skinned goblin with big pointy ears carrying a huge sack of gold coins on his back, running",
+"desc": "a greedy lean green goblin with long pointed ears carrying a huge sack of gold coins on his back, running, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1080,
-1081,
-6080,
-6081
+7051,
+7052,
+7053
 ],
+"h": 32,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "priest",
-"desc": "a hooded cultist necromancer priest in black and red robes holding a skull lantern",
+"desc": "a hooded cultist necromancer priest in black and red robes holding a skull lantern, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1082,
-1083
+7054,
+7055,
+7056
 ],
+"h": 42,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "wraith",
-"desc": "a spectral wraith knight in rusted black armor with a glowing blue sword and a tattered cape",
+"desc": "a spectral wraith knight in rusted black armor with a glowing blue sword and a tattered cape, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1084,
-1085
+7057,
+7058,
+7059
 ],
+"h": 46,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "dokkaebi",
-"desc": "a korean dokkaebi goblin with one horn, blue skin, a tiger skin loincloth and a spiked iron club",
+"desc": "a korean dokkaebi goblin with one horn, blue skin, a muscular adult build, a tiger skin loincloth and a spiked iron club, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1086,
-1087
+7060,
+7061,
+7062
 ],
+"h": 42,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "wisp",
-"desc": "a floating ball of blue fire with two big eyes, a will-o-wisp flame spirit with no body and no legs",
+"desc": "a floating ball of blue fire with two big glowing eyes, a will-o-wisp flame spirit, only a fireball with a small flame tail, no body, no arms, no legs",
 "seeds": [
-1088,
-1089,
-6088,
-6089
+7220,
+7221,
+7222
 ],
+"style": "float",
+"h": 22,
 "size": 32,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "clubber",
-"desc": "a big red korean dokkaebi ogre with two horns holding a magic wooden club",
+"desc": "a big muscular red korean dokkaebi ogre with two horns holding a magic wooden club, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1090,
-1091
+7066,
+7067,
+7068
 ],
+"h": 50,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "lantern",
-"desc": "a floating red paper lantern monster with one big eye in the middle and a long tongue, no arms and no legs",
+"desc": "a floating red paper lantern yokai monster with one big eye in the middle and a long tongue hanging out, only the paper lantern floating in the air, no body, no arms, no legs",
 "seeds": [
-1092,
-1093,
-6092,
-6093
+7230,
+7231,
+7232
 ],
+"style": "float",
+"h": 32,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "jiangshi",
-"desc": "a chinese hopping vampire jiangshi in a qing dynasty official robe and hat with a yellow paper talisman on the forehead, arms stretched forward",
+"desc": "a chinese hopping vampire jiangshi in a qing dynasty official robe and hat with a yellow paper talisman on the forehead, arms stretched forward, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1094,
-1095
+7072,
+7073,
+7074
 ],
+"h": 42,
 "size": 48,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "goblinking",
-"desc": "a fat green-skinned goblin king with big pointy ears, a big golden crown, a fur cape and a jeweled scepter",
+"desc": "a fat green goblin king with long pointed ears, a big golden crown, a fur cape and a jeweled scepter, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1096,
-1097,
-6096,
-6097
+7075,
+7076,
+7077
 ],
+"h": 46,
 "size": 64,
 "colors": 28
 },
 {
 "kind": "unit",
 "name": "lich",
-"desc": "an undead lich king skeleton in ornate purple robes and a crown holding a glowing green orb",
+"desc": "an undead lich king skeleton in ornate purple robes and a crown holding a glowing green orb, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1098,
-1099
+7078,
+7079,
+7080
 ],
+"h": 56,
 "size": 64,
 "colors": 28
 },
 {
 "kind": "unit",
 "name": "gumiho",
-"desc": "a nine-tailed fox spirit, an elegant woman in a white hanbok with nine fluffy white fox tails and fox ears, blue foxfire floating near her hand",
+"desc": "a nine-tailed fox spirit, an elegant woman in a white hanbok with nine fluffy white fox tails and fox ears, blue foxfire floating near her hand, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1100,
-1101
+7081,
+7082,
+7083
 ],
+"h": 50,
 "size": 64,
 "colors": 28
 },
 {
 "kind": "unit",
 "name": "foxclone",
-"desc": "a small white fox spirit with glowing blue eyes and a wispy tail",
+"desc": "a small white fox spirit with glowing blue eyes and a wispy tail, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1102,
-1103
+7084,
+7085,
+7086
 ],
+"h": 24,
 "size": 40,
 "colors": 24
 },
 {
 "kind": "unit",
 "name": "boss",
-"desc": "a huge horned demon lord with dark red skin, black spiked armor, bat wings and a flaming greatsword, menacing",
+"desc": "a huge horned demon lord with dark red skin, black spiked armor, bat wings and a flaming greatsword, menacing, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-1104,
-1105
+7087,
+7088,
+7089
 ],
+"h": 72,
 "size": 80,
 "colors": 28
 },
@@ -655,6 +730,50 @@
 6121
 ],
 "size": 64
+},
+{
+"kind": "icon",
+"name": "p_hp",
+"desc": "a small round glass potion bottle filled with glowing red liquid with a white heart symbol, cork stopper",
+"seeds": [
+2310,
+2311,
+2312
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "p_atk",
+"desc": "a small round glass potion bottle filled with glowing orange liquid with a white sword symbol, cork stopper",
+"seeds": [
+2320,
+2321,
+2322
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "p_as",
+"desc": "a small round glass potion bottle filled with glowing light green liquid with white wind swirls, cork stopper",
+"seeds": [
+2330,
+2331,
+2332
+],
+"size": 32
+},
+{
+"kind": "icon",
+"name": "remover",
+"desc": "a red horseshoe magnet with shiny silver tips, a small item remover tool",
+"seeds": [
+2300,
+2301,
+2302
+],
+"size": 32
 },
 {
 "kind": "icon",

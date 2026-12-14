@@ -1,6 +1,7 @@
 -- 영구 성장: src/core/meta.ts의 규칙 부분. 저장·불러오기(love.filesystem JSON)는 5단계에서 붙인다 — 여기 함수는 표만 바꾼다.
 local H = require 'core.data.heat'
 local I = require 'core.data.items'
+local G = require 'core.data.gacha'
 local min, max, floor = math.min, math.max, math.floor
 
 local M = {}
@@ -12,8 +13,11 @@ function M.dailyBetter(a, b)
   return a.lives > b.lives
 end
 
+-- gacha = true면 이 진행 데이터로 시작한 원정에서 뽑기 캐릭터(core/data/gacha.lua)가 해금 전까지 잠긴다.
+-- tokens = 겹친 캐릭터가 바뀐 증표(교환소), pity = 영웅 없이 뽑은 횟수, gems = 유료 재화(결제는 아직 없음, 무료 별조각과 따로 센다)
 function M.default()
-  return { shards = 0, unlocked = {}, best = 0, runs = 0, wins = 0, found = {}, speed = 1, endless = 0, heat = {}, heatBest = 0, daily = nil, seen = {} }
+  return { shards = 0, unlocked = {}, best = 0, runs = 0, wins = 0, found = {}, speed = 1, endless = 0, heat = {}, heatBest = 0, daily = nil, seen = {},
+    gacha = true, tokens = 0, pity = 0, pulls = 0, gems = 0 }
 end
 
 M.UNLOCKS = {
@@ -33,6 +37,43 @@ M.UNLOCKS = {
 
 local function includes(a, x) for _, v in ipairs(a) do if v == x then return true end end return false end
 
+-- 상점 '해금' 탭: 유닛 해금(u_)은 뽑기로 옮겼으므로 뺀다 (UNLOCKS는 TS판과 같은 표로 둔다 — parity가 전체 해금으로 쓴다)
+M.SHOP_UNLOCKS = {}
+for _, u in ipairs(M.UNLOCKS) do if u.id:sub(1, 2) ~= 'u_' then M.SHOP_UNLOCKS[#M.SHOP_UNLOCKS + 1] = u end end
+
+function M.owns(m, id) return includes(m.unlocked, 'u_' .. id) end
+
+-- 뽑기 n회(1 또는 10): 별조각을 쓰고 결과 { { id, rarity, new, tokens } } 를 돌려준다. rnd() = 0~1 난수
+-- 10연차는 앞 9칸에 희귀 이상이 없으면 마지막 칸을 희귀 이상으로. 겹치면 등급만큼 증표
+function M.draw(m, n, rnd)
+  local cost = n == 10 and G.COST10 or G.COST1 * n
+  if m.shards < cost then return nil, '별조각이 부족합니다' end
+  m.shards = m.shards - cost
+  local out, rare = {}, false
+  for i = 1, n do
+    local id, r = G.roll(rnd, m.pity, (n == 10 and i == n and not rare) and 2 or nil)
+    if r >= 2 then rare = true end
+    m.pity = r == 3 and 0 or m.pity + 1
+    local new = not M.owns(m, id)
+    local tk = new and 0 or G.RARITY[r].token
+    if new then m.unlocked[#m.unlocked + 1] = 'u_' .. id else m.tokens = m.tokens + tk end
+    out[#out + 1] = { id = id, rarity = r, new = new, tokens = tk }
+  end
+  m.pulls = m.pulls + n
+  return out
+end
+
+-- 교환소: 증표로 원하는 뽑기 캐릭터를 해금
+function M.exchange(m, id)
+  if not G.SET[id] then return '교환할 수 없는 캐릭터입니다' end
+  if M.owns(m, id) then return '이미 해금했습니다' end
+  local price = G.RARITY[G.rarity(id)].price
+  if m.tokens < price then return '증표가 부족합니다' end
+  m.tokens = m.tokens - price
+  m.unlocked[#m.unlocked + 1] = 'u_' .. id
+  return nil
+end
+
 -- 불러온 저장분 정리: 빠진 값은 기본값, 숨은 아이템·위험도는 있는 id·범위로 다시 맞춘다
 function M.clean(m)
   local d = M.default()
@@ -46,6 +87,8 @@ function M.clean(m)
     if r and type(v) == 'number' and v == floor(v) and v > 0 then heat[k] = min(r.max, v) end
   end
   d.heat = heat
+  for _, k in ipairs({ 'tokens', 'pity', 'pulls', 'gems', 'shards' }) do if type(d[k]) ~= 'number' or d[k] < 0 then d[k] = 0 end end
+  d.gacha = d.gacha ~= false
   return d
 end
 

@@ -6,12 +6,15 @@ import json, sys, os, time
 import numpy as np
 from PIL import Image
 import zimage
-from sprites import key_out, fit, quant, outline, bob
+from sprites import key_out, fit, fit_body, quant, outline, bob
 
 MAGENTA = 'plain flat solid magenta background (#FF00FF), no shadow, no ground, no text'
 PROMPT = {
     'unit': ('detailed HD pixel art game character sprite, a single full body character standing in an idle battle pose, side view facing right, {desc}. '
              'Semi-pixel art style for a modern 2D RPG, clean shading, dark outline, centered in frame, whole body visible, ' + MAGENTA),
+    # 몸이 없는 떠다니는 괴물 (도깨비불·등롱): 'standing full body character'를 쓰면 사람 몸을 붙인다
+    'unit_float': ('detailed HD pixel art game monster sprite, {desc}, floating in mid air, side view facing right. '
+                   'Semi-pixel art style for a modern 2D RPG, clean shading, dark outline, centered in frame, ' + MAGENTA),
     'portrait': ('detailed HD pixel art character portrait, head and shoulders bust facing the viewer, {desc}. '
                  'Semi-pixel art style, rich colors, soft rim light, plain dark purple background, no text'),
     'icon': 'detailed HD pixel art game icon of {desc}, a single object centered, bold readable silhouette with dark outline, semi-pixel art style, ' + MAGENTA,
@@ -66,7 +69,10 @@ def process(j, raw, out, seed):
     k, name = j['kind'], f"{j['name']}_{seed}"
     src = Image.open(raw)
     if k == 'unit':
-        sp = outline(quant(fit(key_out(src, 'unit'), j.get('size', 48), 1), j.get('colors', 24)))
+        keyed = key_out(src, 'unit')
+        # h(몸 키, 무기 제외)가 있으면 압축 비례로, 없으면 무기까지 size칸에 꽉
+        body = fit_body(keyed, j['h'], j.get('size', 48), 1) if 'h' in j else fit(keyed, j.get('size', 48), 1)
+        sp = outline(quant(body, j.get('colors', 24)))
         sp.save(os.path.join(out, name + '_0.png'))
         bob(sp).save(os.path.join(out, name + '_1.png'))
     elif k == 'portrait':

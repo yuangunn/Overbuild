@@ -1,0 +1,79 @@
+[
+ {
+  "name": "sw_a",
+  "src": "~/broken-build-media/assets-gen/unit/raw/swordsman_1030.png",
+  "prompt": "A swordsman with two swords performs a fierce sword slash attack toward the right. First he quickly pulls his right sword back over his shoulder and bends his knees, then he lunges forward and slashes the sword down diagonally in a wide, fast arc, his body twisting hard with the swing and his robe flapping, he holds the finished slash pose for a moment, then returns to his ready stance.",
+  "seed": 3,
+  "flf": true,
+  "length": 33,
+  "hi_lora": 1.0,
+  "hi_cfg": 1.0,
+  "steps": 4
+ },
+ {
+  "name": "sw_b",
+  "src": "~/broken-build-media/assets-gen/unit/raw/swordsman_1030.png",
+  "prompt": "A swordsman with two swords performs a fierce sword slash attack toward the right. First he quickly pulls his right sword back over his shoulder and bends his knees, then he lunges forward and slashes the sword down diagonally in a wide, fast arc, his body twisting hard with the swing and his robe flapping, he holds the finished slash pose for a moment, then returns to his ready stance.",
+  "seed": 3,
+  "flf": false,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "sw_c",
+  "src": "~/broken-build-media/assets-gen/unit/raw/swordsman_1030.png",
+  "prompt": "A swordsman with two swords performs a fierce sword slash attack toward the right. First he quickly pulls his right sword back over his shoulder and bends his knees, then he lunges forward and slashes the sword down diagonally in a wide, fast arc, his body twisting hard with the swing and his robe flapping, he holds the finished slash pose for a moment, then returns to his ready stance.",
+  "seed": 3,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "bear_b",
+  "src": "~/broken-build-media/assets-gen/unit/raw/bear_1020.png",
+  "prompt": "An armored bear warrior attacks with its heavy war hammer. It grips the hammer with both paws, heaves it high above its head, then slams it straight down hard onto the ground in front of it to the right, its whole body leaning into the blow, then it lifts the hammer back to its starting stance.",
+  "seed": 3,
+  "flf": false,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "archer_b",
+  "src": "~/broken-build-media/assets-gen/unit/raw/archer_1029.png",
+  "prompt": "An archer shoots an arrow to the right. He quickly nocks an arrow, pulls the bowstring all the way back to his cheek and releases it with a sharp snap: the arrow shoots out fast to the right and leaves the frame, the bow arm jerks forward from the recoil and his body rocks back, then he lowers the bow back to his starting pose.",
+  "seed": 3,
+  "flf": false,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "bear_c",
+  "src": "~/broken-build-media/assets-gen/unit/raw/bear_1020.png",
+  "prompt": "An armored bear warrior attacks with its heavy war hammer. It grips the hammer with both paws, heaves it high above its head, then slams it straight down hard onto the ground in front of it to the right, its whole body leaning into the blow, then it lifts the hammer back to its starting stance.",
+  "seed": 3,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "archer_c",
+  "src": "~/broken-build-media/assets-gen/unit/raw/archer_1029.png",
+  "prompt": "An archer shoots an arrow to the right. He quickly nocks an arrow, pulls the bowstring all the way back to his cheek and releases it with a sharp snap: the arrow shoots out fast to the right and leaves the frame, the bow arm jerks forward from the recoil and his body rocks back, then he lowers the bow back to his starting pose.",
+  "seed": 3,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

@@ -58,14 +58,28 @@ function M.rows(key, run, meta)
     if not u then return nil end
     local extra = {}
     if u.bonus ~= 0 then extra[#extra + 1] = { t = 'p', s = ('성장 +%d%%'):format(floor(u.bonus * 100 + 0.5)), c = GOOD } end
-    for _, it in ipairs(u.items) do extra[#extra + 1] = { t = 'p', s = I.ITEM[it].name .. ' — ' .. I.ITEM[it].desc, icon = it } end
+    if u.up then -- 물약
+      local ps = {}
+      for _, p in ipairs(I.POTIONS) do
+        local v = u.up[p.up]
+        if v and v > 0 then ps[#ps + 1] = ('%s +%d%%'):format(p.stat, floor(v * 100 + 0.5)) end
+      end
+      if #ps > 0 then extra[#extra + 1] = { t = 'p', s = '물약: ' .. table.concat(ps, ' · '), c = GOOD } end
+    end
+    -- 낀 아이템은 이름만 (설명까지 쓰면 셋이면 창이 화면을 넘는다 — 자세한 건 아이템 칸에 올려서)
+    for _, it in ipairs(u.items) do extra[#extra + 1] = { t = 'p', s = I.ITEM[it].name, icon = it, c = '#dad45e' } end
     extra[#extra + 1] = { t = 'p', s = ('판매 %d골드 · 눌러서 고르기 · 끌어서 옮기기'):format(R.sellValue(u)), c = DIM }
     return unitRows(U.UNIT[u.tpl], u.star, extra, R.evoOf(u) ~= nil)
   end
   if k == 't' then
-    if key[3] then return unitRows(U.UNIT[v], key[3], { { t = 'p', s = '눌러서 영입', c = DIM } }) end -- 전리품 영입 카드: { 't', 틀, 성급 }
-    local full = run and not R.canAdd(run, v)
-    return unitRows(U.UNIT[v], 1, { { t = 'p', s = full and '자리가 없습니다 — 대기석 유닛을 상점으로 끌어 판매' or '눌러서 구매', c = full and BAD or DIM } })
+    local rows
+    if key[3] then rows = unitRows(U.UNIT[v], key[3], { { t = 'p', s = '눌러서 영입', c = DIM } }) -- 전리품 영입 카드: { 't', 틀, 성급 }
+    else
+      local full = run and not R.canAdd(run, v)
+      rows = unitRows(U.UNIT[v], 1, { { t = 'p', s = full and '자리가 없습니다 — 대기석 유닛을 상점으로 끌어 판매' or '눌러서 구매', c = full and BAD or DIM } })
+    end
+    if Spr.card(v, true) then table.insert(rows, 1, { t = 'art', id = v }) end -- 상점·영입: 맨 위에 카드 일러스트 배너
+    return rows
   end
   if k == 'x' and run then
     local id = (run.elites or {})[v]
@@ -162,7 +176,7 @@ local function headH(r) return (r.spr or r.portrait) and 48 or r.icon and 32 or 
 local function traitsH(ids, w)
   local x, h = 0, 16
   for _, id in ipairs(ids) do
-    local cw = 20 + G.font:getWidth(T.TRAITS[id].name) + 6
+    local cw = 20 + G.tw(T.TRAITS[id].name) + 6
     if x + cw > w and x > 0 then x, h = 0, h + 18 end
     x = x + cw
   end
@@ -176,6 +190,7 @@ local function recipeList(id)
   return out
 end
 local function rowH(r, w)
+  if r.t == 'art' then return 96 end
   if r.t == 'head' then return headH(r) end
   if r.t == 'traits' then return #r.ids > 0 and traitsH(r.ids, w) or 0 end
   if r.t == 'odds' then return 14 * (R.MAX_LV + 1) end
@@ -203,7 +218,11 @@ function M.draw(rows, x, y)
   local cx, cy, cw = x + PAD, y + PAD - 2, w - PAD * 2
   for _, r in ipairs(rows) do
     local rh = rowH(r, cw)
-    if r.t == 'head' then
+    if r.t == 'art' then
+      local im = Spr.card(r.id, true)
+      lg.setColor(1, 1, 1)
+      if im then lg.draw(im, cx, cy) end
+    elseif r.t == 'head' then
       local tx = cx
       lg.setColor(1, 1, 1)
       if r.spr then
@@ -224,7 +243,7 @@ function M.draw(rows, x, y)
       local xx, yy = cx, cy
       for _, id in ipairs(r.ids) do
         local d = T.TRAITS[id]
-        local tw = 20 + G.font:getWidth(d.name) + 6
+        local tw = 20 + G.tw(d.name) + 6
         if xx + tw > cx + cw and xx > cx then xx, yy = cx, yy + 18 end
         lg.setColor(1, 1, 1); Spr.icon(id, xx + 8, yy + 8, 16)
         G.txt(d.name, xx + 18, yy + 8, 12, d.color, 1, { align = 'left' })

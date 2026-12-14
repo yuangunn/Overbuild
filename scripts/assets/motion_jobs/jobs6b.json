@@ -1,0 +1,68 @@
+[
+ {
+  "name": "cutthroat_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/cutthroat_1006.png",
+  "prompt": "A masked black-clad assassin attacks to the right. The assassin lunges forward low and slashes the curved dagger twice very fast into the empty air in front of it, first a forward diagonal slash and then a quick backhand slash, then hops back to the starting stance. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no dust, no flying debris.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "wolf_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/wolf_1010.png",
+  "prompt": "A dark grey wolf attacks to the right without leaving its spot. The wolf lowers its head, then snaps its jaws forward and swipes one front paw in front of it while staying in the center of the frame with all paws close to the ground, then returns to the starting stance. The wolf's body stays solid and sharp. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no dust, no flying debris.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "golem_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/golem_1016.png",
+  "prompt": "A huge stone golem with glowing cyan runes attacks to the right. The golem raises both massive stone fists high above its head, then slams them down hard onto the ground right in front of its feet, its whole body leaning into the blow, then slowly straightens back up to the starting stance. Its arms stay solid stone. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no dust, no flying debris.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "monk_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/monk_1026.png",
+  "prompt": "A bald monk in an orange robe attacks to the right. The monk pulls one fist back to the hip, drops into a low wide stance, then throws a powerful straight punch into the empty air in front of it, holds the punch for a moment, then returns to the starting stance. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no dust, no flying debris.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "monkeyking_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/monkeyking_1037.png",
+  "prompt": "A monkey warrior with a red headband attacks to the right. The monkey spins the long red staff once in front of it with both hands, then swings it down hard in a big arc into the empty air in front of it, the staff always staying in its hands, then pulls the staff back to the starting pose. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no dust, no flying debris.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "shadowlord_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/shadowlord_6044.png",
+  "prompt": "A dark lord in black horned armor with a purple glowing cape attacks to the right. The dark lord pulls a long black sword from under the cape and slashes it down diagonally in front of him with one hand, the cape billowing, then lowers the sword back under the cape and returns to the starting stance. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no dust, no flying debris.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

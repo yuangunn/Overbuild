@@ -32,7 +32,7 @@ M.SPR = {
   platino = { 'Reptile', 3, 12 },
 }
 local SPR = M.SPR
-local RIGHT = { Humanoid = true, Undead = true, Elemental = true, Demon = true, Slime = true, East = true, Gen = true, file = true }
+local RIGHT = { Humanoid = true, Undead = true, Elemental = true, Demon = true, Slime = true, East = true, file = true }
 
 local imgs, quads = {}, {}
 local function img(path)
@@ -55,11 +55,19 @@ local function quad(im, c, r, cell)
   return q[k]
 end
 M.quad = quad
-local DIR = { East = 'sprites/east/', Gen = 'gen/' }
+local DIR = { East = 'sprites/east/' }
 local function sheet(name, fr) return img((DIR[name] or 'sprites/dawnlike/') .. name .. fr .. '.png') end
 -- 스프라이트 한 칸의 픽셀 수 (SPR 항목의 네 번째 값, 없으면 16).
 -- 낱장 그림은 { 'file', '경로_%d.png'(프레임 번호), 0, 칸 }
 function M.cell(id) local m = SPR[id]; return m and m[4] or 16 end
+
+-- 몸 키(px, 무기 제외): assets/units/meta.lua(install.py가 만든다). 그려지는 크기 size에 맞춰 늘린다. 없으면 그림 크기로 어림
+local UNIT_META = love.filesystem.getInfo('assets/units/meta.lua') and love.filesystem.load('assets/units/meta.lua')() or {}
+function M.bodyH(id, size)
+  local m, c = UNIT_META[id], M.cell(id)
+  if m and c > 16 then return m.h * size / c end
+  return size * 0.85
+end
 
 -- 한 가지 색 실루엣 (피격 섬광·잔상·둔화): 색·알파는 setColor로
 M.tint = lg.newShader [[ vec4 effect(vec4 c, Image t, vec2 uv, vec2 p) { return vec4(c.rgb, Texel(t, uv).a * c.a); } ]]
@@ -74,7 +82,22 @@ function M.flipFor(id, side)
 end
 
 -- 발밑 가운데 (x, feet)에 한 변 size 픽셀로. sx·sy는 찌그러짐 배율, tint면 한 색 실루엣
-function M.draw(id, fr, x, feet, size, flip, sx, sy, tint)
+-- lean: 발을 붙인 채 머리 쪽을 옆으로 미는 정도(키에 대한 비율, + = 오른쪽). 휘두르기·반동·쓰러짐 동작에 쓴다
+-- step: 걸음(-1~1). 그림 아래쪽(다리)을 세로 가운데에서 갈라 두 쪽을 엉덩이 높이를 축으로 서로 반대로 민다
+local HIP = 0.7 -- 칸 높이에서 다리가 시작하는 곳
+local subQ = setmetatable({}, { __mode = 'k' })
+local function sub(im, q, part)
+  local t = subQ[q]
+  if not t then
+    local x, y, w, h = q:getViewport()
+    local hy = math.floor(h * HIP)
+    local iw, ih = im:getDimensions()
+    t = { lg.newQuad(x, y, w, hy, iw, ih), lg.newQuad(x, y + hy, w / 2, h - hy, iw, ih), lg.newQuad(x + w / 2, y + hy, w / 2, h - hy, iw, ih), hy }
+    subQ[q] = t
+  end
+  return t
+end
+function M.draw(id, fr, x, feet, size, flip, sx, sy, tint, lean, step)
   local m = SPR[id]
   if not m then return false end
   local cell = m[4] or 16
@@ -87,10 +110,88 @@ function M.draw(id, fr, x, feet, size, flip, sx, sy, tint)
     q = quad(im, m[2], m[3], cell)
   end
   local k = size / cell
+  local kx, ky = (flip and -k or k) * (sx or 1), k * (sy or 1)
+  local n = M.snap or 1 -- 캔버스 화소에 맞춘다 (1.5배 그림의 도트가 고르게)
+  x, feet = math.floor(x * n + 0.5) / n, math.floor(feet * n + 0.5) / n
   if tint then lg.setShader(M.tint) end
-  lg.draw(im, q, x, feet, 0, (flip and -k or k) * (sx or 1), k * (sy or 1), cell / 2, cell)
+  if step and step ~= 0 then
+    local t = sub(im, q)
+    local hy = t[4]
+    lg.push(); lg.translate(x, feet); if lean and lean ~= 0 then lg.shear(-lean, 0) end
+    lg.draw(im, t[1], 0, 0, 0, kx, ky, cell / 2, cell)
+    for i = 2, 3 do -- 두 다리: 엉덩이 높이로 옮겨 반대 방향으로 민다
+      lg.push(); lg.translate(0, -(cell - hy) * ky); lg.shear((i == 2 and step or -step) * 0.45, 0)
+      lg.draw(im, t[i], 0, 0, 0, kx, ky, i == 2 and cell / 2 or 0, 0)
+      lg.pop()
+    end
+    lg.pop()
+  elseif lean and lean ~= 0 then
+    lg.push(); lg.translate(x, feet); lg.shear(-lean, 0)
+    lg.draw(im, q, 0, 0, 0, kx, ky, cell / 2, cell)
+    lg.pop()
+  else
+    lg.draw(im, q, x, feet, 0, kx, ky, cell / 2, cell)
+  end
   if tint then lg.setShader() end
   return true
+end
+
+-- 공격 동작 프레임: assets/atk/<id>.png = 칸(w×h)을 가로로 이은 시트, 유닛 그림과 같은 몸 키 비율(1:1), 발은 칸 가운데 아래.
+-- assets/atk/meta.lua = { [id] = { hit = 맞히는 프레임 번호(0부터), w, h = 칸 크기(없으면 80×60) } } — 모으기가 그 앞, 돌아오기가 그 뒤
+local ATK, AW, AH = {}, 80, 60
+local ATK_META = love.filesystem.getInfo('assets/atk/meta.lua') and love.filesystem.load('assets/atk/meta.lua')() or {}
+function M.atk(id)
+  if ATK[id] == nil then
+    local p = 'assets/atk/' .. id .. '.png'
+    ATK[id] = false
+    if love.filesystem.getInfo(p) then
+      local im = lg.newImage(p)
+      im:setFilter('nearest', 'nearest')
+      local m = ATK_META[id] or {}
+      local w, h, qs = m.w or AW, m.h or AH, {}
+      for i = 0, im:getWidth() / w - 1 do qs[#qs + 1] = lg.newQuad(i * w, 0, w, h, im:getDimensions()) end
+      ATK[id] = { im = im, qs = qs, w = w, h = h, hit = m.hit or math.floor(#qs / 2) }
+    end
+  end
+  return ATK[id] or nil
+end
+-- p: 동작 진행 0~1, size: 그 유닛이 그려지는 크기(유닛 그림 칸과 같으면 1:1)
+function M.drawAtk(id, p, x, feet, size, flip, sx, sy, tint, lean)
+  local a = M.atk(id)
+  local q = a.qs[math.min(#a.qs, 1 + math.floor(p * #a.qs))]
+  local k = size / M.cell(id)
+  if tint then lg.setShader(M.tint) end
+  lg.push(); lg.translate(x, feet); if lean and lean ~= 0 then lg.shear(-lean, 0) end
+  lg.draw(a.im, q, 0, 0, 0, (flip and -k or k) * (sx or 1), k * (sy or 1), a.w / 2, a.h)
+  lg.pop()
+  if tint then lg.setShader() end
+end
+
+-- 걷기 프레임: assets/walk/<id>.png = 공격 시트와 같은 4:3 칸 시트(몸 키 비율 1:1), 두 걸음(한 바퀴). 걸은 거리로 프레임을 고른다
+local WALK = {}
+function M.walk(id)
+  if WALK[id] == nil then
+    local p = 'assets/walk/' .. id .. '.png'
+    WALK[id] = false
+    if love.filesystem.getInfo(p) then
+      local im = lg.newImage(p)
+      im:setFilter('nearest', 'nearest')
+      local h = im:getHeight()
+      local w, qs = math.floor(h * 4 / 3 + 0.5), {} -- 칸은 4:3 (공격 시트와 같은 몸 키 비율)
+      for i = 0, im:getWidth() / w - 1 do qs[#qs + 1] = lg.newQuad(i * w, 0, w, h, im:getDimensions()) end
+      WALK[id] = { im = im, qs = qs, w = w, h = h }
+    end
+  end
+  return WALK[id] or nil
+end
+-- ph: 걸음 위상 (1 = 한 바퀴)
+function M.drawWalk(id, ph, x, feet, size, flip, sx, sy, tint)
+  local w = M.walk(id)
+  local q = w.qs[1 + math.floor((ph % 1) * #w.qs)]
+  local k = size / M.cell(id)
+  if tint then lg.setShader(M.tint) end
+  lg.draw(w.im, q, x, feet, 0, (flip and -k or k) * (sx or 1), k * (sy or 1), w.w / 2, w.h)
+  if tint then lg.setShader() end
 end
 
 -- ── 아이콘: DawnLike 아이템·GUI·장식 시트 (16px 칸). { 시트, 열, 행 }
@@ -139,7 +240,8 @@ local function semiIcon(id, size)
   if iconFile[key] == nil then
     local base = ALIAS[id] or id:gsub('^crest_', '')
     local found = false
-    for _, p in ipairs({ ('assets/icons/%s@%d.png'):format(base, size), ('assets/icons/%s.png'):format(base) }) do
+    -- 24px는 16px 그림을 1.5배(유닛과 같은 도트 크기)로
+    for _, p in ipairs({ ('assets/icons/%s@%d.png'):format(base, size), size == 24 and ('assets/icons/%s@16.png'):format(base) or nil, ('assets/icons/%s.png'):format(base) }) do
       if love.filesystem.getInfo(p) then found = p; break end
     end
     iconFile[key] = found
@@ -161,6 +263,14 @@ function M.icon(id, x, y, size)
   im = img('sprites/dawnlike/items/' .. m[1] .. '.png')
   lg.draw(im, quad(im, m[2], m[3]), x - size / 2, y - size / 2, 0, size / 16, size / 16)
   return true
+end
+
+-- 상점 카드 일러스트: assets/cards/<id>.png(58×55, 카드 안) · <id>@wide.png(192×96, 설명창 배너). 없으면 nil
+local cardHas = {}
+function M.card(id, wide)
+  local p = 'assets/cards/' .. id .. (wide and '@wide' or '') .. '.png'
+  if cardHas[p] == nil then cardHas[p] = love.filesystem.getInfo(p) ~= nil end
+  return cardHas[p] and img(p) or nil
 end
 
 -- 세미도트 유닛: assets/units/<id>_0·1.png가 있으면 그 유닛은 이 그림 (칸 크기 = 그림 너비). 강시 소환수는 적 강시 그림

@@ -12,6 +12,7 @@ local EN = require 'core.data.enemies'
 local C = require 'core.data.commanders'
 local H = require 'core.data.heat'
 local EVOS = require 'core.data.evolutions'
+local GA = require 'core.data.gacha'
 local bit = require 'bit'
 local mkRng, rand, pick, pickW, shuffle = Rn.mkRng, Rn.rand, Rn.pick, Rn.pickW, Rn.shuffle
 local min, max, floor, ceil = math.min, math.max, math.floor, math.ceil
@@ -186,6 +187,19 @@ end
 function M.boardOf(s) return filter(s.units, function(u) return u.pos ~= nil end) end
 function M.benchOf(s) return filter(s.units, function(u) return u.pos == nil end) end
 function M.slotsOf(s) return min(12, levelOf(s.xp).lv + 2 + s.bonusSlots) end
+-- 대기석 정렬 (LÖVE판): 성급 높은 순 → 비싼 순 → 같은 유닛끼리. 판 위 유닛의 순서는 그대로 둔다
+function M.sortBench(s)
+  local bench, at = {}, {}
+  for i, u in ipairs(s.units) do if u.pos == nil then bench[#bench + 1] = u; at[#at + 1] = i end end
+  table.sort(bench, function(a, b)
+    if a.star ~= b.star then return a.star > b.star end
+    local ca, cb = UNIT[a.tpl] and UNIT[a.tpl].cost or 0, UNIT[b.tpl] and UNIT[b.tpl].cost or 0
+    if ca ~= cb then return ca > cb end
+    if a.tpl ~= b.tpl then return a.tpl < b.tpl end
+    return a.id < b.id
+  end)
+  for k, i in ipairs(at) do s.units[i] = bench[k] end
+end
 local boardOf, benchOf, slotsOf = M.boardOf, M.benchOf, M.slotsOf
 -- 유닛·적·나만의 영웅을 한 이름으로 찾는다 (영웅은 heroes.lua가 UNIT에 등록)
 function M.tplOf(id) return UNIT[id] or EN.ENEMIES[id] end
@@ -204,10 +218,18 @@ local function evoNote(s, u, was)
 end
 function M.sellValue(u) return UNIT[u.tpl].cost * 3 ^ (u.star - 1) end
 -- 테마 유닛(동방)은 그 테마의 프리즘 증강체를 고른 원정에서만 나온다
+-- 뽑기 원정(s.gacha)은 뽑기 캐릭터(core/data/gacha.lua)도 해금해야 나온다
 function M.shopPool(s)
   return filter(UNITS, function(t)
     return (not t.locked or includes(s.unlocked, 'u_' .. t.id)) and (not t.theme or has(s, 'gate_' .. t.theme))
+      and (not s.gacha or not GA.SET[t.id] or includes(s.unlocked, 'u_' .. t.id))
   end)
+end
+-- 뽑기 원정에서 해금한 동방 유닛 수 ('동방의 부름'은 GA.EAST_GATE종 이상일 때만 나온다)
+local function eastOwned(s)
+  local n = 0
+  for _, t in ipairs(UNITS) do if t.theme == 'east' and includes(s.unlocked, 'u_' .. t.id) then n = n + 1 end end
+  return n
 end
 function M.activeRes(s)
   return filter(A.RESONANCES, function(r) return every(r.pair, function(p) return has(s, p) end) end)
@@ -232,8 +254,9 @@ function M.newRun(meta, seed)
     wave = EN.makeWave(1, wrng, elites),
     augments = {}, items = {}, queue = {}, augChoices = {}, rewardChoices = {},
     augRerolls = 1 + (includes(u, 'augroll') and 1 or 0), freeRerolls = 0, bonusSlots = 0, pity = 0, after = false,
-    unlocked = copy(u), stats = { won = 0, elite = 0, bestHit = 0, fresh = 0 }, newRes = {}, notes = {},
+    unlocked = copy(u), gacha = meta.gacha, stats = { won = 0, elite = 0, bestHit = 0, fresh = 0 }, newRes = {}, notes = {},
   }
+  if s.gacha then push(s.items, I.REMOVER) end -- 뽑기 원정은 회수기 하나로 시작
   s.cmdChoices = slice(shuffle(wrng, ids(C.COMMANDERS)), 3)
   push(s.queue, 'commander')
   M.rollShop(s)
@@ -364,6 +387,12 @@ local function mergeAll(s)
           local was = evoOf(keep) ~= nil
           keep.star = keep.star + 1
           keep.bonus = max(keep.bonus, rest[1].bonus, rest[2].bonus)
+          for _, r in ipairs(rest) do -- 물약은 산 만큼 더한다
+            if r.up then
+              keep.up = keep.up or {}
+              for k, v in pairs(r.up) do keep.up[k] = (keep.up[k] or 0) + v end
+            end
+          end
           for _, r in ipairs(rest) do
             for _, it in ipairs(r.items) do
               local items = copy(keep.items)
@@ -429,6 +458,24 @@ end
 function M.equip(s, idx, unitId)
   local u = unitById(s, unitId)
   if not u or idx < 1 or idx > #s.items then return nil end
+  local pot = ITEM[s.items[idx]]
+  if pot.up then -- 물약: 그 유닛의 능력치를 영구히
+    table.remove(s.items, idx)
+    u.up = u.up or {}
+    u.up[pot.up] = (u.up[pot.up] or 0) + pot.n
+    push(s.notes, ('%s %s +%d%%'):format(UNIT[u.tpl].name, pot.stat, floor(pot.n * 100 + 0.5)))
+    return nil
+  end
+  if s.items[idx] == I.REMOVER then -- 회수기: 그 유닛의 아이템을 모두 아이템 칸으로
+    if #u.items == 0 then return '이 유닛은 아이템이 없습니다' end
+    local was = evoOf(u) ~= nil
+    table.remove(s.items, idx)
+    for _, it in ipairs(u.items) do push(s.items, it) end
+    u.items = {}
+    push(s.notes, '회수! ' .. UNIT[u.tpl].name .. '의 아이템')
+    evoNote(s, u, was)
+    return nil
+  end
   local items = copy(u.items)
   push(items, s.items[idx])
   local nx = I.combine(items)
@@ -517,6 +564,11 @@ function M.buildBattle(s)
     end
     local f = b:add(t, u.star, 0, x, y, 1 + u.bonus)
     f.owner = u.id
+    if u.up then -- 물약으로 오른 능력치
+      f.maxHp = f.maxHp * (1 + (u.up.hp or 0)); f.hp = f.maxHp
+      f.atk = f.atk * (1 + (u.up.atk or 0))
+      f.asBonus = f.asBonus + (u.up.as or 0)
+    end
     for _, it in ipairs(u.items) do ITEM[it].apply(f) end
   end
   for _, sp in ipairs(s.wave.spawns) do
@@ -667,6 +719,12 @@ local function rollOffers(s)
   s.offers = { { kind = 'item', id = its[1].id, price = 4 }, { kind = 'item', id = its[2].id, price = 4 } }
   push(s.offers, { kind = 'item', id = pick(W(s), I.COMBOS).id, price = 10 })
   if #aug > 0 then push(s.offers, { kind = 'aug', id = pick(W(s), aug).id, price = 12 }) end
+  if s.gacha then -- 뽑기 원정: 도구 선반 (물약 둘 + 회수기)
+    local ps = shuffle(W(s), copy(I.POTIONS))
+    push(s.offers, { kind = 'tool', id = ps[1].id, price = 3 })
+    push(s.offers, { kind = 'tool', id = ps[2].id, price = 3 })
+    push(s.offers, { kind = 'tool', id = I.REMOVER, price = 3 })
+  end
 end
 
 local ctx
@@ -677,7 +735,7 @@ function M.buyOffer(s, i)
   if s.gold < o.price then return '골드가 부족합니다' end
   s.gold = s.gold - o.price
   o.sold = true
-  if o.kind == 'item' then push(s.items, o.id)
+  if o.kind == 'item' or o.kind == 'tool' then push(s.items, o.id)
   else
     local before = ids(activeRes(s))
     push(s.augments, o.id)
@@ -690,7 +748,7 @@ end
 -- ── 휴식처: 셋 중 하나
 M.REST = {
   { id = 'life', name = '쉬어 간다', desc = '생명 +1' },
-  { id = 'train', name = '단련한다', desc = '배치된 유닛 전원 영구 +15%' },
+  { id = 'train', name = '단련한다', desc = '배치된 유닛 전원 체력·공격력 영구 +15%' },
   { id = 'study', name = '전략을 짠다', desc = '지휘 경험치 +8' },
 }
 
@@ -840,6 +898,7 @@ function M.rollAugs(s)
   local top2 = slice(top, 2)
   local all = filter(A.AUGMENTS, function(a)
     return not has(s, a.id) and (not a.locked or includes(s.unlocked, 'a_' .. a.id)) and (not a.crest or includes(top, a.crest))
+      and not (s.gacha and a.id == 'gate_east' and eastOwned(s) < GA.EAST_GATE)
   end)
   local only = s.queue[1] == 'goldaug' and 2 or s.augOnly
   local pool = all
@@ -931,6 +990,10 @@ rollRewards = function(s, rare)
     elseif k == 'item' then
       local list = {}
       for j = 1, rare and 2 or 1 do list[j] = pick(s.rng, I.ITEMS).id end
+      if s.gacha then -- 뽑기 원정: 물약 하나가 붙고, 30%로 회수기도
+        push(list, pick(s.rng, I.POTIONS).id)
+        if rand(s.rng) < 0.3 then push(list, I.REMOVER) end
+      end
       r = { kind = 'item', ids = list }
     elseif k == 'train' then r = { kind = 'train', n = rare and 0.2 or 0.1 }
     else r = { kind = 'slot' } end

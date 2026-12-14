@@ -1,4 +1,4 @@
-# 구역 전투 배경: Z-Image Turbo로 그린 뒤 768×428(게임 화면 1:1, 흔들림·줌 여유 포함)로 줄이고 64색으로 정리한다.
+# 구역 전투 배경: Z-Image Turbo로 그린 뒤 1152×642(960×540 화면 1:1, 흔들림·줌 여유 포함)로 줄이고 64색으로 정리한다.
 # python3 backgrounds.py bg_jobs.json 출력폴더
 import json, sys, os
 from PIL import Image
@@ -19,7 +19,7 @@ if __name__ == '__main__':
             raw = os.path.join(out, name + '_raw.png')
             if '--skip-gen' not in sys.argv:
                 open(raw, 'wb').write(zimage.run(PROMPT.format(desc=j['desc']), 1664, 928, seed, 'overbuild_bg_' + name))
-            small = Image.open(raw).convert('RGB').resize((768, 428), Image.BOX)
+            small = Image.open(raw).convert('RGB').resize((1152, 642), Image.BOX)
             q = small.quantize(colors=64, method=Image.Quantize.FASTOCTREE, kmeans=4, dither=Image.Dither.NONE).convert('RGB')
             q.save(os.path.join(out, name + '.png'))
             print(name, flush=True)

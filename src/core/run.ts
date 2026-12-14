@@ -588,7 +588,7 @@ export function buyOffer(s: RunState, i: number): string | null {
 // ── 휴식처: 셋 중 하나
 export const REST = [
   { id: 'life', name: '쉬어 간다', desc: '생명 +1' },
-  { id: 'train', name: '단련한다', desc: '배치된 유닛 전원 영구 +15%' },
+  { id: 'train', name: '단련한다', desc: '배치된 유닛 전원 체력·공격력 영구 +15%' },
   { id: 'study', name: '전략을 짠다', desc: '지휘 경험치 +8' },
 ] as const
 
