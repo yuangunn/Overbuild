@@ -73,6 +73,11 @@ end
 M.tint = lg.newShader [[ vec4 effect(vec4 c, Image t, vec2 uv, vec2 p) { return vec4(c.rgb, Texel(t, uv).a * c.a); } ]]
 
 function M.has(id) return SPR[id] ~= nil end
+-- DawnLike 시트 한 칸(16px)을 (x, y) 왼쪽 위에 k배로 (나만의 영웅 외형 고르기)
+function M.drawCell(name, c, r, x, y, k, fr)
+  local im = sheet(name, fr or 0)
+  lg.draw(im, quad(im, c, r, 16), math.floor(x), math.floor(y), 0, k, k)
+end
 -- 아군(0)은 오른쪽, 적(1)은 왼쪽을 보도록 뒤집을지
 function M.flipFor(id, side)
   local m = SPR[id]
@@ -111,8 +116,10 @@ function M.draw(id, fr, x, feet, size, flip, sx, sy, tint, lean, step)
   end
   local k = size / cell
   local kx, ky = (flip and -k or k) * (sx or 1), k * (sy or 1)
-  local n = M.snap or 1 -- 캔버스 화소에 맞춘다 (1.5배 그림의 도트가 고르게)
+  local n = M.snap or 1 -- 캔버스 화소에 맞춘다
   x, feet = math.floor(x * n + 0.5) / n, math.floor(feet * n + 0.5) / n
+  local shrink = k < 1
+  if shrink then im:setFilter('linear', 'linear') end -- 줄여 그릴 때만 (nearest로 줄이면 줄·점이 빠진다)
   if tint then lg.setShader(M.tint) end
   if step and step ~= 0 then
     local t = sub(im, q)
@@ -133,6 +140,7 @@ function M.draw(id, fr, x, feet, size, flip, sx, sy, tint, lean, step)
     lg.draw(im, q, x, feet, 0, kx, ky, cell / 2, cell)
   end
   if tint then lg.setShader() end
+  if shrink then im:setFilter('nearest', 'nearest') end
   return true
 end
 
@@ -286,6 +294,12 @@ function M.useSemi()
     end
   end
   if SPR.jiangshi and SPR.jiangshi[1] == 'file' and not (SPR.jiangshi_s and SPR.jiangshi_s[1] == 'file') then SPR.jiangshi_s = SPR.jiangshi end
+  -- 확장 유닛·소환물은 그림이 나오기 전까지 ph(비슷한 기존 유닛)의 그림을 빌린다
+  local Ud = require 'core.data.units'
+  local list = {}
+  for _, t in ipairs(Ud.UNITS) do list[#list + 1] = t end
+  for _, t in ipairs(Ud.XSUMMONS or {}) do list[#list + 1] = t end
+  for _, t in ipairs(list) do if t.ph and not SPR[t.id] and SPR[t.ph] then SPR[t.id] = SPR[t.ph] end end
   return n
 end
 M.useSemi()

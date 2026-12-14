@@ -101,7 +101,7 @@ local STYLE_COLORS = {
 local function footOff(size, R) return min(size * 0.5, R + 1) end
 
 local function pixSize(R, k, cell)
-  if cell and cell > 16 then return cell * max(1.5, round((R * k) / cell * 2) / 2) end -- 생성 스프라이트는 0.5배 단위, 최소 1.5배(48px 그림 → 72px)
+  if cell and cell > 16 then return cell * max(1, round((R * k) / cell)) end -- 생성 스프라이트(72px 기준)는 1:1
   return max(32, round((R * k) / 16) * 16)
 end
 local function teamColor(f)

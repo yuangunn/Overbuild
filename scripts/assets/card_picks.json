@@ -21,5 +21,15 @@
   "stormcaller": "C13",
   "swordsman": "C13",
   "taoist": "C12",
-  "wolf": "C11"
+  "wolf": "C11",
+  "drunkard": "C13",
+  "knifethrower": "C12",
+  "fanscholar": "C12",
+  "poisoner": "C13",
+  "swordsaint": "C13",
+  "spearman": "C13",
+  "crossbowman": "C11",
+  "cavalry": "C11",
+  "strategist": "C13",
+  "dualswords": "C13"
 }

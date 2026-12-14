@@ -49,6 +49,8 @@ local FIELD = { x = 0, y = 40, w = 960, h = 470, s = 96 } -- 전투 화면
 local meta, run, battle, arena, battleSyn
 local recipeOpen, recipeModal -- 조합표 창 (아래 recipeModal에서 그린다)
 local peek = false -- 선택지(보상·증강체·갈림길 등)를 잠깐 숨기고 판을 본다
+local sand -- 샌드박스 판 (타이틀에 다녀와도 그대로)
+local brush, bStar, bAff, palTab, palScroll = nil, 1, '', 'ally', 0 -- 샌드박스 붓 { k = 'unit'|'item'|'erase', id } · 별 · 적 접두사 · 팔레트 탭
 local sel = {}
 local press, drag
 local showSummary, earned = false, 0
@@ -79,8 +81,8 @@ local function bgmOf(s, zone)
   return ({ [0] = 'battle_forest', 'battle_ruins', 'battle_abyss' })[zone]
 end
 local function frameOf(id) return floor(clock * 2.2 + id * 0.37) % 2 end
-local US = 1.5 -- 유닛 그림 배율: 48px 그림을 72px로 (1080p에서 그림 1픽셀 = 화면 3픽셀, 전투 화면과 같음)
-local function sprSize(id) local c = Spr.cell(id); return (c > 16 and c or 48) * US end
+-- 유닛 그림은 72px(큰 적 84~120)로 만들어 1:1로 그린다
+local function sprSize(id) local c = Spr.cell(id); return c > 16 and c or 64 end -- 16px 도트(나만의 영웅 외형)는 4배
 local function white(a) lg.setColor(1, 1, 1, a or 1) end
 local function txt(s, x, y, col, o) return G.txt(s, x, y, 12, col or TXT, 1, o) end
 local function ltxt(s, x, y, col, bold) return G.txt(s, x, y, 12, col or TXT, 1, { align = 'left', bold = bold ~= false }) end
@@ -111,15 +113,31 @@ end
 
 -- ── 시작
 -- P.noSave: 자동 진행·검사는 진짜 저장을 읽거나 쓰지 않는다
-function P.start(seed)
+-- seed: 시드(없으면 무작위), s: 미리 만든 원정(일일 도전 등)
+function P.start(seed, s)
   meta = meta or (P.noSave and Meta.default() or Profile.get())
-  run = R.newRun(meta, seed)
+  run = s or R.newRun(meta, seed)
   battle, arena, sel, showSummary, picking, cuts = nil, nil, {}, false, nil, {}
   anims, ghosts, synUp = {}, {}, {}
   UI.toasts = {}
   prepBgm()
 end
 function P.state() return run, meta, battle end
+-- 샌드박스: 유닛·적·아이템·증강체를 마음대로 놓고 싸워 본다 (지운 영웅·없어진 적·증강체는 걸러 낸다)
+-- useHero: 이 영웅을 붓으로 들고 시작 (나만의 영웅 화면의 '샌드박스에서 쓰기')
+function P.startSandbox(useHero)
+  meta = meta or (P.noSave and Meta.default() or Profile.get())
+  require('ui.heroes').register()
+  local s = sand or R.newSandbox()
+  local units, spawns, augs = {}, {}, {}
+  for _, u in ipairs(s.units) do if U.UNIT[u.tpl] and u.pos ~= nil then units[#units + 1] = u end end
+  for _, x in ipairs(s.wave.spawns) do if R.tplOf(x.tpl) then spawns[#spawns + 1] = x end end
+  for _, id in ipairs(s.augments) do if A.AUG[id] then augs[#augs + 1] = id end end
+  s.units, s.wave.spawns, s.augments, s.queue, s.over = units, spawns, augs, {}, nil
+  P.start(nil, s)
+  brush = nil
+  if useHero and U.UNIT[useHero] then brush, palTab = { k = 'unit', id = useHero }, 'hero' end
+end
 
 -- ── 연출: 행동 전후를 견줘 승급·등장·시너지 상승을 보여 준다
 local function snapshot()
@@ -179,6 +197,7 @@ local function err(e) if e then UI.toast(e); Sound.sfx('click') end return e end
 
 -- ── 전투
 local function startBattle()
+  if run and run.sandbox and not battle and #run.wave.spawns == 0 then UI.toast('적을 한 명 이상 놓으세요'); return end
   if not run or battle or run.over or #run.queue > 0 or #R.boardOf(run) == 0 or #run.wave.spawns == 0 then return end
   battle = R.buildBattle(run)
   sel = {}
@@ -191,7 +210,7 @@ local function startBattle()
   Sound.bgm(bgmOf(run, zone))
 end
 local function finishBattle()
-  R.endBattle(run, battle)
+  if run.sandbox then run.last = R.summarize(run, battle) else R.endBattle(run, battle) end -- 샌드박스는 생명·라운드가 그대로
   battle, arena = nil, nil
   showSummary = true
   if run.over then
@@ -202,6 +221,34 @@ local function finishBattle()
 end
 
 -- ── 행동
+-- 샌드박스 붓: a = 'cell'(아군 칸) · 'unit'(아군 유닛 id) · 'ecell'(적 칸)
+local function sandClick(a, v)
+  local s = run
+  local side, cell = a == 'ecell' and 1 or 0, v
+  if a == 'unit' then
+    local u = R.unitById(s, v)
+    if not u or u.pos == nil then return end
+    cell = u.pos
+  end
+  local b, e = brush, nil
+  if b.k == 'erase' then R.sandErase(s, side, cell)
+  elseif b.k == 'item' then
+    local u
+    if side == 0 then for _, x in ipairs(s.units) do if x.pos == cell then u = x end end end
+    if not u then e = '아이템은 아군 유닛에게만 줄 수 있습니다'
+    else
+      local items = {}
+      for k, x in ipairs(u.items) do items[k] = x end
+      items[#items + 1] = b.id
+      local nx = I.combine(items)
+      if #nx > 3 then e = '아이템은 유닛당 3개까지 (지우개로 비우기)' else u.items = nx end
+    end
+  elseif side == 1 then R.sandEnemy(s, b.id, cell, bStar, bAff ~= '' and bAff or nil)
+  elseif U.UNIT[b.id] then R.sandAlly(s, b.id, cell, bStar)
+  else e = '적 유닛은 오른쪽(적 진영)에만 놓을 수 있습니다' end
+  if e then UI.toast(e); Sound.sfx('click') else Sound.sfx('place') end
+end
+
 local function swapWith(a, b)
   if a == b then return nil end
   local ua, ub = R.unitById(run, a), R.unitById(run, b)
@@ -223,6 +270,16 @@ local function choose(key, apply)
 end
 
 function P.act(r)
+  if r.act == 'share' and run and run.daily then
+    local names = {}
+    for _, id in ipairs(run.augments) do names[#names + 1] = A.AUG[id].name end
+    local res = run.over == 'win' and ('클리어 (생명 ' .. run.lives .. ')') or (run.round .. '라운드')
+    love.system.setClipboardText(('오버빌드 일일 도전 %s · %s · %s%s · 최대 일격 %s'):format(run.daily, res, run.cmd and C.CMD[run.cmd].name or '',
+      #names > 0 and (' · 증강체 ' .. table.concat(names, '/')) or '', Arena.fmt(run.stats.bestHit)))
+    UI.toast('결과를 복사했습니다')
+    Sound.sfx('click')
+    return
+  end
   local a, v = r.act, r.arg
   local s = run
   if not s then return end
@@ -235,6 +292,18 @@ function P.act(r)
   if a == 'peek' then peek = true; Sound.sfx('click'); return end
   if a == 'peekOff' then peek = false; Sound.sfx('click'); return end
   if peek and modalKind(s) then return end -- 숨긴 선택지가 있는 동안은 보기만
+  if s.sandbox and not modalKind(s) then
+    if a == 'sRound' then R.sandRound(s, s.round + v); Sound.sfx('click'); return end
+    if a == 'sWave' then R.sandWave(s, s.round); Sound.sfx('click'); return end
+    if a == 'sClear' then if v == 1 then s.wave.spawns = {} else s.units = {} end Sound.sfx('click'); return end
+    if a == 'sAug' then R.sandAug(s, v); Sound.sfx('click'); return end
+    if a == 'sTab' then palTab, palScroll = v, 0; Sound.sfx('click'); return end
+    if a == 'sStar' then bStar = v; Sound.sfx('click'); return end
+    if a == 'sAff' then bAff = v; Sound.sfx('click'); return end
+    if a == 'sErase' then brush = not (brush and brush.k == 'erase') and { k = 'erase' } or nil; Sound.sfx('click'); return end
+    if a == 'sBrush' then brush = not (brush and brush.k == v[1] and brush.id == v[2]) and { k = v[1], id = v[2] } or nil; Sound.sfx('click'); return end
+    if brush and (a == 'cell' or a == 'unit' or a == 'ecell') then return sandClick(a, v) end
+  end
   local before = snapshot()
   if a == 'fight' then startBattle(); return
   elseif a == 'continue' then showSummary = false
@@ -243,7 +312,7 @@ function P.act(r)
   elseif a == 'sortBench' then R.sortBench(s); Sound.sfx('place')
   elseif a == 'new' then P.start(); return
   elseif a == 'store' then Sound.sfx('click'); Game = require 'ui.store'; Game.enter(P); return
-  elseif a == 'title' then Sound.sfx('click'); Game = require 'ui.title'; Game.enter(); return
+  elseif a == 'title' then if s.sandbox then sand = s end Sound.sfx('click'); Game = require 'ui.title'; Game.enter(); return
   elseif a == 'buy' then if not err(R.buy(s, v)) then Sound.sfx('coin') end
   elseif a == 'reroll' then if not err(R.reroll(s)) then Sound.sfx('reroll') end
   elseif a == 'buyXp' then if not err(R.buyXp(s)) then Sound.sfx('coin') end
@@ -372,9 +441,9 @@ function P.keypressed(k)
   local m = modalKind(run)
   if k == 'space' then
     if m == 'summary' then P.act({ act = 'continue' })
-    elseif not m then P.act({ act = #run.wave.spawns > 0 and 'fight' or 'leave' }) end
-  elseif k == 'd' and not m then P.act({ act = 'reroll' })
-  elseif k == 'f' and not m then P.act({ act = 'buyXp' })
+    elseif not m then P.act({ act = (#run.wave.spawns > 0 or run.sandbox) and 'fight' or 'leave' }) end
+  elseif k == 'd' and not m and not run.sandbox then P.act({ act = 'reroll' })
+  elseif k == 'f' and not m and not run.sandbox then P.act({ act = 'buyXp' })
   elseif k == 'e' and not m then
     local h = UI.hovered
     local id = (h and h.act == 'unit' and h.arg) or sel.unit
@@ -478,6 +547,48 @@ local function topBar(s)
   end
 end
 
+-- 시너지: 배지(아이콘) · 이름 · 개수/다음 단계 · 단계 막대. 안 켜진 것은 흐리게
+local function synList(s, y, bottom)
+  local syn = R.synergies(s)
+  if #syn == 0 then
+    G.para('유닛을 놓으면 시너지가 켜집니다. 같은 특성 2명·4명.', 12, y, 160, 12, DIM, 1, { lead = 13 })
+    return
+  end
+  bottom = bottom or BENCH_FEET + 10
+  local rh = min(32, max(22, floor((bottom - y) / #syn)))
+  for _, sy in ipairs(syn) do
+    if y + rh > bottom + 4 then break end
+    local d = T.TRAITS[sy.id]
+    local on = sy.tier > 0
+    local col = on and d.color or '#5a5a6a'
+    local up = synUp[sy.id]
+    if up then lg.setBlendMode('add'); G.color(d.color, 0.35 * (1 - up / 0.8)); lg.rectangle('fill', 6, y - 2, 170, rh - 2); lg.setBlendMode('alpha') end
+    local nxt = d.tiers[min(#d.tiers, sy.tier + 1)]
+    local cnt = (sy.crest and '+' or '') .. sy.count .. '/' .. nxt
+    local bs = rh >= 28 and 26 or 20 -- 줄이 좁으면(샌드박스) 작은 배지에 이름·개수 한 줄
+    G.color('#140c1c', on and 0.85 or 0.6); lg.rectangle('fill', 10, y, bs, bs)
+    G.color(col); lg.rectangle('line', 10.5, y + 0.5, bs - 1, bs - 1)
+    white(on and 1 or 0.45); Spr.icon(sy.id, 10 + bs / 2, y + bs / 2, bs >= 26 and 24 or 16)
+    local by
+    if bs >= 26 then
+      ltxt(d.name, 44, y + 7, on and TXT or DIM)
+      G.txt(cnt, 44, y + 20, 12, on and col or DIM, 1, { align = 'left', bold = false })
+      by = y + 16
+    else
+      local nx = 36 + ltxt(d.name, 36, y + bs / 2, on and TXT or DIM) + 6
+      G.txt(cnt, nx, y + bs / 2, 12, on and col or DIM, 1, { align = 'left', bold = false })
+      by = y + bs / 2 - 3
+    end
+    for i, v in ipairs(d.tiers) do
+      local bx = 140 + (i - 1) * 16
+      G.color('#140c1c'); lg.rectangle('fill', bx - 1, by, 14, 8)
+      G.color(sy.count >= v and col or '#30346d'); lg.rectangle('fill', bx, by + 1, 12, 6)
+    end
+    UI.hit({ x = 8, y = y - 2, w = 170, h = rh - 2, tip = { 's', sy.id }, key = 'syn:' .. sy.id })
+    y = y + rh
+  end
+end
+
 -- 왼쪽 묶음: 사령관 · 증강체/공명(아이콘, 이름은 설명창) · 시너지
 local function leftColumn(s)
   local y = TOP + 10
@@ -514,34 +625,7 @@ local function leftColumn(s)
     end
     y = y + math.ceil(#list / 6) * 28 + 4
   end
-  -- 시너지: 배지(아이콘) · 이름 · 개수/다음 단계 · 단계 막대. 안 켜진 것은 흐리게
-  y = y + 6
-  local syn = R.synergies(s)
-  if #syn == 0 then
-    G.para('유닛을 놓으면 시너지가 켜집니다. 같은 특성 2명·4명.', 12, y, 160, 12, DIM, 1, { lead = 13 })
-    return
-  end
-  local rh = min(32, floor((BENCH_FEET + 10 - y) / #syn))
-  for _, sy in ipairs(syn) do
-    local d = T.TRAITS[sy.id]
-    local on = sy.tier > 0
-    local col = on and d.color or '#5a5a6a'
-    local up = synUp[sy.id]
-    if up then lg.setBlendMode('add'); G.color(d.color, 0.35 * (1 - up / 0.8)); lg.rectangle('fill', 6, y - 2, 170, rh - 2); lg.setBlendMode('alpha') end
-    G.color('#140c1c', on and 0.85 or 0.6); lg.rectangle('fill', 10, y, 26, 26)
-    G.color(col); lg.rectangle('line', 10.5, y + 0.5, 25, 25)
-    white(on and 1 or 0.45); Spr.icon(sy.id, 23, y + 13, 24)
-    ltxt(d.name, 44, y + 7, on and TXT or DIM)
-    local nxt = d.tiers[min(#d.tiers, sy.tier + 1)]
-    G.txt((sy.crest and '+' or '') .. sy.count .. '/' .. nxt, 44, y + 20, 12, on and col or DIM, 1, { align = 'left', bold = false })
-    for i, v in ipairs(d.tiers) do
-      local bx = 112 + (i - 1) * 16
-      G.color('#140c1c'); lg.rectangle('fill', bx - 1, y + 16, 14, 8)
-      G.color(sy.count >= v and col or '#30346d'); lg.rectangle('fill', bx, y + 17, 12, 6)
-    end
-    UI.hit({ x = 8, y = y - 2, w = 170, h = rh - 2, tip = { 's', sy.id }, key = 'syn:' .. sy.id })
-    y = y + rh
-  end
+  synList(s, y + 6)
 end
 
 local function unitToken(u, x, y, w, h, side, dragging)
@@ -596,8 +680,10 @@ local function board(s)
   -- 적 칸 (이번 적 미리 보기)
   for cell = 0, 11 do
     local c, r = floor(cell / R.ROWS), cell % R.ROWS
-    G.color('#d04648', 0.05); lg.rectangle('fill', EX + c * PW + 1, BY + r * PH + 1, PW - 2, PH - 2)
-    G.color('#d04648', 0.3); lg.rectangle('line', EX + c * PW + 1.5, BY + r * PH + 1.5, PW - 3, PH - 3)
+    local hov = s.sandbox and brush and UI.isHover('ecell:' .. cell)
+    G.color('#d04648', hov and 0.3 or 0.05); lg.rectangle('fill', EX + c * PW + 1, BY + r * PH + 1, PW - 2, PH - 2)
+    G.color('#d04648', s.sandbox and brush and 0.6 or 0.3); lg.rectangle('line', EX + c * PW + 1.5, BY + r * PH + 1.5, PW - 3, PH - 3)
+    if s.sandbox then UI.hit({ x = EX + c * PW, y = BY + r * PH, w = PW, h = PH, act = 'ecell', arg = cell, key = 'ecell:' .. cell }) end
   end
   local order = {}
   for i, sp in ipairs(s.wave.spawns) do order[#order + 1] = { i = i, sp = sp } end
@@ -615,18 +701,20 @@ local function board(s)
       white()
       Spr.draw(t.id, floor(clock * 2.2 + o.i * 0.37) % 2, cx, feet, sprSize(t.id), Spr.flipFor(t.id, 1))
       if (sp.star or 1) > 1 then G.pips(sp.star, x + PW - 6, y + 6, G.STAR_C[sp.star], -1) end
-      UI.hit({ x = x, y = y, w = PW, h = PH, tip = { 'e', o.i }, key = 'enemy:' .. o.i })
+      UI.hit({ x = x, y = y, w = PW, h = PH, tip = { 'e', o.i }, key = 'enemy:' .. o.i, act = s.sandbox and 'ecell' or nil, arg = sp.cell })
     end
   end
   -- 판 사이: 다음 적 · 웨이브 설명 · 빈 칸
   local cy = BY + 8
-  if #s.wave.spawns == 0 then
+  if #s.wave.spawns == 0 and s.sandbox then
+    G.para('적 칸을 눌러 적을 놓거나 위의 \'적 불러오기\'', MID_X, cy, MID_W, 12, DIM, 1, { align = 'center', lead = 13 })
+  elseif #s.wave.spawns == 0 then
     G.para('전투 없는 방 — 준비를 마치면 다음으로', MID_X, cy, MID_W, 12, GOLD, 1, { align = 'center', lead = 13, bold = true })
   else
     txt('다음 적 · ' .. #s.wave.spawns .. '명', EX + 3 * PW / 2, BY - 7, '#ff9d3c')
     if s.wave.hint then G.para(s.wave.hint, MID_X, cy, MID_W, 12, GOLD, 1, { align = 'center', lead = 13 }) end
   end
-  if n < slots then txt('빈 칸 ' .. (slots - n) .. '개', BX + 3 * PW / 2, BY + 4 * PH + 8, GOLD, { bold = false }) end
+  if n < slots and not s.sandbox then txt('빈 칸 ' .. (slots - n) .. '개', BX + 3 * PW / 2, BY + 4 * PH + 8, GOLD, { bold = false }) end
 end
 
 -- 오른쪽: 아이템 아이콘 (상자 없이 2열 32px, 많으면 3열 24px) · 조합표
@@ -768,8 +856,10 @@ end
 -- 오른쪽 아래: 골드 · 배속 · 전투 시작 (1.5배 단추)
 local function fightBlock(s)
   local x, w = RIGHT_X, VW - 8 - RIGHT_X
-  white(); Spr.icon('coin', x + 14, SHOP_Y + 22, 24)
-  G.txt(tostring(s.gold), x + 32, SHOP_Y + 22, 24, GOLD, 1, { align = 'left' })
+  if not s.sandbox then
+    white(); Spr.icon('coin', x + 14, SHOP_Y + 22, 24)
+    G.txt(tostring(s.gold), x + 32, SHOP_Y + 22, 24, GOLD, 1, { align = 'left' })
+  end
   -- 배속
   for i, v in ipairs({ 1, 2, 4 }) do
     local on = meta.speed == v
@@ -781,9 +871,144 @@ local function fightBlock(s)
   end
   local n = #R.boardOf(s)
   UI.frame(x, SHOP_Y + 60, 1.5)
-  if #s.wave.spawns == 0 then UI.button('leave', 0, 0, w / 1.5, '다음으로 ▶', { off = #s.queue > 0 })
+  if #s.wave.spawns == 0 and not s.sandbox then UI.button('leave', 0, 0, w / 1.5, '다음으로 ▶', { off = #s.queue > 0 })
   else UI.button('fight', 0, 0, w / 1.5, '전투 시작', { red = true, off = n == 0 }) end
   UI.unframe()
+end
+
+-- ───────────────────────── 샌드박스
+local PAL_Y = 318 -- 팔레트 위쪽 끝
+-- 위 띠: 샌드박스 · 적 강도(라운드 배율) · 그 라운드 적 불러오기 · 아군/적 수 | 설정 · 나가기
+local function sandTop(s)
+  G.grad('top', 0, 0, VW, TOP + 16, '#140c1c', 0.92)
+  local x, cy = 8, 13
+  white(); Spr.icon('train', x + 8, cy, 16)
+  x = x + 18
+  x = x + ltxt('샌드박스', x, cy, GOLD) + 16
+  x = x + ltxt('적 강도', x, cy, DIM, false) + 6
+  UI.button('sRoundDown', x, -1, 26, '◀', { act = 'sRound', arg = -1 })
+  x = x + 30
+  x = x + ltxt(s.round .. 'R', x, cy, TXT) + 4
+  x = x + G.txt(('×%.1f'):format(EN.enemyMult(s.round)), x, cy, 12, DIM, 1, { align = 'left', bold = false }) + 4
+  UI.button('sRoundUp', x, -1, 26, '▶', { act = 'sRound', arg = 1 })
+  x = x + 34
+  local lbl = s.round .. '라운드 적 불러오기'
+  local w = G.tw(lbl, true) + 28
+  UI.button('sWave', x, -1, w, lbl)
+  x = x + w + 12
+  G.txt(('아군 %d · 적 %d'):format(#R.boardOf(s), #s.wave.spawns), x, cy, 12, DIM, 1, { align = 'left', bold = false })
+  UI.button('title', VW - 88, -1, 84, '나가기')
+  local stw = G.tw('설정')
+  G.txt('설정', VW - 98, cy, 12, UI.isHover('settings') and GOLD or DIM, 1, { align = 'right', bold = false })
+  UI.hit({ x = VW - 102 - stw, y = 2, w = stw + 8, h = TOP - 4, act = 'settings', key = 'settings' })
+end
+
+-- 왼쪽: 증강체 전부(눌러서 켜고 끄기, 이름은 설명창) · 켜진 공명 · 시너지
+local function sandLeft(s)
+  local y = TOP + 12
+  ltxt('증강체', 10, y, GOLD)
+  G.txt('눌러서 켜고 끄기', 62, y, 12, DIM, 1, { align = 'left', bold = false })
+  y = y + 10
+  for i, a in ipairs(A.AUGMENTS) do -- 8개씩 22px 칸 (16px 아이콘)
+    local ix, iy = 8 + ((i - 1) % 8) * 22, y + floor((i - 1) / 8) * 22
+    local on = R.includes(s.augments, a.id)
+    G.color('#140c1c', 0.7); lg.rectangle('fill', ix, iy, 20, 20)
+    if on then G.color(RAR_C[a.rarity]); lg.rectangle('line', ix + 0.5, iy + 0.5, 19, 19) end
+    white(on and 1 or 0.3); Spr.icon(a.id, ix + 10, iy + 10, 16)
+    UI.hit({ x = ix, y = iy, w = 20, h = 20, act = 'sAug', arg = a.id, tip = { 'a', a.id }, key = 'sAug:' .. a.id })
+  end
+  y = y + math.ceil(#A.AUGMENTS / 8) * 22 + 2
+  for _, r in ipairs(R.activeRes(s)) do
+    white(); Spr.icon(r.id, 22, y + 8, 16)
+    ltxt(G.fit(r.name, 140), 34, y + 8, GOLD)
+    UI.hit({ x = 10, y = y, w = 170, h = 16, tip = { 'r', r.id }, key = 'res:' .. r.id })
+    y = y + 17
+  end
+  synList(s, y + 4, PAL_Y - 30)
+end
+
+-- 아래: 팔레트 (아군·적·나만의 영웅·아이템 탭, 별, 적 접두사, 지우개, 비우기) · 유닛을 이 칸으로 끌면 빠진다
+local function palList()
+  if palTab == 'item' then
+    local list = {}
+    for _, it in ipairs(I.ITEMS) do list[#list + 1] = { 'item', it.id } end
+    for _, it in ipairs(I.COMBOS) do list[#list + 1] = { 'item', it.id } end
+    for _, it in ipairs(I.RELICS) do if R.includes(meta.seen, it.id) then list[#list + 1] = { 'item', it.id } end end
+    for _, it in ipairs(I.RADIANTS) do if R.includes(meta.seen, it.id) then list[#list + 1] = { 'item', it.id } end end
+    return list
+  end
+  local list = {}
+  if palTab == 'ally' then for _, u in ipairs(U.UNITS) do if not u.custom then list[#list + 1] = { 'unit', u.id } end end
+  elseif palTab == 'hero' then for _, h in ipairs(meta.heroes or {}) do if U.UNIT[h.id] then list[#list + 1] = { 'unit', h.id } end end
+  else for _, e in ipairs(EN.ENEMY_LIST) do list[#list + 1] = { 'unit', e.id } end end
+  return list
+end
+local function chip(key, x, y, w, label, on, act, arg, col)
+  local hov = UI.isHover(key)
+  G.color(on and '#30346d' or '#140c1c', on and 1 or 0.75); lg.rectangle('fill', x, y, w, 22)
+  G.color(on and GOLD or (hov and '#597dce' or '#30346d')); lg.rectangle('line', x + 0.5, y + 0.5, w - 1, 21)
+  G.txt(label, x + w / 2, y + 11, 12, on and GOLD or (col or (hov and TXT or DIM)), 1, { bold = on })
+  UI.hit({ x = x, y = y, w = w, h = 22, act = act, arg = arg, key = key })
+  return w + 4
+end
+local function sandPalette(s)
+  G.grad('bottom', 0, PAL_Y - 24, VW, VH - PAL_Y + 24, '#140c1c', 0.96)
+  UI.hit({ x = 0, y = PAL_Y, w = RIGHT_X - 8, h = VH - PAL_Y, drop = 'sell', key = 'shop' })
+  local nh = #(meta.heroes or {})
+  local x, y = 10, PAL_Y + 2
+  for _, t in ipairs({ { 'ally', '아군 유닛' }, { 'foe', '적' }, { 'hero', '나만의 영웅 ' .. nh }, { 'item', '아이템' } }) do
+    x = x + chip('sTab:' .. t[1], x, y, G.tw(t[2], true) + 20, t[2], palTab == t[1], 'sTab', t[1])
+  end
+  x = x + 10
+  for n = 1, 3 do x = x + chip('sStar:' .. n, x, y, 34, ('★'):rep(n), bStar == n, 'sStar', n) end
+  x = x + 10
+  x = x + chip('sErase', x, y, 60, '지우개', brush and brush.k == 'erase', 'sErase')
+  x = x + chip('sClear0', x, y, 84, '아군 비우기', false, 'sClear', 0)
+  chip('sClear1', x, y, 74, '적 비우기', false, 'sClear', 1)
+  x, y = 10, PAL_Y + 28
+  G.txt('적 접두사', x, y + 11, 12, DIM, 1, { align = 'left', bold = false })
+  x = x + 62
+  x = x + chip('sAff:none', x, y, 44, '없음', bAff == '', 'sAff', '')
+  for _, af in ipairs(EN.AFFIXES) do x = x + chip('sAff:' .. af.id, x, y, G.tw(af.name, true) + 16, af.name, bAff == af.id, 'sAff', af.id, af.color) end
+  -- 카드 격자 (휠로 넘긴다)
+  local list = palList()
+  local gx, gy, cs = 10, PAL_Y + 56, 54
+  local cols, rows = floor((RIGHT_X - 18) / cs), floor((VH - gy) / cs)
+  local maxScroll = max(0, math.ceil(#list / cols) - rows)
+  palScroll = max(0, min(palScroll, maxScroll))
+  if #list == 0 then
+    txt(palTab == 'hero' and '아직 영웅이 없습니다. 타이틀의 나만의 영웅에서 만들 수 있습니다.' or '없음', (RIGHT_X - 8) / 2, gy + 40, DIM, { bold = false })
+  end
+  for i = palScroll * cols + 1, min(#list, (palScroll + rows) * cols) do
+    local e = list[i]
+    local k = i - 1 - palScroll * cols
+    local x, y = gx + (k % cols) * cs, gy + floor(k / cols) * cs
+    local key = 'pal:' .. e[2]
+    local on = brush and brush.k == e[1] and brush.id == e[2]
+    G.color(on and '#30346d' or '#140c1c', on and 1 or 0.7); lg.rectangle('fill', x, y, cs - 4, cs - 4)
+    G.color(on and GOLD or (UI.isHover(key) and '#597dce' or '#30346d')); lg.rectangle('line', x + 0.5, y + 0.5, cs - 5, cs - 5)
+    white()
+    if e[1] == 'item' then Spr.icon(e[2], x + (cs - 4) / 2, y + (cs - 4) / 2, 32)
+    else
+      local c = Spr.cell(e[2])
+      lg.setScissor(x + 1, y + 1, cs - 6, cs - 6)
+      Spr.draw(e[2], 0, x + (cs - 4) / 2, y + cs - (c <= 16 and 6 or 2), c <= 16 and 48 or min(c, 72), Spr.flipFor(e[2], palTab == 'foe' and 1 or 0)) -- 16px 도트(영웅)는 3배
+      lg.setScissor()
+    end
+    UI.hit({ x = x, y = y, w = cs - 4, h = cs - 4, act = 'sBrush', arg = { e[1], e[2] }, tip = e[1] == 'item' and { 'i', e[2] } or { 'n', e[2] }, key = key })
+  end
+  if maxScroll > 0 then G.txt(('휠로 넘기기 %d/%d'):format(palScroll + 1, maxScroll + 1), RIGHT_X - 12, PAL_Y + 39, 12, DIM, 1, { align = 'right', bold = false }) end
+  -- 붓 안내
+  local b = brush
+  local msg = not b and '아래에서 유닛·아이템을 고르고 칸을 누르세요 · 아군은 끌어서 옮기고, 이 칸으로 끌면 빠집니다'
+    or b.k == 'erase' and '지우개: 누른 유닛의 아이템 → 유닛 순서로 지웁니다'
+    or b.k == 'item' and (I.ITEM[b.id].name .. ': 아군 유닛을 누르면 장착 (3개까지)')
+    or ((R.tplOf(b.id) and R.tplOf(b.id).name or '') .. ' ' .. ('★'):rep(bStar) .. ': ' .. (U.UNIT[b.id] and '양쪽 아무 칸에나' or '적 진영(오른쪽) 칸에') .. ' 놓습니다')
+  G.txt(msg, BX, BY + 4 * PH + 6, 12, b and GOLD or DIM, 1, { align = 'left', bold = false })
+end
+
+function P.wheelmoved(_, y)
+  if run and run.sandbox and not battle then palScroll = palScroll - (y > 0 and 1 or y < 0 and -1 or 0) end
 end
 
 -- 조합표: 기본 9종 × 9종 → 조합 아이템 (같은 재료 둘은 그 재료 효과 두 배). 칸에 올리면 설명
@@ -1000,7 +1225,7 @@ local function rewardBody(s, r, x, y, al)
     local t = U.UNIT[r.tpl]
     local full = (r.star == 1 and not R.canAdd(s, r.tpl)) or (r.star > 1 and #R.benchOf(s) >= R.BENCH and #R.boardOf(s) >= R.slotsOf(s))
     G.txt('영입', x + CW / 2, y + 18, SM, DIM, al, { bold = false })
-    white(al); Spr.draw(r.tpl, frameOf(1), x + CW / 2, y + 80, sprSize(r.tpl) / US, Spr.flipFor(r.tpl, 0)) -- 틀 1.5배라 48px로
+    white(al); Spr.draw(r.tpl, frameOf(1), x + CW / 2, y + 80, sprSize(r.tpl) * 2 / 3, Spr.flipFor(r.tpl, 0)) -- 틀 1.5배라 2/3로 (화면에서 1:1)
     G.txt(t.name, x + CW / 2, y + 92, 12, TXT, al)
     if r.star >= 2 then G.pips(r.star, x + CW / 2 - (r.star - 1) * 3, y + 104, G.STAR_C[r.star], 1, al) end
     local tx = x + CW / 2 - #t.traits * 22
@@ -1154,7 +1379,7 @@ local function summaryModal(s)
   for i, d in ipairs(sm.dmg) do
     if i > 8 then break end
     local y = y0 + (i - 1) * 21
-    white(); Spr.draw(d.id, 0, x0 + 10, y + 20, sprSize(d.id) / US * 2 / 3, Spr.flipFor(d.id, 0)) -- 틀 1.5배 안에서 그림 1px = 화면 1px
+    white(); Spr.draw(d.id, 0, x0 + 10, y + 20, sprSize(d.id) * 4 / 9, Spr.flipFor(d.id, 0)) -- 표 한 줄에 맞게 줄인다
     local nm = d.name .. (d.star > 0 and (' ' .. stars(d.star)) or '') .. (d.n > 1 and (' ×' .. d.n) or '')
     G.txt(G.fit(nm, 120), x0 + 26, y + 10, 12, i == 1 and sm.win and GOLD or TXT, 1, { align = 'left' })
     local bw = 180
@@ -1176,7 +1401,7 @@ local function summaryModal(s)
   end
   if sm.loot > 0 then txt('보물 고블린 +' .. sm.loot .. ' 골드', MW / 2, y + 26, GOLD) end
   G.txt('최대 일격 ' .. Arena.fmt(sm.maxHit), MW / 2, y + 42, SM, DIM, 1, { bold = false })
-  UI.button('continue', MW / 2 - 70, 318, 140, '계속  Space')
+  UI.button('continue', MW / 2 - 70, 318, 140, s.sandbox and '다시 배치  Space' or '계속  Space')
 end
 
 local function endModal(s)
@@ -1216,6 +1441,10 @@ local function endModal(s)
     UI.button('endless', MW / 2 - 90, y, 180, '무한 원정 계속', { red = true })
     G.para('이 빌드 그대로 16라운드부터. 적은 라운드마다 ×1.3 이상 강해지고 60초 안에 다 쓰러뜨려야 이깁니다.', MW / 2 - 200, y + 32, 400, SM, DIM, 1, { align = 'center', lead = 9 })
     y = y + 70
+  end
+  if s.daily then -- 일일 도전: 결과 글을 클립보드로 (친구와 견주기)
+    UI.button('share', MW / 2 - 90, y, 180, '결과 복사')
+    y = y + 36
   end
   UI.button('new', MW / 2 - 70, y, 140, '한 판 더!', { red = not win or s.endless ~= nil })
   if not P.noSave then -- 자동 진행은 타이틀·상점으로 나가지 않는다
@@ -1301,12 +1530,19 @@ function P.draw()
   else
     local m = modalKind(run)
     backdrop(m and 0.5 or 0.35)
-    topBar(run)
-    leftColumn(run)
-    board(run)
-    itemColumn(run)
-    benchRow(run)
-    shopRow(run)
+    if run.sandbox then
+      sandTop(run)
+      sandLeft(run)
+      board(run)
+      sandPalette(run)
+    else
+      topBar(run)
+      leftColumn(run)
+      board(run)
+      itemColumn(run)
+      benchRow(run)
+      shopRow(run)
+    end
     fightBlock(run)
     drawGhosts()
     drawDrag()
@@ -1334,7 +1570,7 @@ function P.draw()
   -- 준비 화면은 판 위 가운데, 전투·창이 떠 있으면 오른쪽 위 (창 제목을 가리지 않게)
   if not eventOpen() then if battle or modalKind(run) then UI.drawToasts(VW - 4, battle and 44 or 34) else UI.drawToasts(VW / 2, 34, 'center') end end
   -- 처음 안내 (자동 진행에서는 끈다)
-  if run and not battle and (not P.noSave or P.forceHints) and not peek and not recipeOpen and not Settings.open and #cuts == 0 and not picking then
+  if run and not run.sandbox and not battle and (not P.noSave or P.forceHints) and not peek and not recipeOpen and not Settings.open and #cuts == 0 and not picking then
     local on = false
     for _, y in ipairs(R.synergies(run)) do if y.tier > 0 then on = true end end
     Hints.draw({ s = run, m = modalKind(run), board = #R.boardOf(run), syn = on })

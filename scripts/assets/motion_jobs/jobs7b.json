@@ -1,0 +1,13 @@
+[
+ {
+  "name": "cavalry_s9",
+  "src": "~/broken-build-media/assets-gen/unit/raw/cavalry_8015.png",
+  "prompt": "A mounted general charges to the right. The warhorse gallops forward to the right while the rider lowers the long lance and thrusts it forward to the right, the lance tip pointing ahead of the horse's head, holds that pose for a moment, then horse and rider return to their starting stance. The rider and horse keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 9,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]

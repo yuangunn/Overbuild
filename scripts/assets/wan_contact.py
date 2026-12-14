@@ -1,9 +1,11 @@
-"""처리한 시트(80×60 칸)의 모든 프레임을 번호와 함께 2배로 펼친 대조표. python3 wan_contact.py 시트.png 출력.png"""
+"""처리한 시트(4:3 칸)의 모든 프레임을 번호와 함께 2배로 펼친 대조표. python3 wan_contact.py 시트.png 출력.png"""
 import os, sys
 from PIL import Image, ImageDraw, ImageFont
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # 저장소 뿌리
-W, H, Z, C = 80, 60, 2, 10
-s = Image.open(sys.argv[1]); n = s.width // W
+s = Image.open(sys.argv[1])
+H = s.height; W = H * 4 // 3  # 칸은 4:3 (몸 키에 비례)
+Z, C = (2 if H <= 60 else 1), 10
+n = s.width // W
 f = ImageFont.truetype(os.path.join(REPO, 'love/fonts/Galmuri11-Bold.ttf'), 14)
 o = Image.new('RGB', (C * W * Z, ((n + C - 1) // C) * (H * Z + 16)), (52, 60, 72))
 d = ImageDraw.Draw(o)

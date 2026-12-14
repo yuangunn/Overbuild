@@ -218,6 +218,19 @@ for j in J:
         j['seeds'] = j['seeds'] + [j['seeds'][0] + 5000, j['seeds'][1] + 5000]
 add('icon', 'app', 'a steel sword and a curved katana crossed over a round shield with a glowing purple crystal', two(), size=128, colors=48)
 
+# 3b 테마 유닛(무협·삼국, LÖVE판에만): 시드를 고정해 둔다
+for n, d, sd, size, h in [["drunkard", "an old drunken kung fu master with a red nose and a scruffy grey beard, a shabby brown robe, a big wine gourd on his belt, in a wobbly drunken fist stance", [8001, 8002], 48, 38], ["knifethrower", "a young wuxia heroine in a black and crimson outfit with a hair bun, holding silver throwing knives fanned between her fingers", [8003, 8004], 48, 40], ["fanscholar", "a young wuxia scholar in white and teal silk robes with a topknot, holding an open iron folding fan", [8005, 8006], 48, 40], ["poisoner", "a sinister wuxia poison doctor in dark green robes with a black veil over the mouth, holding a vial of glowing green poison, a wooden medicine box on his back", [8007, 8008], 48, 40], ["swordsaint", "an elderly wuxia sword saint with long white hair and beard in flowing white robes, holding a straight jian sword, small floating spirit swords behind him", [8009, 8010], 48, 41], ["spearman", "an ancient chinese foot soldier in red lacquered lamellar armor and a round iron helmet holding a long spear upright", [8011, 8012], 48, 40], ["crossbowman", "an ancient chinese crossbowman in brown leather armor and a cloth headband aiming a wooden repeating crossbow", [8013, 8014], 48, 39], ["cavalry", "an ancient chinese cavalry general riding a brown warhorse, silver scale armor and a helmet with a white plume, holding a long lance", [8015, 8016], 56, 48], ["strategist", "a calm ancient chinese strategist in white scholar robes and a black silk hat holding a white crane feather fan", [8017, 8018], 48, 40], ["dualswords", "a fierce ancient chinese female general in red and gold armor with a long black ponytail holding a sword in each hand", [8019, 8020], 48, 40]]:
+    add('unit', n, d, sd, h=h, size=size, **({'colors': 28} if size > 48 else {}))
+for n, d, sd, v2 in [["wulin", "two fists wrapped in white cloth bandages crossed over a small orange flame", [8101, 8102], True], ["sanguo", "a red war banner on a spear with a golden tiger emblem", [8103, 8104], True], ["gate_wulin", "a stone mountain gate with a wooden signboard and two martial arts flags", [8105, 8106], True], ["gate_sanguo", "three crossed war banners in red, blue and green on spears", [8107, 8108], True]]:
+    add('icon', n, d, sd, size=32, **({'style': 'v2'} if v2 else {}))
+
+# 화면 960×540: 유닛은 위 숫자(48px 기준)의 1.5배로 줄인다 (몸 키 h·칸 size·색 수). 게임은 1:1로 그린다
+for j in J:
+    if j['kind'] == 'unit':
+        j['size'] = round(j.get('size', 48) * 1.5)
+        if 'h' in j: j['h'] = round(j['h'] * 1.5)
+        j['colors'] = round(j.get('colors', 24) * 4 / 3)
+        j['x15'] = True
 json.dump(J, open('assets.json', 'w'), ensure_ascii=False, indent=0)
 from collections import Counter
 c = Counter(j['kind'] for j in J); n = sum(len(j['seeds']) for j in J)

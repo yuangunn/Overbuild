@@ -344,6 +344,191 @@ local U = {
     end,
   },
 }
+-- ── LÖVE판에만 있는 테마 유닛 (core/extra.lua): 무협의 문(무림)·삼국의 문(군략). 실존 인물 대신 모티브
+if require('core.extra').on then
+  local function clampX(x) return math.max(0.3, math.min(B.W - 0.3, x)) end
+  local function push(b, f, e, d) e.x = clampX(e.x + fwd(f) * d) end
+  local THEME = {
+    {
+      id = 'drunkard', name = '취권 사부', emoji = '🍶', cost = 1, traits = { 'guard', 'wulin' }, theme = 'wulin',
+      hp = 700, atk = 46, as = 0.8, range = 1, armor = 30, mana = 70, startMana = 10,
+      skillName = '취팔선', skillDesc = '3초 동안 받는 피해 -40%, 비틀거리며 주변 적을 세 번 쳐서 공격력 90%씩 피해.',
+      skill = function(b, f)
+        f.buffs[#f.buffs + 1] = { t = 3, taken = 0.6 }
+        for k = 0, 2 do
+          b:later(k * 0.4, function()
+            if not f.alive then return end
+            b:emit({ k = 'ring', x = f.x, y = f.y, r = 1.3, color = '#e8a35a', style = 'roar' })
+            for _, e in ipairs(b:inRadius(f.x, f.y, 1.3, foe(f))) do b:damage(f, e, f.atk * 0.9, { kind = 'skill' }) end
+          end)
+        end
+      end,
+    },
+    {
+      id = 'knifethrower', name = '비도 낭자', emoji = '🔪', cost = 1, traits = { 'shadow', 'wulin' }, theme = 'wulin',
+      hp = 480, atk = 50, as = 0.85, range = 3, armor = 10, mana = 60, crit = 0.2,
+      skillName = '산화비도', skillDesc = '비도 5개를 부채꼴로 던져 가까운 적들에게 공격력 110%씩 피해 (적이 적으면 남은 비도는 대상에게).',
+      skill = function(b, f)
+        local t = aim(b, f)
+        if not t then return end
+        local list = b:nearestN(f.x, f.y, foe(f), 5, 5)
+        for k = 1, 5 do
+          local e = list[k] or t
+          if e.alive then
+            b:emit({ k = 'shot', x1 = f.x, y1 = f.y, x2 = e.x, y2 = e.y, color = '#dfe7f2', style = 'snipe' })
+            b:damage(f, e, f.atk * 1.1, { kind = 'skill' })
+          end
+        end
+      end,
+    },
+    {
+      id = 'fanscholar', name = '철선 서생', emoji = '🪭', cost = 2, traits = { 'arcane', 'wulin' }, theme = 'wulin',
+      hp = 520, atk = 52, as = 0.7, range = 3, armor = 15, mana = 70,
+      skillName = '선풍', skillDesc = '부채를 휘둘러 대상 쪽 일직선의 적에게 공격력 180% 피해, 한 칸 밀어낸다.',
+      skill = function(b, f)
+        local t = aim(b, f)
+        if not t then return end
+        local d = hypot(t.x - f.x, t.y - f.y)
+        if d == 0 then d = 1 end
+        local x2, y2 = f.x + ((t.x - f.x) / d) * 5, f.y + ((t.y - f.y) / d) * 5
+        b:emit({ k = 'line', x1 = f.x, y1 = f.y, x2 = x2, y2 = y2, color = '#b8f2e6' })
+        for _, e in ipairs(onLine(b, f, x2, y2, 0.6)) do
+          b:damage(f, e, f.atk * 1.8, { kind = 'skill' })
+          if e.alive and not e.boss then push(b, f, e, 0.9) end
+        end
+      end,
+    },
+    {
+      id = 'poisoner', name = '독수 의원', emoji = '🧪', cost = 2, traits = { 'undead', 'wulin' }, theme = 'wulin',
+      hp = 560, atk = 50, as = 0.75, range = 2, armor = 15, mana = 70,
+      skillName = '독장', skillDesc = '대상에게 독: 5초 동안 공격력 300% 피해를 나눠 주고, 그동안 대상의 회복 -50%.',
+      skill = function(b, f)
+        local t = aim(b, f)
+        if not t then return end
+        local per = f.atk * 3 * f.spell / 10 -- 독을 놓는 순간의 스킬 피해로 정한다 (내공을 쓴 뒤에 줄지 않게)
+        t.healMult = 0.5
+        b:emit({ k = 'ring', x = t.x, y = t.y, r = 0.7, color = '#7dffa0', style = 'poison' })
+        for k = 1, 10 do
+          b:later(k * 0.5, function()
+            if t.alive then b:damage(f, t, per, { kind = 'proc' }) end
+            if k == 10 then t.healMult = nil end
+          end)
+        end
+      end,
+    },
+    {
+      id = 'swordsaint', name = '검성', emoji = '🗡️', cost = 3, traits = { 'hunter', 'wulin' }, theme = 'wulin',
+      hp = 880, atk = 86, as = 0.8, range = 1, armor = 30, mana = 90, crit = 0.2,
+      skillName = '만검귀종', skillDesc = '하늘에서 검 12자루가 떨어져 무작위 적에게 하나씩 공격력 90% 피해 (치명 가능).',
+      skill = function(b, f)
+        for k = 0, 11 do
+          b:later(k * 0.1, function()
+            if not f.alive then return end
+            local es = b:alive(foe(f))
+            if #es == 0 then return end
+            local e = es[floor(b:r() * #es) + 1]
+            b:emit({ k = 'shot', x1 = e.x, y1 = e.y - 3, x2 = e.x, y2 = e.y, color = '#dfe7f2', style = 'snipe' })
+            b:damage(f, e, f.atk * 0.9, { kind = 'skill', canCrit = true })
+          end)
+        end
+      end,
+    },
+    {
+      id = 'spearman', name = '장창병', emoji = '🔱', cost = 1, traits = { 'guard', 'sanguo' }, theme = 'sanguo',
+      hp = 720, atk = 46, as = 0.75, range = 1, armor = 35, mana = 70, startMana = 10,
+      skillName = '장창 돌파', skillDesc = '대상 쪽으로 2칸을 꿰뚫어 길 위의 적에게 공격력 200% 피해, 1초 기절.',
+      skill = function(b, f)
+        local t = aim(b, f)
+        if not t then return end
+        local d = hypot(t.x - f.x, t.y - f.y)
+        if d == 0 then d = 1 end
+        local x2, y2 = f.x + ((t.x - f.x) / d) * 2.2, f.y + ((t.y - f.y) / d) * 2.2
+        b:emit({ k = 'line', x1 = f.x, y1 = f.y, x2 = x2, y2 = y2, color = '#ffd166' })
+        for _, e in ipairs(onLine(b, f, x2, y2, 0.55)) do
+          b:damage(f, e, f.atk * 2, { kind = 'skill' })
+          e.stunT = math.max(e.stunT, 1)
+        end
+      end,
+    },
+    {
+      id = 'crossbowman', name = '연노수', emoji = '🏹', cost = 1, traits = { 'hunter', 'sanguo' }, theme = 'sanguo',
+      hp = 460, atk = 44, as = 0.8, range = 4, armor = 10, mana = 60,
+      skillName = '연노', skillDesc = '대상에게 화살 5발을 연달아 쏘아 공격력 60%씩 피해.',
+      skill = function(b, f)
+        for k = 0, 4 do
+          b:later(k * 0.12, function()
+            local t = aim(b, f)
+            if not f.alive or not t then return end
+            b:emit({ k = 'shot', x1 = f.x, y1 = f.y, x2 = t.x, y2 = t.y, color = '#ffd166' })
+            b:damage(f, t, f.atk * 0.6, { kind = 'skill' })
+          end)
+        end
+      end,
+    },
+    {
+      id = 'cavalry', name = '기병 돌격대장', emoji = '🐎', cost = 2, traits = { 'beast', 'sanguo' }, theme = 'sanguo', size = 0.82,
+      hp = 780, atk = 60, as = 0.75, range = 1, armor = 30, mana = 80,
+      skillName = '돌격', skillDesc = '가장 먼 적에게 말을 몰아 돌진하며 길 위의 적에게 공격력 150% 피해, 옆으로 밀어낸다.',
+      skill = function(b, f)
+        local far, fd
+        for _, e in ipairs(b:alive(foe(f))) do
+          local d = hypot(e.x - f.x, e.y - f.y)
+          if not fd or d > fd then far, fd = e, d end
+        end
+        if not far then return end
+        local hit, x1, y1 = onLine(b, f, far.x, far.y, 0.6), f.x, f.y
+        b:teleport(f, clampX(far.x - fwd(f) * 0.7), far.y)
+        b:emit({ k = 'line', x1 = x1, y1 = y1, x2 = f.x, y2 = f.y, color = '#ffd166' })
+        for _, e in ipairs(hit) do
+          b:damage(f, e, f.atk * 1.5, { kind = 'skill' })
+          if e.alive and not e.boss and e ~= far then e.y = math.max(0.3, math.min(B.H - 0.3, e.y + (e.y >= f.y and 0.6 or -0.6))) end
+        end
+        f.target = far
+        f.retarget = 2
+      end,
+    },
+    {
+      id = 'strategist', name = '책사', emoji = '🪶', cost = 2, traits = { 'arcane', 'sanguo' }, theme = 'sanguo',
+      hp = 500, atk = 50, as = 0.7, range = 4, armor = 10, mana = 75,
+      skillName = '동남풍', skillDesc = '대상 주변에 3초 동안 불길: 안에 있는 적은 초당 공격력 60% 피해.',
+      skill = function(b, f)
+        local t = aim(b, f)
+        if not t then return end
+        local cx, cy = t.x, t.y
+        for k = 0, 5 do
+          b:later(k * 0.5, function()
+            b:emit({ k = 'ring', x = cx, y = cy, r = 1.3, color = '#ff9d3c', style = k == 0 and 'fire' or 'earth' }) -- 불 고리는 첫 번만 (번쩍임이 겹치지 않게)
+            for _, e in ipairs(b:inRadius(cx, cy, 1.3, foe(f))) do b:damage(f, e, f.atk * 0.3, { kind = 'skill' }) end
+          end)
+        end
+      end,
+    },
+    {
+      id = 'dualswords', name = '쌍검 여장', emoji = '⚔️', cost = 3, traits = { 'shadow', 'sanguo' }, theme = 'sanguo',
+      hp = 880, atk = 86, as = 0.9, range = 1, armor = 30, mana = 70, crit = 0.2,
+      skillName = '쌍룡무', skillDesc = '대상을 여섯 번 베어 공격력 80%씩 피해. 대상이 쓰러지면 가장 가까운 적에게 이어서 벤다.',
+      skill = function(b, f)
+        local t = aim(b, f)
+        for k = 0, 5 do
+          b:later(k * 0.15, function()
+            if not f.alive then return end
+            if not (t and t.alive) then
+              t = b:nearest(f.x, f.y, foe(f))
+              if not t then return end
+              b:teleport(f, clampX(t.x - fwd(f) * 0.6), t.y)
+              f.target = t
+            end
+            b:emit({ k = 'line', x1 = t.x - 0.4, y1 = t.y - 0.4, x2 = t.x + 0.4, y2 = t.y + 0.4, color = '#ff6fae' })
+            b:damage(f, t, f.atk * 0.8, { kind = 'skill', canCrit = true })
+          end)
+        end
+      end,
+    },
+  }
+  for _, u in ipairs(THEME) do U[#U + 1] = u end
+  -- 확장 유닛 67명 (docs/EXPANSION.md)
+  for _, u in ipairs(require('core.data.xunits')(M, U, { foe = foe, aim = aim, fwd = fwd, onLine = onLine, hypot = hypot, B = B })) do U[#U + 1] = u end
+end
 M.UNITS = U
 M.UNIT = {}
 for _, u in ipairs(U) do M.UNIT[u.id] = u end

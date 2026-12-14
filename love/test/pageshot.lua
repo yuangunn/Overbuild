@@ -1,0 +1,88 @@
+-- 첫 화면에서 들어가는 화면 찍기 (love love --pageshot): 시험용 진행 데이터. 타이틀 → 위험도 계약 → 도감 네 탭을 pageshot_*.png로
+local Meta = require 'core.meta'
+local Profile = require 'ui.profile'
+local A = require 'core.data.augments'
+local I = require 'core.data.items'
+
+local M = {}
+M.__index = M
+
+function M.new()
+  local m = Meta.default()
+  m.shards, m.tokens, m.best, m.runs, m.wins = 300, 50, 15, 12, 4
+  m.heat = { tough = 2, lives = 1 }
+  m.found = { A.RESONANCES[1].id, A.RESONANCES[3].id, A.RESONANCES[6].id }
+  m.seen = { I.RELICS[1].id, I.RELICS[2].id, I.RADIANTS[1].id, I.RADIANTS[5].id }
+  m.daily = { date = os.date('%Y-%m-%d'), round = 11, win = false, lives = 0, tries = 1 }
+  Profile.use(m, true)
+  local self = setmetatable({ f = 0, files = {} }, M)
+  self.cur = require 'ui.title'
+  self.cur.enter()
+  return self
+end
+
+local function go(s, name) s.cur = require('ui.' .. name); s.cur.enter() end
+local STEPS = {
+  [30] = function(s) s:shot('title') end,
+  [32] = function(s) go(s, 'pact'); s.cur.act({ act = 'field' }); s.cur.textinput('3f7k-q2m') end,
+  [60] = function(s) s:shot('pact') end,
+  [62] = function(s) go(s, 'codex') end,
+  [90] = function(s) s:shot('codex_res') end,
+  [92] = function(s) s.cur.act({ act = 'tab', arg = 'evo' }) end,
+  [120] = function(s) s:shot('codex_evo') end,
+  [122] = function(s) s.cur.act({ act = 'tab', arg = 'recipe' }) end,
+  [150] = function(s) s:shot('codex_recipe') end,
+  [152] = function(s) s.cur.act({ act = 'tab', arg = 'hidden' }) end,
+  [180] = function(s) s:shot('codex_hidden') end,
+  [182] = function(s)
+    s.cur = require 'ui.prep'; s.cur.startSandbox() -- 진행 데이터는 Profile.use(…, true)라 저장되지 않는다
+    local P = s.cur
+    P.act({ act = 'sWave' })
+    for i, id in ipairs({ 'swordsaint', 'drunkard', 'poisoner', 'spearman', 'strategist' }) do
+      P.act({ act = 'sBrush', arg = { 'unit', id } }); P.act({ act = 'cell', arg = ({ 8, 9, 4, 10, 1 })[i] })
+    end
+    P.act({ act = 'sBrush', arg = { 'item', 'sword' } }); P.act({ act = 'cell', arg = 8 })
+    P.act({ act = 'sAug', arg = 'giant' }); P.act({ act = 'sAug', arg = 'gate_wulin' })
+    P.act({ act = 'sBrush', arg = { 'unit', 'cavalry' } })
+  end,
+  [215] = function(s) s:shot('sandbox') end,
+  [217] = function(s) s.cur.act({ act = 'sTab', arg = 'foe' }); s.cur.act({ act = 'sBrush', arg = { 'unit', 'orc' } }) end,
+  [240] = function(s) s:shot('sandbox_foe') end,
+  [242] = function(s) s.cur.act({ act = 'fight' }) end,
+  [420] = function(s) s:shot('sandbox_fight') end,
+  [442] = function(s)
+    go(s, 'heroes'); local H = s.cur
+    H.act({ act = 'hNew' }); H.act({ act = 'field' }); H.keypressed('backspace'); H.keypressed('backspace'); H.keypressed('backspace'); H.keypressed('backspace')
+    H.textinput('철혈 검객'); H.act({ act = 'hTrait', arg = 'wulin' }); H.act({ act = 'hSkill', arg = 3 }); H.act({ act = 'hPassive', arg = 2 })
+    H.act({ act = 'hSheet', arg = 'Undead' }); H.act({ act = 'hSpr', arg = { 2, 1 } })
+  end,
+  [470] = function(s) s:shot('heroes') end,
+  [472] = function(s) s.cur.act({ act = 'hUse' }); s.cur = require 'ui.prep'; s.cur.act({ act = 'cell', arg = 5 }); s.cur.act({ act = 'sTab', arg = 'hero' }) end,
+  [500] = function(s) s:shot('sandbox_hero') end,
+  [522] = function(s) go(s, 'title'); s.cur.act({ act = 'daily' }); s.cur = require 'ui.prep' end,
+  [550] = function(s) s:shot('daily') end,
+  [560] = function(s)
+    love.keyboard.setTextInput(false)
+    for _, f in ipairs(s.files) do print(f) end
+    love.event.quit(0)
+  end,
+}
+
+function M:shot(tag) self.pending = tag end
+function M:update(dt)
+  self.f = self.f + 1
+  self.cur.update(1 / 60)
+  local st = STEPS[self.f]
+  if st then st(self) end
+end
+function M:draw() self.cur.draw() end
+function M:afterDraw()
+  if self.pending then
+    local file = 'pageshot_' .. self.pending .. '.png'
+    love.graphics.captureScreenshot(file)
+    self.files[#self.files + 1] = love.filesystem.getSaveDirectory() .. '/' .. file
+    self.pending = nil
+  end
+end
+
+return M

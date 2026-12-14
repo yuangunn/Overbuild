@@ -8,6 +8,11 @@ import card_pilot as cp
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # 저장소 뿌리
 
 BG = {
+    'drunkard': 'a rustic wine tavern with clay jars and paper lanterns', 'knifethrower': 'a bamboo forest at night under the moon',
+    'fanscholar': 'a misty lake pavilion with willow trees', 'poisoner': 'a dark herbal medicine shop with hanging dried herbs and jars',
+    'swordsaint': 'a mountain peak above the clouds at dawn', 'spearman': 'a fortified wooden army camp with war banners',
+    'crossbowman': 'a stone city wall rampart with war flags', 'cavalry': 'a wide grassy battlefield plain with dust clouds',
+    'strategist': 'a war tent with a map table and candles at night', 'dualswords': 'a burning battlefield with red banners at sunset',
     'shieldbearer': 'a fortress gate with burning torches', 'apprentice': 'a burning wizard tower library',
     'ranger': 'a sunlit elven forest', 'cutthroat': 'rainy city rooftops at night', 'wolf': 'a moonlit dark forest',
     'skeleton_w': 'a foggy graveyard', 'golem': 'ancient ruins with glowing rune stones',

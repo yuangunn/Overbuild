@@ -249,8 +249,12 @@ function Battle:damage(src, t, base, info)
     v = v * src.critDmg
   end
   local armor = t.armor
-  for _, x in ipairs(t.buffs) do armor = armor + (x.armor or 0) end
+  for _, x in ipairs(t.buffs) do
+    armor = armor + (x.armor or 0)
+    if x.taken then v = v * x.taken end -- 받는 피해 배율 버프 (취권). 없으면 곱하지 않아 기존 결과와 같다
+  end
   v = v * ((self:overtime() * 100) / (100 + max(-50, armor)))
+  if t.takenMult then v = v * t.takenMult end -- 받는 피해 배율 (무림 4단계)
   if t.invulnT > 0 then self:label(t, '무적', '#ffd54a'); return 0 end
   local dealt = v
   if t.shield > 0 then
@@ -302,6 +306,7 @@ end
 
 function Battle:heal(f, v)
   if not f.alive or not (v > 0) then return end
+  if f.healMult then v = v * f.healMult end -- 회복 감소 (독수 의원의 독)
   local room = f.maxHp - f.hp
   f.hp = f.hp + min(room, v)
   if v > room and f.overheal then f.shield = min(f.maxHp * 0.6, f.shield + v - room) end

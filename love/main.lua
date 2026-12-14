@@ -25,6 +25,9 @@ Settings = nil -- ui.settings (설정 창: 소리·창 크기·글꼴). 타이�
 Game = nil
 local auto, viewer, gameSeed, motion, storeshot -- 자동 진행 · 전투 보기 모드 · 시드 지정 · 모션 보기 · 상점 화면 찍기
 local view = { k = 1, x = 0, y = 0, n = 2 } -- 창 좌표 → 가상 화면 좌표 (n: 캔버스 배율)
+local winSize -- --window 너비 높이: 창 크기를 정해 연다 (배율 시험용)
+-- sharp-bilinear: 캔버스 화소 안쪽은 그 색 그대로, 화소 경계에서만 화면 1픽셀만큼 섞는다 (정수배가 아닌 창에서 도트가 흐려지지 않게)
+local sharp
 
 local demoOpts = {}
 -- 구역·정예·보스에 맞는 배경음악
@@ -119,6 +122,8 @@ function love.load(args)
     elseif a == '--seed' then gameSeed = tonumber(args[i + 1])
     elseif a == '--storeshot' then storeshot = true
     elseif a == '--uishot' then storeshot = 'ui'
+    elseif a == '--pageshot' then storeshot = 'page'
+    elseif a == '--window' then winSize = { tonumber(args[i + 1]), tonumber(args[i + 2]) }
     elseif a == '--motion' then motion = { rec = args[i + 1] == 'rec', walk = args[i + 1] == 'walk' or args[i + 2] == 'walk' }
     elseif a == '--auto' then auto = { seed = tonumber(args[i + 1]) or 1, name = args[i + 2] or 'auto', rooms = args[i + 3] == 'rooms' }
     elseif a == '--bench' then
@@ -144,7 +149,19 @@ function love.load(args)
     rawScissor(x0 * n, y0 * n, math.max(0, x1 - x0) * n, math.max(0, y1 - y0) * n)
   end
   Settings = require 'ui.settings'
-  Settings.apply(not (shot or bench or auto or storeshot or motion))
+  Settings.apply(not (shot or bench or auto or storeshot or motion or winSize))
+  if winSize then love.window.updateMode(winSize[1], winSize[2], { resizable = true, highdpi = true }) end
+  sharp = lg.newShader([[
+    uniform vec2 texSize;
+    uniform float scale; // 화면 화소 / 캔버스 화소 (1 이상)
+    vec4 effect(vec4 c, Image t, vec2 uv, vec2 sc) {
+      vec2 texel = uv * texSize;
+      vec2 f = fract(texel) - 0.5;
+      float r = 0.5 - 0.5 / scale;
+      vec2 g = (f - clamp(f, -r, r)) * scale + 0.5;
+      return Texel(t, (floor(texel) + g) / texSize) * c;
+    }
+  ]])
   viewer = viewer or shot or bench
   if motion then
     motion = require('test.motion').new(Arena, FIELD, motion.rec, motion.walk)
@@ -153,7 +170,7 @@ function love.load(args)
     newBattle(job and job.seed or os.time(), job and job.round)
   else
     if storeshot then
-      storeshot = require(storeshot == 'ui' and 'test.uishot' or 'test.storeshot').new()
+      storeshot = require(storeshot == 'ui' and 'test.uishot' or storeshot == 'page' and 'test.pageshot' or 'test.storeshot').new()
     elseif auto or gameSeed then -- 자동 진행·시드 지정은 바로 원정
       Game = require 'ui.prep'
       Game.noSave = auto ~= nil
@@ -212,12 +229,12 @@ end
 
 function love.draw()
   if not S and not Game and not motion and not storeshot then return end
-  -- 창을 꽉 채운다(배율 k는 소수도 됨). 도트가 고르게 나오도록 먼저 짝수 배(n) 캔버스에 nearest로 그리고
-  -- (유닛 1.5배 그림도 n이 짝수면 화소에 딱 맞는다) 그 캔버스를 창 크기로 부드럽게(linear) 늘리거나 줄인다
+  -- 창을 꽉 채운다(배율 k는 소수도 됨). 도트가 고르게 나오도록 창 배율 아래 정수 배(n) 캔버스에 nearest로 그리고
+  -- 그 캔버스를 창 크기로 linear로 늘린다(줄이지 않는다: 줄이면 가는 선이 사라지고 뭉개진다)
   local w, h = lg.getDimensions()
   local dpi = love.window.getDPIScale()
   local k = min(w / VW, h / VH)
-  local n = max(2, 2 * ceil(k * dpi / 2))
+  local n = max(1, floor(k * dpi + 0.001))
   if view.n ~= n or not view.canvas then
     view.canvas = lg.newCanvas(VW * n, VH * n, { dpiscale = 1 })
     view.canvas:setFilter('linear', 'linear')
@@ -242,7 +259,11 @@ function love.draw()
   lg.clear(0, 0, 0)
   lg.setColor(1, 1, 1)
   lg.setBlendMode('alpha', 'premultiplied')
+  sharp:send('texSize', { VW * n, VH * n })
+  sharp:send('scale', max(1, k * dpi / n))
+  lg.setShader(sharp)
   lg.draw(view.canvas, view.x, view.y, 0, k / n)
+  lg.setShader()
   lg.setBlendMode('alpha')
   if auto then auto:afterDraw() end
   if motion then motion:afterDraw() end
@@ -254,9 +275,14 @@ function love.mousemoved(x, y) if Game and not auto then Game.mousemoved(toView(
 function love.mousepressed(x, y, b) if Game and not auto then local vx, vy = toView(x, y); Game.mousepressed(vx, vy, b) end end
 function love.mousereleased(x, y, b) if Game and not auto then local vx, vy = toView(x, y); Game.mousereleased(vx, vy, b) end end
 
+function love.textinput(t) if Game and Game.textinput and not auto then Game.textinput(t) end end
+function love.textedited(t) if Game and Game.textedited and not auto then Game.textedited(t) end end
+function love.wheelmoved(x, y) if Game and Game.wheelmoved and not auto then Game.wheelmoved(x, y) end end
+
 function love.keypressed(k)
   if Game then
     if auto then return end
+    if love.keyboard.hasTextInput() and Game.textinput then return Game.keypressed(k) end -- 글자 입력 중에는 단축키(M·T)를 쓰지 않는다
     if k == 'f11' then Settings.act({ act = 'opt', arg = { 'full', not Settings.opt().full } })
     elseif k == 'm' then Settings.act({ act = 'opt', arg = { 'bgm', Sound.bgmVol > 0 and 0 or 0.55 } })
     elseif k == 't' then Settings.act({ act = 'opt', arg = { 'set', ({ mix = 'retro', retro = 'real', real = 'mix' })[Sound.set] } })

@@ -1,6 +1,7 @@
 -- TS판과 같은 결과가 나오는지: scripts/parity.ts가 낸 입력으로 Lua를 돌려 값을 비트 단위로 견준다.
 -- 저장소 맨 위에서: node scripts/parity.ts > love/test/cases.lua && luajit love/test/parity.lua
 if not package.path:find('love/?.lua', 1, true) then package.path = 'love/?.lua;' .. package.path end
+package.loaded['core.extra'] = { on = false } -- 웹판에 없는 내용은 끈다
 local B = require 'core.battle'
 local U = require 'core.data.units'
 local T = require 'core.data.traits'

@@ -71,6 +71,15 @@ function M.rows(key, run, meta)
     extra[#extra + 1] = { t = 'p', s = ('판매 %d골드 · 눌러서 고르기 · 끌어서 옮기기'):format(R.sellValue(u)), c = DIM }
     return unitRows(U.UNIT[u.tpl], u.star, extra, R.evoOf(u) ~= nil)
   end
+  if k == 'n' then -- 샌드박스 팔레트: 아군·적 틀
+    local t = R.tplOf(v)
+    if not t then return nil end
+    if U.UNIT[v] then return unitRows(t, 1, { { t = 'p', s = '눌러서 고른 뒤 칸을 누르기', c = DIM } }) end
+    local rows = { { t = 'head', spr = t.id, side = 1, title = t.name, tc = TXT, tag = t.boss and '보스' or '적', tagc = BAD },
+      { t = 'p', s = ('체력 %s · 공격 %s · 공속 %s/초 · 사거리 %d'):format(fmt(t.hp), fmt(t.atk), t.as, t.range), c = DIM } }
+    if t.skillName and t.skillName ~= '' then rows[#rows + 1] = { t = 'p', s = t.skillName .. ' — ' .. (t.skillDesc or ''), c = '#6dc2ca' } end
+    return rows
+  end
   if k == 't' then
     local rows
     if key[3] then rows = unitRows(U.UNIT[v], key[3], { { t = 'p', s = '눌러서 영입', c = DIM } }) -- 전리품 영입 카드: { 't', 틀, 성급 }
@@ -226,7 +235,10 @@ function M.draw(rows, x, y)
       local tx = cx
       lg.setColor(1, 1, 1)
       if r.spr then
-        Spr.draw(r.spr, 0, cx + 24, cy + 46, Spr.cell(r.spr), Spr.flipFor(r.spr, r.side or 0))
+        local c = Spr.cell(r.spr)
+        lg.setScissor(cx, cy - 2, 48, 50) -- 72px 그림을 줄이지 않고 머리·상반신만
+        Spr.draw(r.spr, 0, cx + 24, cy - 2 + (c > 48 and c - (c - 60) / 2 or 48), c, Spr.flipFor(r.spr, r.side or 0))
+        lg.setScissor()
         tx = cx + 52
       elseif r.portrait then
         local im = M.portrait(r.portrait)
@@ -250,15 +262,17 @@ function M.draw(rows, x, y)
         xx = xx + tw
       end
     elseif r.t == 'odds' then
-      local cols = { 0, 34, 74, 114, 154 }
-      local head = { '', '배치', '1골드', '2골드', '3골드' }
-      for i, s in ipairs(head) do G.txt(s, cx + cols[i], cy, 12, DIM, 1, { align = 'left', valign = 'top', bold = false }) end
+      -- 레벨 · 배치 칸 · 골드별 확률 (확장이면 1~5골드)
+      local nc = #R.ODDS[1]
+      local x0, step = nc > 3 and 56 or 74, nc > 3 and 27 or 40
+      G.txt('배치', cx + 28, cy, 12, DIM, 1, { align = 'left', valign = 'top', bold = false })
+      for j = 1, nc do G.txt(j .. (nc > 3 and '골' or '골드'), cx + x0 + (j - 1) * step, cy, 12, DIM, 1, { align = 'left', valign = 'top', bold = false }) end
       for l = 1, R.MAX_LV do
         local c = l == r.lv and GOOD or DIM
         local yy = cy + 14 * l
         G.txt('Lv' .. l, cx, yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv })
-        G.txt((l + 2) .. '칸', cx + cols[2], yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv })
-        for j = 1, 3 do G.txt(R.ODDS[l][j] .. '%', cx + cols[j + 2], yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv }) end
+        G.txt((l + 2) .. '칸', cx + 28, yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv })
+        for j = 1, nc do G.txt(R.ODDS[l][j] .. '%', cx + x0 + (j - 1) * step, yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv }) end
       end
     elseif r.t == 'recipes' then
       for i, e in ipairs(recipeList(r.id)) do

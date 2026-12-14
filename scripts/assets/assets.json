@@ -7,8 +7,10 @@
 1000,
 1001
 ],
-"h": 34,
-"size": 48
+"h": 51,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -18,8 +20,10 @@
 1002,
 1003
 ],
-"h": 38,
-"size": 48
+"h": 57,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -29,8 +33,10 @@
 1004,
 1005
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -40,8 +46,10 @@
 1006,
 1007
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -53,8 +61,10 @@
 6008,
 6009
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -64,8 +74,10 @@
 1010,
 1011
 ],
-"h": 30,
-"size": 48
+"h": 45,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -75,8 +87,10 @@
 1012,
 1013
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -86,8 +100,10 @@
 1014,
 1015
 ],
-"h": 32,
-"size": 48
+"h": 48,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -97,8 +113,10 @@
 1016,
 1017
 ],
-"h": 46,
-"size": 48
+"h": 69,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -108,8 +126,10 @@
 1018,
 1019
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -119,8 +139,10 @@
 1020,
 1021
 ],
-"h": 44,
-"size": 48
+"h": 66,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -130,8 +152,10 @@
 1022,
 1023
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -141,8 +165,10 @@
 1024,
 1025
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -152,8 +178,10 @@
 1026,
 1027
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -163,8 +191,10 @@
 1028,
 1029
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -174,8 +204,10 @@
 1030,
 1031
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -185,8 +217,10 @@
 1032,
 1033
 ],
-"h": 38,
-"size": 48
+"h": 57,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -196,8 +230,10 @@
 1034,
 1035
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -207,8 +243,10 @@
 1036,
 1037
 ],
-"h": 34,
-"size": 48
+"h": 51,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -220,8 +258,10 @@
 1144,
 1145
 ],
-"h": 44,
-"size": 48
+"h": 66,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -231,8 +271,10 @@
 1040,
 1041
 ],
-"h": 40,
-"size": 48
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -242,8 +284,10 @@
 1042,
 1043
 ],
-"h": 44,
-"size": 48
+"h": 66,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -255,8 +299,10 @@
 6044,
 6045
 ],
-"h": 44,
-"size": 48
+"h": 66,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -267,8 +313,10 @@
 7001,
 7002
 ],
-"h": 36,
-"size": 40
+"h": 54,
+"size": 60,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -279,8 +327,10 @@
 7004,
 7005
 ],
-"h": 30,
-"size": 40
+"h": 45,
+"size": 60,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -291,8 +341,10 @@
 7007,
 7008
 ],
-"h": 40,
-"size": 40
+"h": 60,
+"size": 60,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -303,9 +355,10 @@
 7010,
 7011
 ],
-"h": 22,
-"size": 48,
-"colors": 24
+"h": 33,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -316,9 +369,10 @@
 7013,
 7014
 ],
-"h": 30,
-"size": 48,
-"colors": 24
+"h": 45,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -329,9 +383,10 @@
 7016,
 7017
 ],
-"h": 30,
-"size": 48,
-"colors": 24
+"h": 45,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -342,9 +397,10 @@
 7019,
 7020
 ],
-"h": 46,
-"size": 48,
-"colors": 24
+"h": 69,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -355,9 +411,10 @@
 7022,
 7023
 ],
-"h": 26,
-"size": 48,
-"colors": 24
+"h": 39,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -368,9 +425,10 @@
 7025,
 7026
 ],
-"h": 40,
-"size": 48,
-"colors": 24
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -381,9 +439,10 @@
 7028,
 7029
 ],
-"h": 40,
-"size": 48,
-"colors": 24
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -394,9 +453,10 @@
 7031,
 7032
 ],
-"h": 36,
-"size": 48,
-"colors": 24
+"h": 54,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -407,9 +467,10 @@
 7034,
 7035
 ],
-"h": 24,
-"size": 48,
-"colors": 24
+"h": 36,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -420,9 +481,10 @@
 7037,
 7038
 ],
-"h": 58,
-"size": 64,
-"colors": 28
+"h": 87,
+"size": 96,
+"colors": 37,
+"x15": true
 },
 {
 "kind": "unit",
@@ -433,9 +495,10 @@
 7040,
 7041
 ],
-"h": 34,
-"size": 64,
-"colors": 28
+"h": 51,
+"size": 96,
+"colors": 37,
+"x15": true
 },
 {
 "kind": "unit",
@@ -446,9 +509,10 @@
 7043,
 7044
 ],
-"h": 42,
-"size": 56,
-"colors": 24
+"h": 63,
+"size": 84,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -459,9 +523,10 @@
 7046,
 7047
 ],
-"h": 14,
-"size": 32,
-"colors": 24
+"h": 21,
+"size": 48,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -472,9 +537,10 @@
 7049,
 7050
 ],
-"h": 32,
-"size": 48,
-"colors": 24
+"h": 48,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -485,9 +551,10 @@
 7052,
 7053
 ],
-"h": 32,
-"size": 48,
-"colors": 24
+"h": 48,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -498,9 +565,10 @@
 7055,
 7056
 ],
-"h": 42,
-"size": 48,
-"colors": 24
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -511,9 +579,10 @@
 7058,
 7059
 ],
-"h": 46,
-"size": 48,
-"colors": 24
+"h": 69,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -524,9 +593,10 @@
 7061,
 7062
 ],
-"h": 42,
-"size": 48,
-"colors": 24
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -538,9 +608,10 @@
 7222
 ],
 "style": "float",
-"h": 22,
-"size": 32,
-"colors": 24
+"h": 33,
+"size": 48,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -551,9 +622,10 @@
 7067,
 7068
 ],
-"h": 50,
-"size": 48,
-"colors": 24
+"h": 75,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -565,9 +637,10 @@
 7232
 ],
 "style": "float",
-"h": 32,
-"size": 48,
-"colors": 24
+"h": 48,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -578,9 +651,10 @@
 7073,
 7074
 ],
-"h": 42,
-"size": 48,
-"colors": 24
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -591,9 +665,10 @@
 7076,
 7077
 ],
-"h": 46,
-"size": 64,
-"colors": 28
+"h": 69,
+"size": 96,
+"colors": 37,
+"x15": true
 },
 {
 "kind": "unit",
@@ -604,9 +679,10 @@
 7079,
 7080
 ],
-"h": 56,
-"size": 64,
-"colors": 28
+"h": 84,
+"size": 96,
+"colors": 37,
+"x15": true
 },
 {
 "kind": "unit",
@@ -617,9 +693,10 @@
 7082,
 7083
 ],
-"h": 50,
-"size": 64,
-"colors": 28
+"h": 75,
+"size": 96,
+"colors": 37,
+"x15": true
 },
 {
 "kind": "unit",
@@ -630,9 +707,10 @@
 7085,
 7086
 ],
-"h": 24,
-"size": 40,
-"colors": 24
+"h": 36,
+"size": 60,
+"colors": 32,
+"x15": true
 },
 {
 "kind": "unit",
@@ -643,9 +721,10 @@
 7088,
 7089
 ],
-"h": 72,
-"size": 80,
-"colors": 28
+"h": 108,
+"size": 120,
+"colors": 37,
+"x15": true
 },
 {
 "kind": "portrait",
@@ -2454,5 +2533,179 @@
 ],
 "size": 128,
 "colors": 48
+},
+{
+"kind": "unit",
+"name": "drunkard",
+"desc": "an old drunken kung fu master with a red nose and a scruffy grey beard, a shabby brown robe, a big wine gourd on his belt, in a wobbly drunken fist stance",
+"seeds": [
+8001,
+8002
+],
+"h": 57,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "knifethrower",
+"desc": "a young wuxia heroine in a black and crimson outfit with a hair bun, holding silver throwing knives fanned between her fingers",
+"seeds": [
+8003,
+8004
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "fanscholar",
+"desc": "a young wuxia scholar in white and teal silk robes with a topknot, holding an open iron folding fan",
+"seeds": [
+8005,
+8006
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "poisoner",
+"desc": "a sinister wuxia poison doctor in dark green robes with a black veil over the mouth, holding a vial of glowing green poison, a wooden medicine box on his back",
+"seeds": [
+8007,
+8008
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "swordsaint",
+"desc": "an elderly wuxia sword saint with long white hair and beard in flowing white robes, holding a straight jian sword, small floating spirit swords behind him",
+"seeds": [
+8009,
+8010
+],
+"h": 62,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "spearman",
+"desc": "an ancient chinese foot soldier in red lacquered lamellar armor and a round iron helmet holding a long spear upright",
+"seeds": [
+8011,
+8012
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "crossbowman",
+"desc": "an ancient chinese crossbowman in brown leather armor and a cloth headband aiming a wooden repeating crossbow",
+"seeds": [
+8013,
+8014
+],
+"h": 58,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "cavalry",
+"desc": "an ancient chinese cavalry general riding a brown warhorse, silver scale armor and a helmet with a white plume, holding a long lance",
+"seeds": [
+8015,
+8016
+],
+"h": 72,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "strategist",
+"desc": "a calm ancient chinese strategist in white scholar robes and a black silk hat holding a white crane feather fan",
+"seeds": [
+8017,
+8018
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "dualswords",
+"desc": "a fierce ancient chinese female general in red and gold armor with a long black ponytail holding a sword in each hand",
+"seeds": [
+8019,
+8020
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "icon",
+"name": "wulin",
+"desc": "two fists wrapped in white cloth bandages crossed over a small orange flame",
+"seeds": [
+8101,
+8102
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "sanguo",
+"desc": "a red war banner on a spear with a golden tiger emblem",
+"seeds": [
+8103,
+8104
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "gate_wulin",
+"desc": "a stone mountain gate with a wooden signboard and two martial arts flags",
+"seeds": [
+8105,
+8106
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "gate_sanguo",
+"desc": "three crossed war banners in red, blue and green on spears",
+"seeds": [
+8107,
+8108
+],
+"size": 32,
+"style": "v2"
 }
 ]

@@ -13,6 +13,8 @@ local C = require 'core.data.commanders'
 local H = require 'core.data.heat'
 local EVOS = require 'core.data.evolutions'
 local GA = require 'core.data.gacha'
+local EXTRA = require('core.extra').on -- LÖVE판 확장 (docs/EXPANSION.md). 웹판 비교 검사는 끈다
+local BD = EXTRA and require 'core.data.bonds' or nil
 local bit = require 'bit'
 local mkRng, rand, pick, pickW, shuffle = Rn.mkRng, Rn.rand, Rn.pick, Rn.pickW, Rn.shuffle
 local min, max, floor, ceil = math.min, math.max, math.floor, math.ceil
@@ -25,12 +27,14 @@ M.BENCH = 8
 M.ROWS = 4
 -- 지휘 레벨 (TFT의 경험치 구매): 라운드마다 경험치 2, 4골드로 4를 더 산다. 레벨 + 2 = 배치 칸.
 M.XP_STEP = { 2, 4, 4, 6, 6, 20, 32 } -- Lv1→2 … Lv7→8 에 필요한 경험치
+if EXTRA then M.XP_STEP[#M.XP_STEP + 1] = 44 end -- 확장: Lv8→9
 M.MAX_LV = #M.XP_STEP + 1
 M.BUY_XP = 4
 M.XP_PER_ROUND = 2
 local MAX_ROUND, BENCH, ROWS = M.MAX_ROUND, M.BENCH, M.ROWS
 
 -- ── 작은 도우미 (JS 배열 메서드)
+local function copyMap(t) local o = {}; for k, v in pairs(t) do o[k] = v end return o end
 local function includes(a, x)
   if not a then return false end
   for _, v in ipairs(a) do if v == x then return true end end
@@ -219,9 +223,21 @@ end
 function M.sellValue(u) return UNIT[u.tpl].cost * 3 ^ (u.star - 1) end
 -- 테마 유닛(동방)은 그 테마의 프리즘 증강체를 고른 원정에서만 나온다
 -- 뽑기 원정(s.gacha)은 뽑기 캐릭터(core/data/gacha.lua)도 해금해야 나온다
+-- 확장: 막마다 상점에 나오는 출신 4개 (테마 유닛·출신 없는 유닛·샌드박스·무한 원정은 늘)
+M.ACT_ORIGINS = { { elf = true, beast = true, dwarf = true, celestial = true }, { dwarf = true, celestial = true, undead = true, dragon = true }, { undead = true, dragon = true, elf = true, beast = true } }
+local ORIGIN = { elf = true, beast = true, dwarf = true, celestial = true, undead = true, dragon = true }
+function M.actOf(round) return round <= 5 and 1 or round <= 10 and 2 or round <= MAX_ROUND and 3 or 4 end
+local function inAct(s, t)
+  if not EXTRA or t.theme or s.sandbox then return true end
+  local act = M.ACT_ORIGINS[M.actOf(s.round)]
+  if not act then return true end
+  local any = false
+  for _, x in ipairs(t.traits) do if ORIGIN[x] then any = true; if act[x] then return true end end end
+  return not any
+end
 function M.shopPool(s)
   return filter(UNITS, function(t)
-    return (not t.locked or includes(s.unlocked, 'u_' .. t.id)) and (not t.theme or has(s, 'gate_' .. t.theme))
+    return (not t.locked or includes(s.unlocked, 'u_' .. t.id)) and (not t.theme or has(s, 'gate_' .. t.theme)) and inAct(s, t)
       and (not s.gacha or not GA.SET[t.id] or includes(s.unlocked, 'u_' .. t.id))
   end)
 end
@@ -230,6 +246,13 @@ local function eastOwned(s)
   local n = 0
   for _, t in ipairs(UNITS) do if t.theme == 'east' and includes(s.unlocked, 'u_' .. t.id) then n = n + 1 end end
   return n
+end
+-- 확장: 판에 켜진 숨은 인연
+function M.activeBonds(s)
+  if not EXTRA then return {} end
+  local tpls = {}
+  for _, u in ipairs(boardOf(s)) do push(tpls, u.tpl) end
+  return BD.active(tpls)
 end
 function M.activeRes(s)
   return filter(A.RESONANCES, function(r) return every(r.pair, function(p) return has(s, p) end) end)
@@ -320,16 +343,32 @@ function M.buyXp(s)
 end
 
 local TIERS = { 1, 2, 3 }
+M.OWNED_BIAS = 0.3
+M.ENEMY_SCALE = 0.78
+if EXTRA then -- 확장: 1~5골드, 레벨 9까지 (docs/EXPANSION.md 2절)
+  M.ODDS = { { 75, 25, 0, 0, 0 }, { 75, 25, 0, 0, 0 }, { 55, 35, 10, 0, 0 }, { 40, 40, 18, 2, 0 }, { 30, 38, 25, 7, 0 },
+    { 22, 32, 32, 13, 1 }, { 15, 25, 35, 22, 3 }, { 10, 20, 30, 30, 10 }, { 5, 15, 25, 35, 20 } }
+  TIERS = { 1, 2, 3, 4, 5 }
+end
 function M.rollShop(s, only)
   local odds = M.ODDS[levelOf(s.xp).lv]
   local pool = filter(shopPool(s), function(t) return not only or only(t) end)
-  -- 동방의 부름: 첫 칸은 동방 유닛 (가격 확률은 같게)
-  local east = has(s, 'gate_east') and filter(pool, function(t) return t.theme == 'east' end) or {}
+  if #pool == 0 then pool = shopPool(s) end -- 조건에 맞는 유닛이 이번 막에 없으면 보통 상점
+  -- 테마의 문(동방·무림·삼국): 첫 칸은 그 테마 유닛 (가격 확률은 같게). 문이 없으면 pool에 테마 유닛이 없다
+  local east = filter(pool, function(t) return t.theme ~= nil end)
   s.shop = {}
   for i = 0, s.shopSize - 1 do
-    local tier = pickW(s.rng, TIERS, function(t) return odds[t] end)
+    local tier = pickW(s.rng, TIERS, function(t)
+      if EXTRA and has(s, 'goldenegg') and t == 5 and levelOf(s.xp).lv >= 4 then return odds[t] + 5 end -- 황금 알
+      return odds[t]
+    end)
     local from = (i < 1 and #east > 0) and east or pool
     local at = filter(from, function(x) return x.cost == tier end)
+    -- 확장: 유닛이 많아 같은 유닛이 겹치기 어려우므로 칸마다 OWNED_BIAS 확률로 가진 유닛 중에서 (★ 올리기)
+    if EXTRA and #at > 0 and rand(s.rng) < M.OWNED_BIAS then
+      local own = filter(at, function(x) return some(s.units, function(u) return u.tpl == x.id and u.star < 3 end) end)
+      if #own > 0 then at = own end
+    end
     s.shop[i + 1] = pick(s.rng, #at > 0 and at or from).id
   end
 end
@@ -501,13 +540,27 @@ function M.synergies(s)
       if not g[t] then g[t] = true; cnt[t] = (cnt[t] or 0) + 1 end
     end
   end
+  if EXTRA then
+    for id, n in pairs(copyMap(cnt)) do
+      local bonus = n > 0 and T.TRAITS[id] and T.TRAITS[id].count
+      if bonus then for k, v in pairs(bonus) do cnt[k] = (cnt[k] or 0) + v end end
+    end
+    for _, g in ipairs({ { 'classpeak', T.CLASSES }, { 'originblood', T.ORIGINS } }) do
+      if has(s, g[1]) then
+        local best
+        for _, k in ipairs(g[2]) do if (cnt[k] or 0) > 0 and (not best or cnt[k] > cnt[best]) then best = k end end
+        if best then cnt[best] = cnt[best] + 1 end
+      end
+    end
+  end
   local out = {}
   for _, id in ipairs(T.TRAIT_IDS) do
     local crest = has(s, 'crest_' .. id)
-    local count = (cnt[id] or 0) + (crest and 1 or 0) + ((id == 'east' and has(s, 'gate_east')) and 1 or 0)
+    local count = (cnt[id] or 0) + (crest and 1 or 0) + (has(s, 'gate_' .. id) and 1 or 0) -- 테마의 문: 그 특성 +1
     local tier = 0
     for _, n in ipairs(T.TRAITS[id].tiers) do if count >= n then tier = tier + 1 end end
-    if count > 0 then push(out, { id = id, count = count, tier = tier, x = crest and 2 or 1, crest = crest }) end
+    local x = (crest or (EXTRA and T.TRAITS[id].unique and has(s, 'uniquex2'))) and 2 or 1 -- 고유의 힘: 고유 특성 2배
+    if count > 0 then push(out, { id = id, count = count, tier = tier, x = x, crest = crest }) end
   end
   return B.sort(out, function(a, b)
     local d = b.tier - a.tier
@@ -542,7 +595,9 @@ function M.buildBattle(s)
     local m = a and a.mod and a.mod(hasX)
     if m then push(mods, m) end
   end
+  if EXTRA then T.ctx = s end -- 영웅시(연승)가 읽는다
   for _, sy in ipairs(M.synergies(s)) do if sy.tier > 0 then push(mods, T.TRAITS[sy.id].mod(sy.tier, sy.x)) end end
+  for _, bd in ipairs(M.activeBonds(s)) do push(mods, bd.mod(bd.units)) end
   -- 샌드박스는 칸 제한 없이 놓되, 고독한 영웅의 빈 칸 계산은 그 라운드의 칸 수 기준
   local slots = s.sandbox and max(#boardOf(s), levelOf(natXp(s.round)).lv + 2) or slotsOf(s)
   local b = B.new({ [0] = mods, [1] = {} }, floor(rand(s.rng) * 2147483648), slots)
@@ -575,7 +630,9 @@ function M.buildBattle(s)
     local x, y = B.cellXY(sp.cell, 1)
     local t = M.tplOf(sp.tpl)
     if t then
-      local f = b:add(t, sp.star or 1, 1, x, y, sp.mult * M.heatMult(s))
+      local em = sp.mult * M.heatMult(s)
+      if EXTRA then em = em * M.ENEMY_SCALE end -- 확장: 특성이 흩어져 단계를 높이기 어려운 만큼 적을 낮춘다
+      local f = b:add(t, sp.star or 1, 1, x, y, em)
       if sp.aff then EN.applyAffix(f, sp.aff) end
       if sp.armor then f.armor = f.armor + sp.armor end
     end
@@ -634,6 +691,20 @@ function M.endBattle(s, b)
     s.pity = s.pity + 1
   end
   s.last = sum
+  if EXTRA then
+    s.winStreak = win and (s.winStreak or 0) + 1 or 0
+    if win then
+      local gain = 0
+      for _, sy in ipairs(M.synergies(s)) do if sy.id == 'plunder' and sy.tier > 0 then gain = gain + (sy.tier >= 2 and 3 or 1) * sy.x end end
+      for _, bd in ipairs(M.activeBonds(s)) do if bd.id == 'b_sea' then gain = gain * 2 end end
+      if has(s, 'dragonhoard') then
+        local n = 0
+        for _, u in ipairs(boardOf(s)) do if includes(UNIT[u.tpl].traits, 'dragon') then n = n + 1 end end
+        gain = gain + min(3, n)
+      end
+      if gain > 0 then s.gold = s.gold + gain; push(s.notes, '약탈·보물: 골드 +' .. gain) end
+    end
+  end
   if win and s.round == MAX_ROUND and not s.endless then s.over = 'win'
   elseif s.lives <= 0 then s.over = 'lose' end
   if s.over then return sum end
@@ -847,7 +918,7 @@ function M.goEndless(s)
 end
 
 function M.income(s, won)
-  return 5 + floor(s.round / 3) + (won and 1 or 2) + (has(s, 'midas') and 2 or 0) - heatRank(s, 'income')
+  return 5 + floor(s.round / 3) + (won and 1 or 2) + (has(s, 'midas') and 2 or 0) + ((EXTRA and has(s, 'goldmine')) and 2 or 0) - heatRank(s, 'income')
 end
 
 advance = function(s)
@@ -865,7 +936,7 @@ advance = function(s)
     push(s.notes, '대장장이: ' .. it.name)
   end
   s.cmdUsed = false
-  s.freeRerolls = max(s.freeRerolls, has(s, 'midas') and 1 or 0) -- 갈림길 보너스로 받은 무료 새로고침은 남긴다
+  s.freeRerolls = max(s.freeRerolls, has(s, 'midas') and 1 or 0, (EXTRA and has(s, 'freeroll')) and 2 or 0) -- 갈림길 보너스로 받은 무료 새로고침은 남긴다
   local room = s.room or { kind = 'fight' }
   s.wave = roomWave(s, room)
   if includes(M.PEACE, room.kind) then
@@ -899,6 +970,7 @@ function M.rollAugs(s)
   local all = filter(A.AUGMENTS, function(a)
     return not has(s, a.id) and (not a.locked or includes(s.unlocked, 'a_' .. a.id)) and (not a.crest or includes(top, a.crest))
       and not (s.gacha and a.id == 'gate_east' and eastOwned(s) < GA.EAST_GATE)
+      and not (EXTRA and a.act and M.actOf(s.round) < 3 and a.act ~= M.actOf(s.round)) -- 확장: 막마다 나오는 문
   end)
   local only = s.queue[1] == 'goldaug' and 2 or s.augOnly
   local pool = all
@@ -948,6 +1020,14 @@ ctx = function(s)
     end,
     rand = function() return rand(s.rng) end,
     refreshShop = function() M.rollShop(s) end,
+    xp = function(n) s.xp = s.xp + n end,
+    bondHint = function() -- 인연 탐지: 무작위 인연 하나의 유닛 이름
+      if not BD then return end
+      local b = pick(s.rng, BD.BONDS)
+      local names = {}
+      for _, id in ipairs(b.units) do push(names, UNIT[id].name) end
+      push(s.notes, '인연의 실마리: ' .. table.concat(names, ' + '))
+    end,
   }
 end
 
@@ -975,7 +1055,7 @@ rollRewards = function(s, rare)
   local kinds = { 'unit', 'gold', 'item', 'train' }
   if (rare or rand(s.rng) < 0.3) and slotsOf(s) < 12 then push(kinds, 'slot') end
   local top = slice(topTraits(s), 2)
-  local tier = min(3, 1 + floor(s.round / 4))
+  local tier = min(EXTRA and 5 or 3, 1 + floor(s.round / 4))
   shuffle(s.rng, kinds)
   s.rewardChoices = {}
   for i = 1, min(3, #kinds) do

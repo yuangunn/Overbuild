@@ -225,7 +225,7 @@ function S.draw()
   if tab == 'gacha' then gachaTab(m) elseif tab == 'exchange' then exchangeTab(m) else unlockTab(m) end
   if rates then UI.frame(MX, MY, MS); G.minK = 1 / MS; ratesModal(); UI.unframe(); G.minK = 1 end
   if result then resultModal() end
-  UI.drawToasts(true, 30)
+  UI.drawToasts(VW - 4, 30)
 end
 
 function S.mousemoved(x, y) UI.mx, UI.my = x, y end

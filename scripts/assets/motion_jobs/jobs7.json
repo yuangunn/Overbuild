@@ -1,0 +1,112 @@
+[
+ {
+  "name": "drunkard_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/drunkard_8001.png",
+  "prompt": "An old drunken kung fu master attacks to the right. He sways and staggers forward with a wobbly drunken step, then suddenly throws a fast open palm strike to the right, holds that pose for a moment, then sways back to his starting stance, the wine gourd swinging on his belt. His clothes keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "knifethrower_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/knifethrower_8003.png",
+  "prompt": "A young martial arts heroine throws knives to the right. She pulls her hand back with silver knives between her fingers, then flings her arm forward toward the right in a fast sweeping throw, holds the follow-through pose for a moment, then returns to her starting pose. Her clothes keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "fanscholar_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/fanscholar_8005.png",
+  "prompt": "A young scholar attacks with an iron folding fan to the right. He snaps the fan open and swings it in a wide horizontal sweep toward the right while stepping forward, robe sleeves whipping, holds that pose for a moment, then returns to his starting pose. His clothes keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "poisoner_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/poisoner_8007.png",
+  "prompt": "A poison doctor throws poison to the right. He raises the green glowing vial, then hurls it forward toward the right with a sharp flick of the wrist while leaning forward, holds that pose for a moment, then returns to his starting pose. His clothes keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "swordsaint_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/swordsaint_8009.png",
+  "prompt": "An old sword master attacks to the right. He draws the straight sword back, then thrusts it forward toward the right in one swift lunge, white robe and long hair whipping forward, holds that pose for a moment, then returns to his starting pose. His clothes keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "spearman_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/spearman_8011.png",
+  "prompt": "An armored soldier attacks with a long spear to the right. He lowers the spear, then thrusts it hard forward toward the right while stepping forward, holds that pose for a moment, then pulls the spear back and returns to his starting stance holding it upright. His clothes keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "crossbowman_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/crossbowman_8013.png",
+  "prompt": "A crossbowman fires a crossbow to the right. He raises the crossbow, aims to the right and pulls the trigger, the crossbow kicks back from the recoil, then he lowers it and returns to his starting pose. His clothes keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "cavalry_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/cavalry_8015.png",
+  "prompt": "A mounted general charges to the right. The warhorse lunges forward to the right while the rider thrusts the long lance forward, holds that pose for a moment, then horse and rider return to their starting stance. The rider and horse keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "strategist_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/strategist_8017.png",
+  "prompt": "A calm strategist casts a wind spell to the right. He raises the white feather fan, then waves it forward toward the right in a wide graceful sweep, robe sleeves fluttering, holds that pose for a moment, then returns to his starting pose. His clothes keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ },
+ {
+  "name": "dualswords_s5",
+  "src": "~/broken-build-media/assets-gen/unit/raw/dualswords_8019.png",
+  "prompt": "A female general attacks with two swords to the right. She steps forward and slashes with the right sword, then quickly with the left sword in a crossing motion toward the right, ponytail whipping, holds that pose for a moment, then returns to her starting stance. Her clothes keep their colors and details the whole time. Nothing else is in the scene: no other characters, no enemies, no effects, no sparks, no smoke, no dust, no flying debris.",
+  "seed": 5,
+  "flf": true,
+  "length": 49,
+  "hi_lora": 0.7,
+  "hi_cfg": 3.0,
+  "steps": 8
+ }
+]
