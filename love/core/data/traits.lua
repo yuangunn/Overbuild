@@ -157,9 +157,9 @@ if require('core.extra').on then
   -- 무림: 기본 공격으로 내공을 쌓아(최대 8) 공격 속도를 올리고, 스킬을 쓰면 다 써서 그 스킬을 키운다
   T.wulin = {
     id = 'wulin', name = '무림', emoji = '🥋', color = '#e8a35a', tiers = { 2, 4 },
-    desc = { '무림 유닛은 내공 4로 시작하고 기본 공격마다 내공 +1 (최대 8). 내공 1당 공격 속도 +8%, 스킬 피해 +10%. 스킬을 쓰면 내공이 절반으로 준다.', '내공 6으로 시작, 내공 1당 공격 속도 +12%, 스킬 피해 +15%. 내공 6 이상이면 받는 피해 -35%, 흡혈 20%.' },
+    desc = { '무림 유닛은 내공 4로 시작하고 기본 공격마다 내공 +1 (최대 8). 내공 1당 공격 속도 +8%, 스킬 피해 +10%. 스킬을 쓰면 내공이 절반으로 준다.', '내공 6으로 시작, 내공 1당 공격 속도 +12%, 스킬 피해 +15%. 내공 6 이상이면 받는 피해 -20%, 흡혈 15%.' },
     mod = function(tier, x)
-      local P = tier > 1 and { start = 6, as = 0.12, sp = 0.15, dr = 0.65 } or { start = 4, as = 0.08, sp = 0.10 }
+      local P = tier > 1 and { start = 6, as = 0.12, sp = 0.15, dr = 0.8, ls = 0.15 } or { start = 4, as = 0.08, sp = 0.10 }
       local function setQi(f, q)
         local d = q - (f.st.qi or 0)
         f.st.qi = q
@@ -167,7 +167,7 @@ if require('core.extra').on then
         f.spell = f.spell + d * P.sp * x
         if P.dr then
           local on = q >= 6
-          if on ~= (f.st.qiOn or false) then f.lifesteal = f.lifesteal + (on and 0.2 or -0.2) * x; f.st.qiOn = on end
+          if on ~= (f.st.qiOn or false) then f.lifesteal = f.lifesteal + (on and P.ls or -P.ls) * x; f.st.qiOn = on end
           f.takenMult = on and P.dr or nil; f.glow = on and '#e8a35a' or ''
         end
       end
@@ -187,7 +187,7 @@ if require('core.extra').on then
     mod = function(tier, x) return {
       id = 'sanguo',
       onStart = function(b, side)
-        local P = tier > 1 and { atk = 0.4, armor = 60, rowAtk = 0.2 } or { atk = 0.2, armor = 30, rowAtk = 0.1 }
+        local P = tier > 1 and { atk = 0.35, armor = 50, rowAtk = 0.15 } or { atk = 0.2, armor = 30, rowAtk = 0.1 }
         local rows = {}
         for _, f in ipairs(b:alive(side)) do if is(f, 'sanguo') then f.atk = f.atk * (1 + P.atk * x); rows[f.y] = true end end
         for _, f in ipairs(b:alive(side)) do if rows[f.y] then f.armor = f.armor + P.armor * x; f.atk = f.atk * (1 + P.rowAtk * x) end end

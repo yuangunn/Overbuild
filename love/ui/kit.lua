@@ -121,7 +121,7 @@ M.CARD_W, M.CARD_H = 144, 192
 -- 상점 유닛 카드 틀 (원본 72×92를 9분할로 w×h에). 가격 1·2·3
 M.SHOP_W, M.SHOP_H = 100, 128
 function M.shopCard(cost, x, y, w, h)
-  M.nine('shop_' .. min(3, max(1, cost)), x, y, w or M.SHOP_W, h or M.SHOP_H, 14, 8)
+  M.nine('shop_' .. min(5, max(1, cost)), x, y, w or M.SHOP_W, h or M.SHOP_H, 14, 8)
 end
 
 -- 토스트: 양피지 띠 위에 한 줄 (icon이 있으면 글 앞에 16px 아이콘)

@@ -34,7 +34,12 @@ local STEPS = {
   [150] = function(s) s:shot('codex_recipe') end,
   [152] = function(s) s.cur.act({ act = 'tab', arg = 'hidden' }) end,
   [180] = function(s) s:shot('codex_hidden') end,
-  [182] = function(s)
+  [181] = function(s) -- 인연 탭: 셋을 찾은 것처럼 (저장하지 않는 진행 데이터)
+    require('ui.profile').get().bonds = { 'b_master', 'b_frost', 'b_gods' }
+    s.cur.act({ act = 'tab', arg = 'bond' })
+  end,
+  [196] = function(s) s:shot('codex_bond') end,
+  [198] = function(s)
     s.cur = require 'ui.prep'; s.cur.startSandbox() -- 진행 데이터는 Profile.use(…, true)라 저장되지 않는다
     local P = s.cur
     P.act({ act = 'sWave' })

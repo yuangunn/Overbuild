@@ -89,6 +89,11 @@ function M.clean(m)
   d.heat = heat
   for _, k in ipairs({ 'tokens', 'pity', 'pulls', 'gems', 'shards' }) do if type(d[k]) ~= 'number' or d[k] < 0 then d[k] = 0 end end
   d.gacha = d.gacha ~= false
+  if d.bonds ~= nil then -- 찾은 숨은 인연 (LÖVE판 확장). 없으면 만들지 않는다 (웹판과 같은 표)
+    local b = {}
+    for _, id in ipairs(type(d.bonds) == 'table' and d.bonds or {}) do if type(id) == 'string' then b[#b + 1] = id end end
+    d.bonds = b
+  end
   return d
 end
 

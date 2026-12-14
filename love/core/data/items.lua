@@ -495,6 +495,9 @@ for _, p in ipairs(M.POTIONS) do
   p.desc = ('유닛에 끌어다 놓으면 그 유닛의 %s이 영구히 +%d%%. 유닛의 아이템 칸을 쓰지 않고, 쓰면 사라진다'):format(p.stat, floor(p.n * 100 + 0.5))
   M.ITEM[p.id] = p
 end
+-- 훈련 교본 (확장의 훈련장 사건): 고른 유닛 하나의 모든 능력치 영구 +30% (u.bonus)
+M.ITEM.drillbook = { id = 'drillbook', name = '훈련 교본', emoji = '📖', tool = true, bonus = 0.3,
+  desc = '유닛에 끌어다 놓으면 그 유닛의 체력·공격력이 영구히 +30%. 유닛의 아이템 칸을 쓰지 않고, 쓰면 사라진다' }
 function M.isBase(id) return BASE[id] ~= nil end
 function M.recipeOf(a, b)
   for _, c in ipairs(M.COMBOS) do

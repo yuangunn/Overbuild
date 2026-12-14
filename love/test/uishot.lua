@@ -1,3 +1,4 @@
+local U = require 'core.data.units'
 -- 원정 화면 찍기 (love love --uishot): 선택지 숨기기 → 끌어서 사기 → 아이템 조합 미리보기 → 조합표. 진짜 저장은 쓰지 않는다
 local UI = require 'ui.ui'
 local R = require 'core.run'
@@ -80,7 +81,41 @@ local STEPS = {
     print('정렬 뒤:', names())
   end,
   [138] = function(s) s:shot('bench') end,
-  [140] = function(s) s.P.act({ act = 'recipe' }) end,
+  [141] = function(s) -- 숨은 인연: 삿갓 검객 + 검성을 판에 놓으면 컷인
+    local run = s.P.cur()
+    run.bonusSlots = (run.bonusSlots or 0) + 2
+    R.addUnit(run, 'swordsman', 1); R.addUnit(run, 'swordsaint', 1)
+    local n = #run.units
+    s.P.act({ act = 'unit', arg = run.units[n - 1].id }); s.P.act({ act = 'cell', arg = 6 })
+    s.P.act({ act = 'unit', arg = run.units[n].id }); s.P.act({ act = 'cell', arg = 7 })
+    local b = R.activeBonds(run)
+    print('켜진 인연:', b[1] and b[1].id, '이번 원정 기록:', table.concat(run.bondsSeen or {}, ','))
+    s.P.cutAt(1.2)
+  end,
+  [143] = function(s) s:shot('bond') end,
+  [145] = function(s) -- 4·5골드 카드 틀도 보이게
+    s.P.cutAt(nil)
+    local run = s.P.cur()
+    if U.UNIT.judge then run.shop[3], run.shop[4] = 'judge', 'ancientdragon' end
+  end,
+  [146] = function(s) -- 찜: 상점 첫 칸과 둘째 칸 유닛을 찜하고 새로고침을 누르면 확인 창
+    local run = s.P.cur()
+    run.want = { run.shop[1], 'archer', 'golem' }
+    s.P.mousemoved(4, 300)
+    s.P.act({ act = 'reroll' })
+  end,
+  [149] = function(s) s:shot('want') end,
+  [151] = function(s)
+    local run = s.P.cur()
+    local function key() local t = {}; for i, v in ipairs(run.shop) do t[i] = tostring(v) end return table.concat(t, ',') end
+    local before = key()
+    s.P.act({ act = 'rerollNo' })
+    assert(key() == before, '취소했는데 상점이 바뀜')
+    s.P.act({ act = 'reroll' }); s.P.act({ act = 'reroll' })
+    print('찜 확인 뒤 새로고침:', key() ~= before)
+    run.want = {}
+  end,
+  [153] = function(s) s.P.act({ act = 'recipe' }) end,
   [160] = function(s) s:shot('recipe') end,
   [162] = function(s) -- 떠돌이 상인 (물약 선반) — 갈림길에서 상인을 고른 것처럼
     s.P.act({ act = 'recipe' })
@@ -90,7 +125,21 @@ local STEPS = {
     print('상인 물건:'); for _, o in ipairs(run.offers or {}) do print('', o.kind, o.id, o.price) end
   end,
   [180] = function(s) s:shot('merchant') end,
-  [182] = function(s) -- 물약을 사서 유닛에 쓰기
+  [181] = function(s) -- 상인 창에서 '가방·판 보기': 소모품 겹치기, 기본 아이템 둘을 눌러 합치기
+    local run = s.P.cur()
+    run.items = { 'sword', 'crystal', 'p_hp', 'p_hp', 'remover', 'remover', 'remover', 'feather' }
+    s.P.act({ act = 'peek' })
+    s.P.mousemoved(4, 300) -- 설명창이 가리지 않게 마우스를 치운다
+  end,
+  [183] = function(s) s:shot('merchant_peek') end,
+  [185] = function(s)
+    local run = s.P.cur()
+    s.P.act({ act = 'item', arg = 1 }); s.P.act({ act = 'item', arg = 2 })
+    print('가방에서 조합:', table.concat(run.items, ','))
+    assert(run.items[#run.items] == 'spellspear', '대검+마나 수정 → 마력의 창이 아님')
+    s.P.act({ act = 'peekOff' })
+  end,
+  [186] = function(s) -- 물약을 사서 유닛에 쓰기
     local run = s.P.cur()
     for i, o in ipairs(run.offers) do if o.kind == 'tool' and o.id ~= I.REMOVER then assert(not R.buyOffer(run, i)); break end end
     local k = #run.items
@@ -107,8 +156,13 @@ local STEPS = {
     local A = require 'core.data.augments'
     run.augments = {}
     for i = 1, 25 do run.augments[i] = A.AUGMENTS[i].id end
-    run.queue, run.room, run.over = {}, nil, 'lose'
+    -- 정예 전리품: 배치 칸 / 아이템 두 개 / 확장 유닛
+    run.queue, run.room = { 'reward' }, nil
+    run.last = { kind = 'elite' }
+    run.rewardChoices = { { kind = 'slot' }, { kind = 'item', ids = { 'sword', 'crystal' } }, { kind = 'unit', tpl = U.UNIT.powderman and 'powderman' or 'archer', star = 1 } }
   end,
+  [190] = function(s) s:shot('reward') end,
+  [192] = function(s) local run = s.P.cur(); run.queue, run.room, run.over = {}, nil, 'lose' end,
   [200] = function(s) s:shot('end') end,
   [215] = function(s) for _, f in ipairs(s.files) do print(f) end; love.event.quit(0) end,
 }

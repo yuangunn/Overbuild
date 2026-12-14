@@ -241,7 +241,7 @@ M.ICON = {
 for k, v in pairs(TRAIT_ICON) do M.ICON[k] = v; M.ICON['crest_' .. k] = v end
 
 -- 세미도트 아이콘: assets/icons/<id>.png(32px)와 크기별 <id>@16·@64.png. 문장 증강체는 특성 그림, 보스 표시는 bossmark
-local ALIAS = { boss = 'bossmark' }
+local ALIAS = { boss = 'bossmark', drillbook = 'train' }
 local iconFile = {}
 local function semiIcon(id, size)
   local key = id .. '@' .. size
@@ -249,7 +249,10 @@ local function semiIcon(id, size)
     local base = ALIAS[id] or id:gsub('^crest_', '')
     local found = false
     -- 24px는 16px 그림을 1.5배(유닛과 같은 도트 크기)로
-    for _, p in ipairs({ ('assets/icons/%s@%d.png'):format(base, size), size == 24 and ('assets/icons/%s@16.png'):format(base) or nil, ('assets/icons/%s.png'):format(base) }) do
+    local tries = { ('assets/icons/%s@%d.png'):format(base, size) }
+    if size == 24 then tries[#tries + 1] = ('assets/icons/%s@16.png'):format(base) end
+    tries[#tries + 1] = ('assets/icons/%s.png'):format(base) -- 목록에 nil을 끼우면 ipairs가 거기서 멈춘다
+    for _, p in ipairs(tries) do
       if love.filesystem.getInfo(p) then found = p; break end
     end
     iconFile[key] = found

@@ -344,7 +344,8 @@ end
 
 local TIERS = { 1, 2, 3 }
 M.OWNED_BIAS = 0.3
-M.ENEMY_SCALE = 0.78
+M.ENEMY_SCALE = 0.68
+M.THEME_SLOT = 0.5
 if EXTRA then -- 확장: 1~5골드, 레벨 9까지 (docs/EXPANSION.md 2절)
   M.ODDS = { { 75, 25, 0, 0, 0 }, { 75, 25, 0, 0, 0 }, { 55, 35, 10, 0, 0 }, { 40, 40, 18, 2, 0 }, { 30, 38, 25, 7, 0 },
     { 22, 32, 32, 13, 1 }, { 15, 25, 35, 22, 3 }, { 10, 20, 30, 30, 10 }, { 5, 15, 25, 35, 20 } }
@@ -362,7 +363,7 @@ function M.rollShop(s, only)
       if EXTRA and has(s, 'goldenegg') and t == 5 and levelOf(s.xp).lv >= 4 then return odds[t] + 5 end -- 황금 알
       return odds[t]
     end)
-    local from = (i < 1 and #east > 0) and east or pool
+    local from = (i < 1 and #east > 0 and (not EXTRA or rand(s.rng) < M.THEME_SLOT)) and east or pool -- 확장: 테마 풀이 작아 ★이 쉬우니 첫 칸은 확률로
     local at = filter(from, function(x) return x.cost == tier end)
     -- 확장: 유닛이 많아 같은 유닛이 겹치기 어려우므로 칸마다 OWNED_BIAS 확률로 가진 유닛 중에서 (★ 올리기)
     if EXTRA and #at > 0 and rand(s.rng) < M.OWNED_BIAS then
@@ -498,6 +499,12 @@ function M.equip(s, idx, unitId)
   local u = unitById(s, unitId)
   if not u or idx < 1 or idx > #s.items then return nil end
   local pot = ITEM[s.items[idx]]
+  if pot.bonus then -- 훈련 교본: 그 유닛 전체 능력치를 영구히
+    table.remove(s.items, idx)
+    u.bonus = u.bonus + pot.bonus
+    push(s.notes, ('%s 영구 +%d%%'):format(UNIT[u.tpl].name, floor(pot.bonus * 100 + 0.5)))
+    return nil
+  end
   if pot.up then -- 물약: 그 유닛의 능력치를 영구히
     table.remove(s.items, idx)
     u.up = u.up or {}
@@ -525,6 +532,19 @@ function M.equip(s, idx, unitId)
   u.items = nx
   if made then push(s.notes, '조합! ' .. ITEM[made].name) end
   evoNote(s, u, was)
+  return nil
+end
+
+-- 가방에서 기본 아이템 둘을 바로 합친다 (i, j: 가방 칸). 합친 아이템은 가방 끝에
+function M.combineBag(s, i, j)
+  local a, b = s.items[i], s.items[j]
+  if not a or not b or i == j then return nil end
+  if not (I.isBase(a) and I.isBase(b)) then return '기본 아이템 둘만 합칠 수 있습니다' end
+  local made = I.recipeOf(a, b)
+  if not made then return nil end
+  table.remove(s.items, max(i, j)); table.remove(s.items, min(i, j))
+  push(s.items, made.id)
+  push(s.notes, '조합! ' .. made.name)
   return nil
 end
 

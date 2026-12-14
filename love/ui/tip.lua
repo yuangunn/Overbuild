@@ -68,7 +68,7 @@ function M.rows(key, run, meta)
     end
     -- 낀 아이템은 이름만 (설명까지 쓰면 셋이면 창이 화면을 넘는다 — 자세한 건 아이템 칸에 올려서)
     for _, it in ipairs(u.items) do extra[#extra + 1] = { t = 'p', s = I.ITEM[it].name, icon = it, c = '#dad45e' } end
-    extra[#extra + 1] = { t = 'p', s = ('판매 %d골드 · 눌러서 고르기 · 끌어서 옮기기'):format(R.sellValue(u)), c = DIM }
+    extra[#extra + 1] = { t = 'p', s = ('판매 %d골드 · 눌러서 고르기 · 끌어서 옮기기 · 오른쪽 클릭: 찜'):format(R.sellValue(u)), c = DIM }
     return unitRows(U.UNIT[u.tpl], u.star, extra, R.evoOf(u) ~= nil)
   end
   if k == 'n' then -- 샌드박스 팔레트: 아군·적 틀
@@ -80,12 +80,20 @@ function M.rows(key, run, meta)
     if t.skillName and t.skillName ~= '' then rows[#rows + 1] = { t = 'p', s = t.skillName .. ' — ' .. (t.skillDesc or ''), c = '#6dc2ca' } end
     return rows
   end
+  if k == 'b' then -- 숨은 인연 (확장)
+    local bd = require('core.data.bonds').BOND[v]
+    if not bd then return nil end
+    local names = {}
+    for _, id in ipairs(bd.units) do names[#names + 1] = U.UNIT[id].name end
+    return { { t = 'head', icon = 'charm', title = bd.name, tc = GOLD, tag = '숨은 인연', tagc = '#ff9d3c' },
+      { t = 'p', s = table.concat(names, ' + '), c = DIM }, { t = 'p', s = bd.desc } }
+  end
   if k == 't' then
     local rows
     if key[3] then rows = unitRows(U.UNIT[v], key[3], { { t = 'p', s = '눌러서 영입', c = DIM } }) -- 전리품 영입 카드: { 't', 틀, 성급 }
     else
       local full = run and not R.canAdd(run, v)
-      rows = unitRows(U.UNIT[v], 1, { { t = 'p', s = full and '자리가 없습니다 — 대기석 유닛을 상점으로 끌어 판매' or '눌러서 구매', c = full and BAD or DIM } })
+      rows = unitRows(U.UNIT[v], 1, { { t = 'p', s = (full and '자리가 없습니다 — 대기석 유닛을 상점으로 끌어 판매' or '눌러서 구매') .. ' · 오른쪽 클릭: 찜', c = full and BAD or DIM } })
     end
     if Spr.card(v, true) then table.insert(rows, 1, { t = 'art', id = v }) end -- 상점·영입: 맨 위에 카드 일러스트 배너
     return rows

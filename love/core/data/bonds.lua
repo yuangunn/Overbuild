@@ -47,6 +47,9 @@ M.BOND = {}
 for _, x in ipairs(M.BONDS) do M.BOND[x.id] = x end
 
 -- 판 위 유닛 틀 id 목록으로 켜진 인연
+M.BOND = {}
+for _, b in ipairs(M.BONDS) do M.BOND[b.id] = b end
+
 function M.active(tpls)
   local has = {}
   for _, id in ipairs(tpls) do has[id] = true end

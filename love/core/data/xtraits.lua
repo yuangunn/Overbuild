@@ -23,6 +23,24 @@ return function(M, T, is)
   end
   M.merge = merge
 
+  -- 동방(웹판에도 있는 특성): 확장에서는 적이 약해진 만큼 낮춘다 (웹판 수치는 traits.lua 그대로)
+  T.east.desc = { '동방 유닛 회피 20%. 기본 공격을 피하면 공격자에게 공격력 100% 반격, 동방 유닛 스킬 피해 +10%.', '동방 유닛 회피 30%, 반격 150% (치명 가능), 피할 때마다 마나 +15, 스킬 피해 +25%. 다른 아군도 회피 10%.' }
+  T.east.mod = function(tier, x) return {
+    id = 'east',
+    onStart = function(b, side)
+      for _, f in ipairs(b:alive(side)) do
+        local e = is(f, 'east')
+        f.dodge = f.dodge + (e and (tier > 1 and 0.3 or 0.2) or (tier > 1 and 0.1 or 0)) * x
+        if e then f.spell = f.spell + (tier > 1 and 0.25 or 0.1) * x end
+      end
+    end,
+    onDodge = function(b, f, src)
+      if not is(f, 'east') or not src.alive then return end
+      b:damage(f, src, f.atk * (tier > 1 and 1.5 or 1.0) * x, { kind = 'proc', canCrit = tier > 1 })
+      if tier > 1 and f.maxMana > 0 then f.mana = f.mana + 15 * f.manaGain end
+    end,
+  } end
+
   local function each(b, side, pred, fn) for _, f in ipairs(b:alive(side)) do if pred(f) then fn(f) end end end
   local function has(id) return function(f) return is(f, id) end end
   local function all() return true end
@@ -203,23 +221,24 @@ return function(M, T, is)
 
   -- ── 새 테마 (2/4명, 문 증강체 +1)
   add({ id = 'valhalla', name = '발할라', emoji = '🪓', color = '#8fb8de', tiers = { 2, 4 },
-    desc = { '아군이 쓰러질 때마다 발할라 유닛 공격력 +12% (누적).', '+25%씩, 발할라 유닛 흡혈 15%.' },
+    desc = { '아군이 쓰러질 때마다 발할라 유닛 공격력 +8% (누적).', '+15%씩, 발할라 유닛 흡혈 10%.' },
     mod = function(tier, x) return { id = 'valhalla',
-      onStart = function(b, side) if tier >= 2 then each(b, side, has('valhalla'), function(f) f.lifesteal = f.lifesteal + 0.15 * x end) end end,
-      onAllyDeath = function(b, dead) each(b, dead.side, has('valhalla'), function(f) f.atk = f.atk * (1 + (tier >= 2 and 0.25 or 0.12) * x) end) end } end })
+      onStart = function(b, side) if tier >= 2 then each(b, side, has('valhalla'), function(f) f.lifesteal = f.lifesteal + 0.1 * x end) end end,
+      onAllyDeath = function(b, dead) each(b, dead.side, has('valhalla'), function(f) f.atk = f.atk * (1 + (tier >= 2 and 0.15 or 0.08) * x) end) end } end })
   add({ id = 'tomb', name = '장례', emoji = '⚱️', color = '#d8b060', tiers = { 2, 4 },
-    desc = { '처음 쓰러지는 아군 하나가 1초 뒤 미라(체력 50%·공격력 60%)로 일어난다.', '둘이 일어나고 미라 체력 80%.' },
+    desc = { '장례 유닛 방어력 +20. 처음 쓰러지는 아군 둘이 1초 뒤 미라(체력 70%·공격력 80%)로 일어난다.', '방어력 +40, 셋이 일어나고 미라 체력 100%.' },
     mod = function(tier, x) return { id = 'tomb',
+      onStart = function(b, side) each(b, side, has('tomb'), function(f) f.armor = f.armor + (tier >= 2 and 40 or 20) * x end) end,
       onAllyDeath = function(b, dead)
         if dead.summoned then return end
         b.st_tomb = (b.st_tomb or 0) + 1
-        if b.st_tomb > (tier >= 2 and 2 or 1) then return end
-        b:later(1, function() b:summon(dead.side, Ux.MUMMY, dead.x, dead.y, { maxHp = dead.maxHp * (tier >= 2 and 0.8 or 0.5) * x, atk = dead.atk * 0.6, range = dead.range, as = dead.as }) end)
+        if b.st_tomb > (tier >= 2 and 3 or 2) then return end
+        b:later(1, function() b:summon(dead.side, Ux.MUMMY, dead.x, dead.y, { maxHp = dead.maxHp * (tier >= 2 and 1 or 0.7) * x, atk = dead.atk * 0.8, range = dead.range, as = dead.as }) end)
       end } end })
   add({ id = 'plunder', name = '약탈', emoji = '🏴‍☠️', color = '#e8c040', tiers = { 2, 4 },
-    desc = { '이기면 골드 +1, 약탈 유닛 공격력 +10%.', '이기면 골드 +3, 공격력 +25%.' },
+    desc = { '이기면 골드 +1, 약탈 유닛 공격력 +30%, 치명타 확률 +15%.', '이기면 골드 +3, 공격력 +60%, 치명타 확률 +25%.' },
     mod = function(tier, x) return { id = 'plunder',
-      onStart = function(b, side) each(b, side, has('plunder'), function(f) f.atk = f.atk * (1 + (tier >= 2 and 0.25 or 0.1) * x) end) end } end })
+      onStart = function(b, side) each(b, side, has('plunder'), function(f) f.atk = f.atk * (1 + (tier >= 2 and 0.6 or 0.3) * x); f.crit = f.crit + (tier >= 2 and 0.25 or 0.15) * x end) end } end })
   add({ id = 'epic', name = '영웅시', emoji = '🏛️', color = '#7ec8ff', tiers = { 2, 4 },
     desc = { '이번 원정의 연승마다 영웅시 유닛 공격력·체력 +5% (최대 6연승).', '연승마다 +10%, 영웅시 유닛 치명타 확률 +20%.' },
     mod = function(tier, x) return { id = 'epic',

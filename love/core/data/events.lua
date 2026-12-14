@@ -75,7 +75,10 @@ M.EVENTS = {
         for _, u in ipairs(c.s.units) do if u.pos ~= nil then u.bonus = u.bonus + 0.12 end end
         return '전원 +12%'
       end },
-      { label = '혼자 훈련한다', desc = '가장 강한 배치 유닛 하나 영구 +30%.', can = hasBoard, apply = function(c)
+      require('core.extra').on and { label = '혼자 훈련한다', desc = '훈련 교본을 얻는다. 원하는 유닛에게 끌어다 쓰면 영구 +30%.', apply = function(c)
+        c.addItem('drillbook')
+        return '훈련 교본을 얻었다. 강하게 만들 유닛에게 끌어다 놓으세요'
+      end } or { label = '혼자 훈련한다', desc = '가장 강한 배치 유닛 하나 영구 +30%.', can = hasBoard, apply = function(c)
         local u = c.best()
         u.bonus = u.bonus + 0.3
         return '한 명이 크게 강해졌다. +30%'

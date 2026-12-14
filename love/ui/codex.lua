@@ -10,6 +10,7 @@ local A = require 'core.data.augments'
 local I = require 'core.data.items'
 local U = require 'core.data.units'
 local EVOS = require 'core.data.evolutions'
+local BD = require('core.extra').on and require 'core.data.bonds' or nil
 
 local C = {}
 local VW = Page.VW
@@ -54,6 +55,35 @@ local function resonances(m)
     else
       G.txt('？？？', x + 12, y + 46, 12, DIM, 1, { align = 'left' })
       G.txt('아직 발견하지 못했습니다.', x + 12, y + 66, 12, DIM, 1, { align = 'left', bold = false })
+    end
+  end
+end
+
+-- 숨은 인연 (확장): 함께 두면 켜지는 유닛 묶음. 찾기 전에는 유닛도 효과도 ？？？
+local function bonds(m)
+  note('정해진 유닛들이 함께 판에 있으면 깨어나는 숨은 효과입니다. 찾기 전에는 누구인지도 보이지 않습니다.')
+  local found = m.bonds or {}
+  for i, bd in ipairs(BD.BONDS) do
+    local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+    local x, y, w, h = 24 + col * 308, 124 + row * 102, 296, 94
+    local f = has(found, bd.id)
+    G.color(f and '#30346d' or '#140c1c', f and 0.85 or 0.7); lg.rectangle('fill', x, y, w, h)
+    G.color(f and GOLD or '#30346d'); lg.rectangle('line', x + 0.5, y + 0.5, w - 1, h - 1)
+    if f then
+      G.txt(bd.name, x + 10, y + 12, 12, GOLD, 1, { align = 'left' })
+      local px = x + w - 10
+      for k = #bd.units, 1, -1 do -- 오른쪽 위에 유닛 머리
+        local id = bd.units[k]
+        px = px - 34
+        lg.setScissor(px, y + 4, 32, 30)
+        lg.setColor(1, 1, 1); Spr.draw(id, 0, px + 16, y + 4 + Spr.cell(id) * 0.62, Spr.cell(id), Spr.flipFor(id, 0))
+        lg.setScissor()
+        UI.hit({ x = px, y = y + 4, w = 32, h = 30, tip = { 't', id }, key = 'bu:' .. i .. k })
+      end
+      G.para(bd.desc, x + 10, y + 40, w - 20, 12, TXT, 1, { lead = 13, bold = false })
+    else
+      G.txt('？？？', x + 12, y + 30, 12, DIM, 1, { align = 'left' })
+      G.txt('아직 발견하지 못했습니다.', x + 12, y + 50, 12, DIM, 1, { align = 'left', bold = false })
     end
   end
 end
@@ -146,8 +176,13 @@ function C.draw()
   for _, r in ipairs(I.RELICS) do if has(m.seen, r.id) then nr = nr + 1 end end
   for _, r in ipairs(I.RADIANTS) do if has(m.seen, r.id) then nd = nd + 1 end end
   Page.backdrop()
-  Page.header('도감', { { ('숨은 아이템 %d/%d'):format(nr + nd, #I.RELICS + #I.RADIANTS) }, { ('공명 %d/%d'):format(#m.found, #A.RESONANCES), GOLD } })
+  local badges = { { ('숨은 아이템 %d/%d'):format(nr + nd, #I.RELICS + #I.RADIANTS) }, { ('공명 %d/%d'):format(#m.found, #A.RESONANCES), GOLD } }
   local tabs = { { 'res', '공명' }, { 'evo', '★3 진화' }, { 'recipe', '조합표' }, { 'hidden', '숨은 아이템' } }
+  if BD then
+    table.insert(badges, 1, { ('인연 %d/%d'):format(#(m.bonds or {}), #BD.BONDS), '#ff9d3c' })
+    tabs[#tabs + 1] = { 'bond', '인연' }
+  end
+  Page.header('도감', badges)
   for i, t in ipairs(tabs) do
     local x, on = 24 + (i - 1) * 118, tab == t[1]
     G.color(on and '#30346d' or '#140c1c', on and 1 or 0.7); lg.rectangle('fill', x, 66, 112, 26)
@@ -155,7 +190,7 @@ function C.draw()
     G.txt(t[2], x + 56, 79, 12, on and GOLD or (UI.isHover('tab:' .. t[1]) and TXT or DIM), 1)
     UI.hit({ x = x, y = 66, w = 112, h = 26, act = 'tab', arg = t[1], key = 'tab:' .. t[1] })
   end
-  if tab == 'res' then resonances(m) elseif tab == 'evo' then evolutions(m) elseif tab == 'recipe' then recipes(m) else hidden(m) end
+  if tab == 'res' then resonances(m) elseif tab == 'evo' then evolutions(m) elseif tab == 'recipe' then recipes(m) elseif tab == 'bond' then bonds(m) else hidden(m) end
   UI.drawToasts(VW - 4, 64)
   Page.tips(m)
 end
