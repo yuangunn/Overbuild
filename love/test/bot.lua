@@ -61,7 +61,9 @@ function M.turn(s, smart)
     for _, u in ipairs(R.boardOf(s)) do if #u.items < 3 then cand[#cand + 1] = u end end
     local t = B.sort(cand, function(a, b) return val(b) - val(a) end)[1]
     if not t then break end
+    local before = #s.items
     R.equip(s, 1, t.id)
+    if #s.items == before then break end -- 끼울 수 없는 것(뽑기 원정의 회수기 같은 도구)이 맨 앞이면 멈춘다
   end
   while #R.benchOf(s) > 6 do
     R.sell(s, B.sort(R.benchOf(s), function(a, b) return val(a) - val(b) end)[1].id)

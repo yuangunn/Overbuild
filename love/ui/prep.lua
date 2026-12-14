@@ -667,7 +667,7 @@ local function leftColumn(s)
   for _, id in ipairs(s.augments) do list[#list + 1] = { id, { 'a', id }, 'aug:' .. id } end
   for _, r in ipairs(R.activeRes(s)) do list[#list + 1] = { r.id, { 'r', r.id }, 'res:' .. r.id, true } end
   if #list == 0 then
-    txt('증강체는 1라운드 뒤에', 12, y + 8, DIM, { bold = false, align = 'left' }); y = y + 22
+    txt('증강체는 ' .. R.AUG_ROUNDS[1] .. '라운드 뒤에', 12, y + 8, DIM, { bold = false, align = 'left' }); y = y + 22
   else
     for i, e in ipairs(list) do
       local ix, iy = 10 + ((i - 1) % 6) * 28, y + floor((i - 1) / 6) * 28
@@ -1224,8 +1224,10 @@ end
 
 local function augModal(s)
   local gold = s.queue[1] == 'goldaug'
-  modalTitle(gold and '정예 조우 보상' or '증강체 선택',
-    gold and '골드 등급 증강체 하나를 고르세요.' or s.pity > 0 and '역전의 기회 — 실버 등급이 거의 나오지 않습니다' or '하나를 고르세요. 빛나는 카드는 지금 가진 증강체와 공명합니다.')
+  local theme = s.queue[1] == 'theme' and s.themeOrigins
+  modalTitle(theme and '테마 선택' or gold and '정예 조우 보상' or '증강체 선택',
+    theme and '이번 원정에 나올 테마와 출신 넷을 고르세요. 끝까지 바뀌지 않고, 다른 테마는 나오지 않습니다.'
+    or gold and '골드 등급 증강체 하나를 고르세요.' or s.pity > 0 and '역전의 기회 — 실버 등급이 거의 나오지 않습니다' or '하나를 고르세요. 빛나는 카드는 지금 가진 증강체와 공명합니다.')
   local pos = cardRow(#s.augChoices, 70, #s.augChoices > 3 and 8 or 12)
   for i, id in ipairs(s.augChoices) do
     local a = A.AUG[id]
@@ -1249,6 +1251,12 @@ local function augModal(s)
     white(al); Spr.icon(id, x + CW / 2, y + 50, 64) -- 64px 그림 1:1 (틀 1.5배 → 화소 3칸)
     G.txt(a.name, x + CW / 2, y + 86, 12, RAR_C[a.rarity], al)
     G.para(a.desc, x + 14, y + 98, CW - 28, SM, TXT, al, { align = 'center', lead = 8 })
+    -- 테마 고르기: 카드 아래에 이 원정의 출신 넷 (두 줄)
+    for k, o in ipairs(theme and theme[id] or {}) do
+      local ox, oy = x + 10 + ((k - 1) % 2) * 70, y + CH + 11 + floor((k - 1) / 2) * 18
+      white(al); Spr.icon(o, ox, oy, 16)
+      G.txt(T.TRAITS[o].name, ox + 11, oy, SM, T.TRAITS[o].color, al, { align = 'left' })
+    end
     -- 공명 표시는 카드 아래
     local hy = y + CH + 4
     for _, r in ipairs(now) do

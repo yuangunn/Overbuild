@@ -334,7 +334,7 @@ if require('core.extra').on then
   local function gate(theme, name, emoji, tname)
     M.AUGMENTS[#M.AUGMENTS + 1] = {
       id = 'gate_' .. theme, name = name, emoji = emoji, rarity = 3, fit = { theme },
-      desc = tname .. ' 유닛이 상점에 나오기 시작하고, 상점 첫 칸은 늘 ' .. tname .. ' 유닛이다. ' .. tname .. ' 특성 개수 +1, ' .. tname .. ' 유닛 체력·공격력 +50%. 지금 ' .. tname .. ' 유닛 ★2 하나가 합류하고 상점을 새로 채운다.',
+      desc = '원정 내내 ' .. tname .. ' 유닛이 상점에 나온다. ' .. tname .. ' 특성 +1, ' .. tname .. ' 유닛 체력·공격력 +50%. ' .. tname .. ' ★2 하나와 시작.',
       mod = function() return {
         id = 'gate_' .. theme,
         onStart = function(b, side) for _, f in ipairs(b:alive(side)) do if T.is(f, theme) then f.maxHp = f.maxHp * 1.5; f.atk = f.atk * 1.5 end end end,
@@ -353,10 +353,10 @@ if require('core.extra').on then
   gate('tomb', '사막의 부름', '⚱️', '장례')
   gate('plunder', '대양의 부름', '🏴‍☠️', '약탈')
   gate('epic', '올림포스의 부름', '🏛️', '영웅시')
-  -- 막마다 나오는 문: 1막 동방·북유럽·해적, 2막 무협·사막·그리스, 3막부터 전부 (run.rollAugs)
+  -- 문은 원정 처음 테마 고르기에서만 나온다 (run.rollAugs). 상점 첫 칸은 run.THEME_SLOT 확률로 테마 유닛
   for _, a in ipairs(M.AUGMENTS) do
-    local act = ({ gate_east = 1, gate_valhalla = 1, gate_plunder = 1, gate_wulin = 2, gate_tomb = 2, gate_epic = 2, gate_sanguo = 3 })[a.id]
-    if act then a.act = act end
+    local tname = a.id:sub(1, 5) == 'gate_' and ({ gate_east = '동방' })[a.id]
+    if tname then a.desc = '원정 내내 ' .. tname .. ' 유닛이 상점에 나온다. ' .. tname .. ' 특성 +1, ' .. tname .. ' 유닛 체력·공격력 +50%. ' .. tname .. ' ★2 하나와 시작.' end
   end
   require('core.data.xaugs')(M, U, T) -- 새 증강체 18 (docs/EXPANSION.md)
 end

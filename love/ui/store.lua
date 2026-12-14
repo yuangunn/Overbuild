@@ -18,6 +18,7 @@ local MX, MY, MS = 0, 0, 1.5
 local TXT, DIM, GOLD, GOOD, SKY = '#deeed6', '#8595a1', '#dad45e', '#6daa2c', '#6dc2ca'
 local floor, min, max = math.floor, math.min, math.max
 local tab, back, press, result, rates, clock = 'gacha', nil, nil, nil, false, 0
+local exTier = 1 -- 교환소에서 보는 등급
 
 local function txt(s, x, y, col, o) return G.txt(s, x, y, 12, col or TXT, 1, o) end
 local function ltxt(s, x, y, col, bold) return G.txt(s, x, y, 12, col or TXT, 1, { align = 'left', bold = bold ~= false }) end
@@ -45,6 +46,7 @@ function S.act(r)
     Game = back or require 'ui.title'
     if Game.enter and Game ~= require 'ui.prep' then Game.enter() end
   elseif a == 'tab' then tab = v; Sound.sfx('click')
+  elseif a == 'exTier' then exTier = v; Sound.sfx('click')
   elseif a == 'rates' then rates = true; Sound.sfx('click')
   elseif a == 'draw' then
     local res, err = Meta.draw(m, v, rnd)
@@ -117,27 +119,39 @@ local function gachaTab(m)
   K.panel(x - 8, 48, 296, 380)
   txt(('해금 %d / %d'):format(owned(m), #GA.POOL), x + 140, 76, TXT)
   local left = GA.PITY - m.pity
-  txt(('영웅 확정까지 %d회'):format(left), x + 140, 98, left <= 10 and GOLD or DIM)
+  txt(('%s 확정까지 %d회'):format(GA.RARITY[#GA.RARITY].name, left), x + 140, 98, left <= 10 and GOLD or DIM)
   UI.button('draw1', x + 10, 124, 260, ('1회 뽑기  별조각 %d'):format(GA.COST1), { act = 'draw', arg = 1, off = m.shards < GA.COST1 })
   UI.button('draw10', x + 10, 164, 260, ('10회 뽑기  별조각 %d'):format(GA.COST10), { act = 'draw', arg = 10, off = m.shards < GA.COST10, red = true })
-  txt('10회: 희귀 이상 1개 보장', x + 140, 210, DIM, { bold = false })
+  txt(('10회: %s 이상 1개 보장'):format(GA.RARITY[GA.FLOOR10].name), x + 140, 210, DIM, { bold = false })
   UI.button('rates', x + 10, 234, 260, '확률표 보기', { act = 'rates' })
   txt(('누적 %d회'):format(m.pulls), x + 140, 300, DIM, { bold = false })
   G.txt('별조각은 원정이 끝날 때 받습니다', VW / 2, 460, 12, DIM, 1, { bold = false })
 end
 
 local function exchangeTab(m)
-  G.txt(('증표로 원하는 캐릭터를 바로 해금합니다 · 보유 증표 %d'):format(m.tokens), VW / 2, 44, 12, DIM, 1, { bold = false })
-  for i, id in ipairs(GA.POOL) do
-    local col, row = (i - 1) % 5, floor((i - 1) / 5)
-    local x, y = VW / 2 - 400 + col * 160, 62 + row * 228
+  G.txt(('증표로 원하는 캐릭터를 바로 해금합니다 · 보유 증표 %d'):format(m.tokens), VW / 2, 40, 12, DIM, 1, { bold = false })
+  local nr = #GA.RARITY
+  for r = 1, nr do -- 등급 탭: 이름 (해금 수 / 인원)
+    local ids, own = GA.byRarity(r), 0
+    for _, id in ipairs(ids) do if Meta.owns(m, id) then own = own + 1 end end
+    local w = 120
+    local x = VW / 2 - nr * (w + 6) / 2 + (r - 1) * (w + 6)
+    local on = exTier == r
+    G.color(on and '#30346d' or '#1c2050', on and 1 or 0.7); lg.rectangle('fill', x, 54, w, 22)
+    txt(('%s  %d/%d'):format(GA.RARITY[r].name, own, #ids), x + w / 2, 65, on and GA.RARITY[r].color or DIM)
+    UI.hit({ x = x, y = 54, w = w, h = 22, key = 'exTier:' .. r, act = 'exTier', arg = r })
+  end
+  local ids = GA.byRarity(min(exTier, nr))
+  local cols = min(8, #ids)
+  for i, id in ipairs(ids) do
+    local col, row = (i - 1) % 8, floor((i - 1) / 8)
+    local x, y = VW / 2 - cols * 58 + col * 116, 88 + row * 196
     local own = Meta.owns(m, id)
-    unitCard(id, x + 30, y, not own)
-    local r = GA.rarity(id)
-    if own then txt('해금됨', x + 80, y + 168, GOOD)
+    unitCard(id, x + 8, y, not own)
+    if own then txt('해금됨', x + 58, y + 166, GOOD)
     else
-      local price = GA.RARITY[r].price
-      UI.button('ex:' .. id, x + 20, y + 156, 120, '증표 ' .. price, { act = 'ex', arg = id, off = m.tokens < price })
+      local price = GA.RARITY[GA.rarity(id)].price
+      UI.button('ex:' .. id, x + 8, y + 154, 100, '증표 ' .. price, { act = 'ex', arg = id, off = m.tokens < price })
     end
   end
 end
@@ -163,17 +177,22 @@ local function ratesModal()
   K.panel(110, 30, 420, 300)
   txt('확률표 · 상시 모집', MW / 2, 50, GOLD)
   local y = 72
-  for r = 1, 3 do
+  local nr = #GA.RARITY
+  for r = 1, nr do
     local d, ids = GA.RARITY[r], GA.byRarity(r)
-    ltxt(('%s  %g%%'):format(d.name, d.rate * 100), 132, y, d.color)
+    ltxt(('%s  %.1f%%'):format(d.name, d.rate * 100), 132, y, d.color)
     local each = d.rate * 100 / #ids
     local names = {}
     for _, id in ipairs(ids) do names[#names + 1] = U.UNIT[id].name end
-    G.para(table.concat(names, ', ') .. (' (각 %.2f%%)'):format(each), 232, y - 6, 280, 8, TXT, 1, { bold = false, lead = 10 })
-    y = y + (r == 3 and 46 or 34)
+    local who = #ids <= 6 and table.concat(names, ', ') or (#ids .. '명 (교환소에서 볼 수 있음)') -- 많으면 이름 대신 인원
+    G.para(who .. (' · 한 명 %.2f%%'):format(each), 232, y - 6, 280, 8, TXT, 1, { bold = false, lead = 10 })
+    y = y + (nr > 3 and 26 or r == 3 and 46 or 34)
   end
-  G.para(('· 10회 뽑기는 앞 9칸에 희귀 이상이 없으면 마지막 칸이 희귀 이상입니다.\n· 영웅 없이 %d회째가 되면 그 뽑기는 영웅입니다(천장).\n· 겹치면 증표: 일반 %d · 희귀 %d · 영웅 %d개. 교환소에서 %d · %d · %d개로 원하는 캐릭터를 해금합니다.\n· 별조각은 게임을 해서만 얻습니다(결제 없음).'):format(
-    GA.PITY, GA.RARITY[1].token, GA.RARITY[2].token, GA.RARITY[3].token, GA.RARITY[1].price, GA.RARITY[2].price, GA.RARITY[3].price),
+  local tk, pr = {}, {}
+  for r = 1, nr do tk[r] = GA.RARITY[r].name .. ' ' .. GA.RARITY[r].token; pr[r] = GA.RARITY[r].price end
+  local top, fl = GA.RARITY[nr].name, GA.RARITY[GA.FLOOR10].name
+  G.para(('· 10회 뽑기는 앞 9칸에 %s 이상이 없으면 마지막 칸이 %s 이상입니다.\n· %s 없이 %d회째가 되면 그 뽑기는 %s입니다(천장).\n· 겹치면 증표: %s개. 교환소에서 %s개로 원하는 캐릭터를 해금합니다.\n· 별조각은 게임을 해서만 얻습니다(결제 없음).'):format(
+    fl, fl, top, GA.PITY, top, table.concat(tk, ' · '), table.concat(pr, ' · ')),
     132, y + 4, 380, 8, DIM, 1, { bold = false, lead = 11 })
   G.txt('눌러서 닫기', MW / 2, 314, 8, DIM, 1, { bold = false })
 end
@@ -193,7 +212,7 @@ local function resultModal()
     local p = min(1, max(0, (clock - result.t0 - (i - 1) * 0.12) / 0.25))
     if p > 0 then
       lg.push(); lg.translate(cx, cy + 64); lg.scale(p, 1); lg.translate(-50, -64)
-      if x.rarity == 3 then lg.setBlendMode('add'); G.color('#d77bba', 0.35 + 0.15 * math.sin(clock * 6)); lg.rectangle('fill', -6, -6, 112, 140); lg.setBlendMode('alpha') end
+      if x.rarity == #GA.RARITY then lg.setBlendMode('add'); G.color(GA.RARITY[x.rarity].color, 0.35 + 0.15 * math.sin(clock * 6)); lg.rectangle('fill', -6, -6, 112, 140); lg.setBlendMode('alpha') end
       unitCard(x.id, 0, 0, false)
       lg.pop()
       if p >= 1 then
@@ -205,8 +224,9 @@ local function resultModal()
   local dup = false
   for _, x in ipairs(list) do if not x.new then dup = true end end
   if done and dup then -- 겹친 캐릭터가 바뀐 증표의 쓰임새
-    txt(('이미 가진 캐릭터는 증표로 바뀝니다 · 증표로 교환소에서 원하는 캐릭터를 해금 (일반 %d · 희귀 %d · 영웅 %d개)'):format(
-      GA.RARITY[1].price, GA.RARITY[2].price, GA.RARITY[3].price), VW / 2, VH - 40, SKY, { bold = false })
+    local pr = {}
+    for r = 1, #GA.RARITY do pr[r] = GA.RARITY[r].name .. ' ' .. GA.RARITY[r].price end
+    txt('이미 가진 캐릭터는 증표로 바뀝니다 · 증표로 교환소에서 원하는 캐릭터를 해금 (' .. table.concat(pr, ' · ') .. '개)', VW / 2, VH - 40, SKY, { bold = false })
   end
   txt(done and '눌러서 닫기' or '누르면 모두 펼치기', VW / 2, VH - 20, DIM, { bold = false })
 end

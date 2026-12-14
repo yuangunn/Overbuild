@@ -1,5 +1,5 @@
 local U = require 'core.data.units'
--- 원정 화면 찍기 (love love --uishot): 선택지 숨기기 → 끌어서 사기 → 아이템 조합 미리보기 → 조합표. 진짜 저장은 쓰지 않는다
+-- 원정 화면 찍기 (love love --uishot): 사령관 → 테마 선택 → 선택지 숨기기 → 끌어서 사기 → 아이템 조합 미리보기 → 조합표. 진짜 저장은 쓰지 않는다
 local UI = require 'ui.ui'
 local R = require 'core.run'
 local I = require 'core.data.items'
@@ -27,7 +27,9 @@ local STEPS = {
   [77] = function(s) Settings.open = true end,
   [80] = function(s) s:shot('settings') end,
   [82] = function(s) Settings.open = false end,
-  [110] = function(s) s:shot('hint_buy') end,
+  [84] = function(s) s:shot('theme') end, -- 사령관 고르기 연출(0.43초)이 끝난 뒤
+  [86] = function(s) local a = s.P.cur().augChoices[1]; s.P.act({ act = 'pickAug', arg = a, key = 'pickAug:' .. a }) end,
+  [116] = function(s) s:shot('hint_buy') end,
   [120] = function(s) -- 상점 첫 카드를 판 칸으로 끌어 놓기
     local run = s.P.cur()
     run.gold = 50

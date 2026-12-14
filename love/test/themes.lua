@@ -1,4 +1,4 @@
--- 테마의 문 균형: 첫 증강체로 문을 강제로 골라 공명 봇(smart)으로 N판씩 둔다. 문 없음·동방·무림·삼국을 견준다.
+-- 테마의 문 균형: 원정 처음 테마 고르기에서 문을 강제로 골라 공명 봇(smart)으로 N판씩 둔다. any = 나온 셋 가운데 봇이 고른 것
 -- 저장소 맨 위에서: luajit love/test/themes.lua [판 수(기본 300)] [첫 시드(기본 1)]
 if not package.path:find('love/?.lua', 1, true) then package.path = 'love/?.lua;' .. package.path end
 local R = require 'core.run'
@@ -6,20 +6,21 @@ local Bot = require 'test.bot'
 local U = require 'core.data.units'
 
 local N, S0 = tonumber(arg[1]) or 300, tonumber(arg[2]) or 1
-local ONLY = arg[3] -- 'none,gate_east' 처럼 일부 문만
-local GATES = { 'none', 'gate_east', 'gate_wulin', 'gate_sanguo', 'gate_valhalla', 'gate_tomb', 'gate_plunder', 'gate_epic' }
+local ONLY = arg[3] -- 'any,gate_east' 처럼 일부 문만
+local GATES = { 'any', 'gate_east', 'gate_wulin', 'gate_sanguo', 'gate_valhalla', 'gate_tomb', 'gate_plunder', 'gate_epic' }
 
 local function play(gate, seed)
   local s = R.newRun({ unlocked = {} }, seed)
-  local forced = gate == 'none'
   local themed = 0 -- 판에 올린 테마 유닛 (마지막 라운드)
+  if s.queue[1] == 'commander' then R.pickCmd(s, s.cmdChoices[1]) end
+  if gate ~= 'any' and s.queue[1] == 'theme' then -- 출신은 첫 카드 것을 쓴다
+    local first = s.augChoices[1]
+    s.themeOrigins[gate] = s.themeOrigins[first]
+    s.augChoices[1] = gate
+    R.pickAug(s, gate)
+  end
   for _ = 1, 60 do
     if s.over then break end
-    if not forced and R.isAugQ(s.queue[1]) then
-      s.augChoices[1] = gate
-      R.pickAug(s, gate)
-      forced = true
-    end
     Bot.pick(s, true)
     if s.over then break end
     Bot.turn(s, true)

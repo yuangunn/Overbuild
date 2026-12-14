@@ -126,6 +126,11 @@ function M.rows(key, run, meta)
   if k == 'a' then
     local a = A.AUG[v]
     local rows = { { t = 'head', icon = v, title = a.name, tc = M.RAR_C[a.rarity], tag = M.RARITY[a.rarity], tagc = M.RAR_C[a.rarity] }, { t = 'p', s = a.desc } }
+    if run and run.origins and v:sub(1, 5) == 'gate_' and R.includes(run.augments, v) then -- 테마 고르기에서 함께 정한 출신 넷
+      local ns = {}
+      for _, o in ipairs(run.origins) do ns[#ns + 1] = T.TRAITS[o].name end
+      rows[#rows + 1] = { t = 'p', s = '이번 원정 출신: ' .. table.concat(ns, ' · '), c = GOLD }
+    end
     for _, r in ipairs(A.RESONANCES) do
       if r.pair[1] == v or r.pair[2] == v then rows[#rows + 1] = { t = 'p', s = '공명 짝: ' .. A.AUG[other(r, v)].name, c = DIM, icon = other(r, v) } end
     end

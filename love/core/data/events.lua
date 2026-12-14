@@ -154,5 +154,7 @@ M.EVENTS = {
 }
 M.EVENT = {}
 for _, e in ipairs(M.EVENTS) do M.EVENT[e.id] = e end
+-- 확장: 테마는 원정 처음에 하나만 고르므로 동방 상인은 문을 팔지 않는다
+if require('core.extra').on then table.remove(M.EVENT.eastern.choices, 1) end
 
 return M

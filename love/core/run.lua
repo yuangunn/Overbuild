@@ -23,6 +23,7 @@ local UNIT, UNITS, AUG, ITEM = U.UNIT, U.UNITS, A.AUG, I.ITEM
 local M = {}
 M.MAX_ROUND = 15
 M.AUG_ROUNDS = { 1, 4, 7, 10, 13 }
+if EXTRA then M.AUG_ROUNDS = { 4, 7, 10, 13 } end -- 확장: 1라운드 증강체 자리는 원정 처음 테마 고르기
 M.BENCH = 8
 M.ROWS = 4
 -- 지휘 레벨 (TFT의 경험치 구매): 라운드마다 경험치 2, 4골드로 4를 더 산다. 레벨 + 2 = 배치 칸.
@@ -221,30 +222,29 @@ local function evoNote(s, u, was)
   if e and not was then push(s.notes, '진화! ' .. UNIT[u.tpl].name .. ' — ' .. e.name) end
 end
 function M.sellValue(u) return UNIT[u.tpl].cost * 3 ^ (u.star - 1) end
--- 테마 유닛(동방)은 그 테마의 프리즘 증강체를 고른 원정에서만 나온다
+-- 테마 유닛은 그 테마의 문(프리즘 증강체)을 고른 원정에서만 나온다
 -- 뽑기 원정(s.gacha)은 뽑기 캐릭터(core/data/gacha.lua)도 해금해야 나온다
--- 확장: 막마다 상점에 나오는 출신 4개 (테마 유닛·출신 없는 유닛·샌드박스·무한 원정은 늘)
-M.ACT_ORIGINS = { { elf = true, beast = true, dwarf = true, celestial = true }, { dwarf = true, celestial = true, undead = true, dragon = true }, { undead = true, dragon = true, elf = true, beast = true } }
-local ORIGIN = { elf = true, beast = true, dwarf = true, celestial = true, undead = true, dragon = true }
-function M.actOf(round) return round <= 5 and 1 or round <= 10 and 2 or round <= MAX_ROUND and 3 or 4 end
-local function inAct(s, t)
-  if not EXTRA or t.theme or s.sandbox then return true end
-  local act = M.ACT_ORIGINS[M.actOf(s.round)]
-  if not act then return true end
+-- 확장: 원정 처음 테마 고르기에서 출신 6개 가운데 4개(s.origins)를 정하고 끝까지 그 출신만 나온다.
+-- 테마 유닛·출신 없는 유닛·샌드박스는 늘, s.origins가 없는 원정(확장 전 저장)은 출신 6개 모두
+M.ORIGINS = { 'elf', 'beast', 'dwarf', 'celestial', 'undead', 'dragon' }
+local ORIGIN = {}
+for _, o in ipairs(M.ORIGINS) do ORIGIN[o] = true end
+local function inOrigins(s, t)
+  if not EXTRA or t.theme or s.sandbox or not s.origins then return true end
   local any = false
-  for _, x in ipairs(t.traits) do if ORIGIN[x] then any = true; if act[x] then return true end end end
+  for _, x in ipairs(t.traits) do if ORIGIN[x] then any = true; if includes(s.origins, x) then return true end end end
   return not any
 end
 function M.shopPool(s)
   return filter(UNITS, function(t)
-    return (not t.locked or includes(s.unlocked, 'u_' .. t.id)) and (not t.theme or has(s, 'gate_' .. t.theme)) and inAct(s, t)
+    return (not t.locked or includes(s.unlocked, 'u_' .. t.id)) and (not t.theme or has(s, 'gate_' .. t.theme)) and inOrigins(s, t)
       and (not s.gacha or not GA.SET[t.id] or includes(s.unlocked, 'u_' .. t.id))
   end)
 end
--- 뽑기 원정에서 해금한 동방 유닛 수 ('동방의 부름'은 GA.EAST_GATE종 이상일 때만 나온다)
-local function eastOwned(s)
+-- 뽑기 원정에서 쓸 수 있는 그 테마 유닛 수 (문은 GA.THEME_GATE종 이상일 때만 나온다)
+local function themeOwned(s, theme)
   local n = 0
-  for _, t in ipairs(UNITS) do if t.theme == 'east' and includes(s.unlocked, 'u_' .. t.id) then n = n + 1 end end
+  for _, t in ipairs(UNITS) do if t.theme == theme and (not GA.SET[t.id] or includes(s.unlocked, 'u_' .. t.id)) then n = n + 1 end end
   return n
 end
 -- 확장: 판에 켜진 숨은 인연
@@ -282,6 +282,7 @@ function M.newRun(meta, seed)
   if s.gacha then push(s.items, I.REMOVER) end -- 뽑기 원정은 회수기 하나로 시작
   s.cmdChoices = slice(shuffle(wrng, ids(C.COMMANDERS)), 3)
   push(s.queue, 'commander')
+  if EXTRA then push(s.queue, 'theme') end -- 사령관 다음에 테마(문 + 출신 4개)를 고른다
   M.rollShop(s)
   if includes(u, 'startaug') then push(s.queue, 'augment') end -- 사령관을 고른 뒤 굴린다 (예언자·공명술사)
   return s
@@ -299,7 +300,7 @@ function M.pickCmd(s, id)
     s.promise = pick(W(s), filter(A.RESONANCES, function(x) return every(x.pair, open) end)).id
   end
   shift(s.queue)
-  if s.queue[1] == 'augment' then
+  if M.isAugQ(s.queue[1]) then
     M.rollAugs(s)
     if #s.augChoices == 0 then shift(s.queue) end
   end
@@ -344,7 +345,7 @@ end
 
 local TIERS = { 1, 2, 3 }
 M.OWNED_BIAS = 0.3
-M.ENEMY_SCALE = 0.68
+M.ENEMY_SCALE = 0.82
 M.THEME_SLOT = 0.5
 if EXTRA then -- 확장: 1~5골드, 레벨 9까지 (docs/EXPANSION.md 2절)
   M.ODDS = { { 75, 25, 0, 0, 0 }, { 75, 25, 0, 0, 0 }, { 55, 35, 10, 0, 0 }, { 40, 40, 18, 2, 0 }, { 30, 38, 25, 7, 0 },
@@ -914,7 +915,7 @@ end
 function M.leaveShop(s) if s.queue[1] == 'room' and s.room and s.room.kind == 'shop' then shift(s.queue) end end
 
 -- 고를 증강체가 남아 있을 때만 (무한 원정에서 다 모으면 건너뜀)
-function M.isAugQ(q) return q == 'augment' or q == 'goldaug' end
+function M.isAugQ(q) return q == 'augment' or q == 'goldaug' or q == 'theme' end
 local isAugQ = M.isAugQ
 queueAug = function(s, kind)
   push(s.queue, kind or 'augment')
@@ -985,12 +986,14 @@ local function formsRes(s, id)
 end
 
 function M.rollAugs(s)
+  local theme = s.queue[1] == 'theme'
   local top = topTraits(s)
   local top2 = slice(top, 2)
   local all = filter(A.AUGMENTS, function(a)
+    local gate = a.id:sub(1, 5) == 'gate_'
     return not has(s, a.id) and (not a.locked or includes(s.unlocked, 'a_' .. a.id)) and (not a.crest or includes(top, a.crest))
-      and not (s.gacha and a.id == 'gate_east' and eastOwned(s) < GA.EAST_GATE)
-      and not (EXTRA and a.act and M.actOf(s.round) < 3 and a.act ~= M.actOf(s.round)) -- 확장: 막마다 나오는 문
+      and not (s.gacha and gate and themeOwned(s, a.fit[1]) < GA.THEME_GATE)
+      and not (EXTRA and gate ~= theme) -- 확장: 문은 원정 처음 테마 고르기에만 나온다
   end)
   local only = s.queue[1] == 'goldaug' and 2 or s.augOnly
   local pool = all
@@ -1017,6 +1020,11 @@ function M.rollAugs(s)
     push(out, pickW(Ar(s), rest, w))
   end
   s.augChoices = shuffle(Ar(s), ids(out))
+  if theme then -- 카드마다 출신 4개. 고를 문이 없으면(뽑기 원정 처음) 출신만 정하고 넘어간다
+    s.themeOrigins = {}
+    for _, id in ipairs(s.augChoices) do s.themeOrigins[id] = slice(shuffle(Ar(s), copy(M.ORIGINS)), 4) end
+    if #out == 0 then s.origins = slice(shuffle(Ar(s), copy(M.ORIGINS)), 4) end
+  end
 end
 
 function M.rerollAugs(s)
@@ -1062,7 +1070,9 @@ function M.pickAug(s, id)
   -- 공명술사: 약속한 짝을 고르면 다음에 나머지 짝, 다른 걸 고르거나 공명이 켜지면 끝
   local pr = s.promise and find(A.RESONANCES, function(r) return r.id == s.promise end)
   local pp = pr and pr.pair
-  if not (pp and includes(pp, id)) or every(pp, function(p) return has(s, p) end) then s.promise = nil end
+  local themePick = s.themeOrigins ~= nil
+  if s.themeOrigins then s.origins, s.themeOrigins = s.themeOrigins[id], nil end
+  if not themePick and (not (pp and includes(pp, id)) or every(pp, function(p) return has(s, p) end)) then s.promise = nil end -- 테마 고르기는 약속과 상관없다
   if AUG[id].onPick then AUG[id].onPick(ctx(s)) end
   local fresh = filter(ids(activeRes(s)), function(r) return not includes(before, r) end)
   for _, r in ipairs(fresh) do push(s.newRes, r) end
