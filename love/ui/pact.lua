@@ -17,6 +17,8 @@ local seed, focus = '', false
 function P.enter() seed, focus = '', false; UI.toasts = {}; love.keyboard.setTextInput(false) end
 
 local function start(n)
+  local Save = require 'ui.save'
+  if not Save.discardOk('pact') then UI.toast(Save.DISCARD_MSG); return end
   love.keyboard.setTextInput(false)
   Game = require 'ui.prep'
   Game.start(n)

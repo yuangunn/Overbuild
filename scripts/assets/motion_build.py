@@ -48,12 +48,35 @@ PICKS = {
     'cavalry': ('wan4/cavalry_s9', [0, 4, 7, 9, 10, 11, 12, 13, 14, 15, 17, 22, 30, 36, 40, 46]),  # s5는 창을 뒤로 내질러 jobs7b로 다시 뽑음
 }
 
+# 확장 유닛 67 (wan5: motion_jobs/jobs8.json): 맞히는 프레임 하나만 눈으로 고르고(XHIT) 나머지는 spread가 고르게 나눈다.
+# 첫 프레임과의 차이·오른쪽 끝으로 자동으로 찾아 보면 손으로 고른 것과 ±4 안에서 33편 중 10편만 맞아 쓰지 않는다
+XHIT = {
+    'acolyte': 14, 'amazon': 6, 'ancientdragon': 14, 'archangel': 10, 'archmage': 18, 'artillery': 12, 'beastking': 16, 'beastmaster': 16,
+    'berserker': 12, 'boar': 14, 'bonearcher': 18, 'bonedragon': 16, 'bonepriest': 12, 'cannoneer': 12, 'chaosblade': 12, 'chronomancer': 14,
+    'deathknight': 10, 'deckhand': 10, 'dragonking': 12, 'dragonrider': 12, 'dragonslayer': 26, 'dragonwarrior': 14, 'drake': 8, 'druid': 12,
+    'dwarfguard': 12, 'elfblade': 12, 'elfcaptain': 6, 'elfscout': 14, 'frostgiant': 22, 'gladiator': 12, 'graveknight': 12, 'ironguard': 12,
+    'jackal': 12, 'judge': 20, 'krakenlord': 10, 'legendarcher': 16, 'lichpriest': 20, 'lightavatar': 12, 'medusa': 14, 'mermaid': 14,
+    'minotaur': 14, 'mountainking': 18, 'mummy': 18, 'nightassassin': 12, 'paladin': 18, 'pharaoh': 12, 'piratecaptain': 10, 'powderman': 18,
+    'redhare': 18, 'runepriest': 14, 'sandshaman': 16, 'scalemage': 20, 'scorpionarcher': 18, 'shieldmaiden': 12, 'skyarcher': 6, 'spiderqueen': 14,
+    'sprout': 12, 'squire': 12, 'steamgolem': 16, 'thunderpriest': 14, 'tinker': 16, 'valkyrie': 20, 'whelp': 6, 'wolfking': 12,
+    'wolfshaman': 12, 'worldqueen': 14, 'wulinlord': 14,
+}
+for _j in json.load(open(os.path.join(HERE, 'motion_jobs/jobs8.json'))):
+    _u = _j['name'].rsplit('_s', 1)[0]
+    if _u in XHIT: PICKS.setdefault(_u, (f'wan5/{_j["name"]}', XHIT[_u]))
+
+
+def spread(hit, n=49):
+    """맞히는 프레임 hit를 9번째에: 0→hit 9장, hit 뒤 끝까지 7장"""
+    return [round(hit * k / 8) for k in range(9)] + [round(hit + (n - 1 - hit) * k / 7) for k in range(1, 8)]
+
 
 def build(uid):
     src, idx = PICKS[uid]
     sheet = os.path.join(WORK, src + '_h_sheet.png')
     subprocess.run([sys.executable, os.path.join(HERE, 'wan_frames.py'), os.path.join(WORK, src), sheet, f'h{BODY[uid]}'],
                    check=True, stdout=subprocess.DEVNULL)
+    if isinstance(idx, int): idx = spread(idx)
     subprocess.run([sys.executable, os.path.join(HERE, 'wan_pick.py'), uid, sheet, ','.join(map(str, idx))], check=True)
 
 

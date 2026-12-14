@@ -9,10 +9,10 @@
 | 소리 게임에 넣기 | `audio_prep.py bgm\|sfx 입력.wav 출력.ogg` | soundfile(libsndfile, OGG Vorbis 쓰기) + ffmpeg |
 | 그림 주문서 | `make_jobs.py` → `assets.json` (유닛·초상·아이콘·UI 틀·일러스트, 묘사·시드·크기·색 수) | 아무 데서나 |
 | 그림 그리기·처리 | `gen_all.py assets.json 생성폴더 [--kind 종류] [--only 이름,이름] [--skip-gen]` (Z-Image Turbo, ComfyUI API 127.0.0.1:8188) | ComfyUI가 도는 GPU 컴퓨터로 터널 |
-| 고르기 | `sheet.py assets.json 생성폴더 종류 비교표.png [배율]` → 고른 시드를 `picks.json`에 | 아무 데서나 |
+| 고르기 | `sheet.py assets.json 생성폴더 종류 비교표.png [배율] [한 줄 장수]` → 고른 시드를 `picks.json`에 | 아무 데서나 |
 | 그림 게임에 넣기 | `install.py assets.json 생성폴더 picks.json love/assets` | 아무 데서나 |
 | 구역 배경 | `backgrounds.py bg_jobs.json 출력폴더` → 고른 것을 `love/assets/bg/zone0..3.png`로 | ComfyUI 터널 |
-| 상점 카드 그림 | `card_batch.py [유닛,유닛]` (Z-Image 새로 그리기 + 유닛 원본 img2img, 후보는 `~/broken-build-media/card-pilot`) → 고른 것을 `card_picks.json`에, `cards.py`가 86×80·40색으로 `love/assets/cards`에 | ComfyUI 터널 |
+| 상점 카드 그림 | `card_batch.py [유닛,유닛] [C11,C12,C13]` (Z-Image 새로 그리기 + 유닛 원본 img2img, 후보는 `~/broken-build-media/card-pilot`) → 고른 것을 `card_picks.json`에, `cards.py`가 86×80·40색으로 `love/assets/cards`에 | ComfyUI 터널 |
 | 공격·걷기 동작 | `wan_motion.py 출력폴더 motion_jobs/jobsN.json` (Wan 2.2 I2V, 첫·끝 프레임 = 유닛 원본) → `wan_contact.py`로 프레임 번호 대조표 → 고른 번호를 `motion_build.py` PICKS에 → `motion_build.py [유닛]`이 `wan_frames.py`(자홍 지우기·몸 키 비율·첫 프레임 팔레트)와 `wan_pick.py`(16장·hit 프레임)로 `love/assets/atk/<id>.png`+`meta.lua` | ComfyUI 터널 |
 | 효과 | `pfx_export.py 묶음/이름 ...` (PixelFX를 `~/broken-build-media/pixelfx`에 clone, node로 시트 렌더) → `love/assets/fx/<이름>.png`+`meta.lua` | node |
 
@@ -24,3 +24,11 @@
 - 자홍 배경 지우기(`sprites.key_out`): 가장자리에서 채워 지우고 밝은 자홍을 더 지운다. 유닛·UI 틀은 색상 285~335°·채도 0.35·명도 0.45 이상(갇힌 자홍, 어두운 자홍 번짐)도 지우고, 유닛은 몸 아래 15%의 자홍 그림자까지 지운다. 아이콘에는 쓰지 않는다 — 분홍 하트·주사위처럼 그림 자체가 분홍인 것이 있다.
 - 첫 시드가 나쁘면 `make_jobs.py`에서 묘사를 고치고 시드를 더해(`+5000`) `--only`로 그 이름만 다시 그린다. 아이콘은 밝은 색·바탕 판 없는 v2 프롬프트(`style: v2`)를 쓴다.
 - 프롬프트에 사람을 떠올리는 말(군대·전투·'캐릭터 없음')을 넣으면 배경에 작은 병사를 그려 넣는다. 현대 복장으로 나오는 것(교관·도박꾼·거울)은 '중세 판타지'를 묘사에 넣는다.
+
+- 확장 유닛(2026-12-14)은 이렇게 넣었다.
+  - `assets.json`에는 `make_jobs.py`에 없는 손 수정(기존 유닛 몸 키 `h`, 물약·회수기 아이콘)이 있다. 그래서 새 항목만 뒤에 붙였다.
+  - 비교표·설치는 새 항목만 담은 주문서로 돌렸다. `install.py`는 넘겨준 주문서로 `units/meta.lua`를 새로 쓰므로, 그 뒤에 전체 주문서의 몸 키로 `meta.lua`를 다시 만들었다.
+  - 카드는 예전에 고른 33장 가운데 32장이 C(새로 그리기)여서 C11~13만 그렸다. `cards.py`에도 새 유닛만 담은 목록을 넘겼다.
+  - 공격 동작은 `motion_jobs/jobs8.json`(wan5)이다. 맞히는 프레임 하나만 눈으로 골라 `motion_build.py`의 `XHIT`에 적으면, `spread`가 앞 9장과 뒤 7장을 고르게 나눈다.
+  - 맞히는 프레임을 첫 프레임과의 차이나 오른쪽 끝으로 자동으로 찾아 보면, 손으로 고른 것과 ±4 안에서 33편 중 10편만 맞았다.
+- 아이콘이 자홍 바탕 위에서 물건 자체가 자홍으로 칠해져 나오면(도끼·리본·발자국), 색을 묘사에 적어 다시 그린다(`make_jobs.py` XIREDO).

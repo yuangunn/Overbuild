@@ -2,7 +2,7 @@
 -- 효과는 오른쪽을 보고 그려져 있고, 기준점(ox, oy)은 효과를 내는 몸의 발밑이다.
 local lg = love.graphics
 local M = {}
-local ok, META = pcall(require, 'gen.fx.meta')
+local ok, META = pcall(require, 'assets.fx.meta')
 if not ok then META = {} end
 local SHEET = {}
 

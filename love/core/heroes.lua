@@ -127,7 +127,7 @@ function M.cleanHero(h)
   if type(h.spr) == 'table' and type(h.spr[1]) == 'string' then spr = { h.spr[1]:sub(1, 16), cell(h.spr[2], 7), cell(h.spr[3], 40) } end
   local traits = {}
   for _, t in ipairs(type(h.traits) == 'table' and h.traits or {}) do
-    if includes(T.TRAIT_IDS, t) and #traits < 2 then traits[#traits + 1] = t end
+    if includes(T.TRAIT_IDS, t) and not T.TRAITS[t].unique and #traits < 2 then traits[#traits + 1] = t end -- 고유 특성(확장)은 그 유닛 것
   end
   local name = sliceU16((tostring(h.name or ''):gsub('[<>&"\'`]', '')), 12)
   return {
@@ -136,6 +136,37 @@ function M.cleanHero(h)
     skill = skillSrc(h.skill) and h.skill or '',
     passive = (h.passive and M.PASSIVES[h.passive]) and h.passive or 'none',
   }
+end
+
+-- 공유 코드: 'OBH1.' + base64url(필드를 | 로 이은 글). b64·unb64는 base64 바꾸기 함수(LÖVE는 love.data)
+-- 불러올 때는 새 id를 주고 저장분과 같은 검사(cleanHero)를 거친다
+local CODE_NUM = { 'hp', 'atk', 'as', 'range', 'armor', 'crit', 'mana', 'size' }
+function M.shareCode(h, b64)
+  local name = tostring(h.name):gsub('%%', '%%25'):gsub('|', '%%7C')
+  local parts = { name, h.spr[1] .. ',' .. h.spr[2] .. ',' .. h.spr[3], table.concat(h.traits, ',') }
+  for _, k in ipairs(CODE_NUM) do parts[#parts + 1] = tostring(h[k]) end
+  parts[#parts + 1] = h.skill
+  parts[#parts + 1] = h.passive
+  local body = b64(table.concat(parts, '|')):gsub('%+', '-'):gsub('/', '_'):gsub('=+$', '')
+  return 'OBH1.' .. body
+end
+function M.fromCode(code, unb64)
+  code = tostring(code or ''):gsub('%s', '')
+  if code:sub(1, 5) ~= 'OBH1.' then return nil end
+  local body = code:sub(6):gsub('%-', '+'):gsub('_', '/')
+  body = body .. string.rep('=', (4 - #body % 4) % 4)
+  local ok, raw = pcall(unb64, body)
+  if not ok or type(raw) ~= 'string' then return nil end
+  local p = {}
+  for x in (raw .. '|'):gmatch('([^|]*)|') do p[#p + 1] = x end
+  if #p ~= 5 + #CODE_NUM then return nil end
+  local spr, traits = {}, {}
+  for x in p[2]:gmatch('[^,]+') do spr[#spr + 1] = x end
+  for x in p[3]:gmatch('[^,]+') do traits[#traits + 1] = x end
+  local h = { id = M.newHero().id, name = p[1]:gsub('%%7C', '|'):gsub('%%25', '%%'), spr = { spr[1], tonumber(spr[2]), tonumber(spr[3]) },
+    traits = traits, skill = p[4 + #CODE_NUM], passive = p[5 + #CODE_NUM] }
+  for i, k in ipairs(CODE_NUM) do h[k] = tonumber(p[3 + i]) end
+  return M.cleanHero(h)
 end
 
 function M.heroTpl(h)

@@ -70,7 +70,8 @@ local function bonds(m)
     G.color(f and '#30346d' or '#140c1c', f and 0.85 or 0.7); lg.rectangle('fill', x, y, w, h)
     G.color(f and GOLD or '#30346d'); lg.rectangle('line', x + 0.5, y + 0.5, w - 1, h - 1)
     if f then
-      G.txt(bd.name, x + 10, y + 12, 12, GOLD, 1, { align = 'left' })
+      lg.setColor(1, 1, 1); local hasIc = Spr.icon(bd.id, x + 18, y + 14, 16)
+      G.txt(bd.name, x + (hasIc and 30 or 10), y + 12, 12, GOLD, 1, { align = 'left' })
       local px = x + w - 10
       for k = #bd.units, 1, -1 do -- 오른쪽 위에 유닛 머리
         local id = bd.units[k]

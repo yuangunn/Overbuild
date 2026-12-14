@@ -118,12 +118,23 @@ function H.act(r)
     list[#list + 1] = n
     editing, sheet, scroll = n.id, n.spr[1], 0
     commit(n)
+  elseif a == 'hImport' then -- 클립보드의 공유 코드를 새 영웅으로
+    local n = Hero.fromCode(love.system.getClipboardText(), function(x) return love.data.decode('string', 'base64', x) end)
+    if not n then UI.toast('클립보드에 영웅 코드(OBH1.…)가 없습니다'); return end
+    local list = heroes()
+    list[#list + 1] = n
+    editing, sheet, scroll = n.id, n.spr[1], 0
+    commit(n)
+    UI.toast('불러왔습니다: ' .. n.name)
   elseif a == 'hEdit' then editing = v; local x = cur(); sheet, scroll = x and x.spr[1] or sheet, 0
   elseif a == 'toSand' or a == 'hUse' then
     love.keyboard.setTextInput(false)
     Game = require 'ui.prep'
     Game.startSandbox(a == 'hUse' and h and h.id or nil)
   elseif not h then return
+  elseif a == 'hCode' then
+    love.system.setClipboardText(Hero.shareCode(h, function(x) return love.data.encode('string', 'base64', x) end))
+    UI.toast('영웅 코드를 복사했습니다. 붙여 넣어 나누세요')
   elseif a == 'hDup' then
     local c = {}
     for k, x in pairs(h) do c[k] = x end
@@ -205,6 +216,8 @@ end
 local function list(m)
   local x, y = 12, 70
   UI.button('hNew', x, y, 180, '+ 새 영웅', { red = true })
+  y = y + 34
+  UI.button('hImport', x, y, 180, '코드로 불러오기')
   y = y + 38
   if #m.heroes == 0 then G.para('아직 없습니다.', x + 4, y, 172, 12, DIM, 1) end
   for _, h in ipairs(m.heroes) do
@@ -261,14 +274,14 @@ local function editor(h)
   -- 특성 (2개까지)
   G.txt('특성', x0, y + 11, 12, DIM, 1, { align = 'left' })
   local cx2, cy2 = x0 + 56, y
-  for _, tr in ipairs(T.TRAIT_IDS) do
+  for _, tr in ipairs(T.TRAIT_IDS) do if not T.TRAITS[tr].unique then -- 5골드 고유 특성은 그 유닛 것이라 뺀다
     local d = T.TRAITS[tr]
     local on = false
     for _, x in ipairs(h.traits) do if x == tr then on = true end end
     local w = G.tw(d.name, true) + 18
     if cx2 + w > x0 + W then cx2, cy2 = x0 + 56, cy2 + 26 end
     cx2 = cx2 + chip('hTrait:' .. tr, cx2, cy2, w, d.name, on, 'hTrait', tr, d.color)
-  end
+  end end
   y = cy2 + 32
   -- 능력치: 2열
   for i, st in ipairs(STATS) do
@@ -297,8 +310,9 @@ local function editor(h)
   picker('스킬', 'hSkill', src and (src.skillName .. ' — ' .. src.name) or '없음')
   picker('패시브', 'hPassive', p and p.name or '없음')
   UI.button('hUse', x0, y + 4, 160, '샌드박스에서 쓰기', { red = true })
-  UI.button('hDup', x0 + 168, y + 4, 80, '복제')
-  UI.button('hDel', x0 + 256, y + 4, W - 256, delArm == h.id and '한 번 더 누르면 삭제' or '삭제', { red = delArm == h.id })
+  UI.button('hDup', x0 + 168, y + 4, 64, '복제')
+  UI.button('hCode', x0 + 238, y + 4, 92, '코드 복사')
+  UI.button('hDel', x0 + 336, y + 4, W - 336, delArm == h.id and '한 번 더 누르면 삭제' or '삭제', { red = delArm == h.id })
 end
 
 local function sprites(h)

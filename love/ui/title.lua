@@ -8,13 +8,18 @@ local Profile = require 'ui.profile'
 local R = require 'core.run'
 local H = require 'core.data.heat'
 local A = require 'core.data.augments'
+local Save = require 'ui.save'
 
 local T = {}
 local VW, VH = 960, 540
 local bg, press
+local resumeInfo -- 이어할 원정의 라운드 (첫 화면에 들어올 때 한 번 읽는다)
 
 function T.enter()
   press = nil
+  require('ui.heroes').register()
+  local s = Save.hasRun() and Save.loadRun()
+  resumeInfo = s and ('R' .. s.round .. (s.daily and ' · 일일 도전' or '')) or nil
   UI.toasts = {}
   Sound.bgm('peace')
 end
@@ -25,7 +30,14 @@ function T.act(r)
   if a == 'opt' or a == 'optClose' then return Settings.act(r) end
   Sound.sfx('click')
   if a == 'settings' then Settings.open = true; return end
-  if a == 'run' then
+  if (a == 'run' or a == 'daily') and not Save.discardOk(a) then UI.toast(Save.DISCARD_MSG); return end
+  if a == 'resume' then
+    require('ui.heroes').register() -- 나만의 영웅이 든 원정
+    local s = Save.loadRun()
+    if not s then UI.toast('이어할 수 없는 저장입니다 (게임이 바뀌었습니다)'); return end
+    Game = require 'ui.prep'
+    Game.start(nil, s)
+  elseif a == 'run' then
     Game = require 'ui.prep'
     Game.start()
   elseif a == 'store' then
@@ -63,10 +75,18 @@ function T.draw()
   local today = os.date('%Y-%m-%d')
   local d = m.daily and m.daily.date == today and m.daily
   local x, w = VW / 2 - 150, 300
+  local saved = resumeInfo ~= nil
   UI.frame(x, 168, 1.5)
-  UI.button('run', 0, 0, w / 1.5, '원정 시작', { red = true })
+  UI.button(saved and 'resume' or 'run', 0, 0, w / 1.5, saved and ('이어하기 · ' .. resumeInfo) or '원정 시작', { red = true })
   UI.unframe()
-  UI.button('pact', x, 220, w, '위험도 계약 · 위험도 ' .. heat .. (heat > 0 and ('  별조각 ×%.1f'):format(H.shardMult(heat)) or ''))
+  local pactLabel = '위험도 계약 · 위험도 ' .. heat .. (heat > 0 and ('  별조각 ×%.1f'):format(H.shardMult(heat)) or '')
+  if saved then -- 이어할 원정이 있으면 새 원정은 작은 단추로
+    local hw0 = (w - 8) / 2
+    UI.button('run', x, 220, hw0, '새 원정')
+    UI.button('pact', x + hw0 + 8, 220, hw0, '위험도 계약 · ' .. heat)
+  else
+    UI.button('pact', x, 220, w, pactLabel)
+  end
   UI.button('daily', x, 254, w, '일일 도전 · ' .. today:sub(6):gsub('-', '/') .. (d and (d.win and ('  클리어 (생명 ' .. d.lives .. ')') or ('  ' .. d.round .. '라운드')) or ''))
   local hw = (w - 8) / 2
   local nres = #A.RESONANCES

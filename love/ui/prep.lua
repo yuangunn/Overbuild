@@ -213,8 +213,16 @@ local function bondCheck()
   end
 end
 
+local Save = require 'ui.save'
+-- 원정 이어하기: 바뀔 때마다 쓰고 끝나면 지운다 (샌드박스·검사·전투 중은 쓰지 않는다)
+local function saveRun()
+  if P.noSave or run.sandbox or battle then return end
+  if run.over then Save.clearRun() else Save.saveRun(run) end
+end
+
 local function after(before)
   bondCheck()
+  saveRun()
   for _, n in ipairs(run.notes) do
     UI.toast(n)
     if n:find('지휘 레벨') then Sound.sfx('levelup') end
@@ -595,7 +603,7 @@ local function synList(s, y, bottom)
   end
   bottom = bottom or BENCH_FEET + 10
   for _, bd in ipairs(R.activeBonds(s)) do -- 켜진 숨은 인연 (금색 한 줄)
-    white(); Spr.icon('charm', 18, y + 7, 16)
+    white(); if not Spr.icon(bd.id, 18, y + 7, 16) then Spr.icon('charm', 18, y + 7, 16) end -- 인연 아이콘이 없으면 부적
     ltxt(G.fit('인연 · ' .. bd.name, 150), 30, y + 7, GOLD)
     UI.hit({ x = 6, y = y - 1, w = 170, h = 16, tip = { 'b', bd.id }, key = 'bond:' .. bd.id })
     y = y + 18

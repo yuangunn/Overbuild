@@ -2707,5 +2707,1660 @@
 ],
 "size": 32,
 "style": "v2"
+},
+{
+"kind": "unit",
+"name": "elfscout",
+"desc": "a young elf scout boy with short silver hair, a moss green cloak and a light shortbow with two arrows nocked at once",
+"seeds": [
+9001,
+9002
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "tinker",
+"desc": "a young dwarf tinkerer girl with ginger pigtails, oversized brass goggles and a leather apron, holding a small round bomb with a lit fuse",
+"seeds": [
+9003,
+9004
+],
+"h": 51,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "squire",
+"desc": "a young squire boy in a white and gold tabard over chainmail, holding a small kite shield with a sun emblem and a short sword",
+"seeds": [
+9005,
+9006
+],
+"h": 58,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "whelp",
+"desc": "a small baby red dragon with stubby wings and big yellow eyes standing on its hind legs, a tiny flame puffing from its mouth",
+"seeds": [
+9007,
+9008
+],
+"h": 45,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "bonearcher",
+"desc": "a skeleton archer with a tattered green hood, a bone longbow and glowing green eye sockets",
+"seeds": [
+9009,
+9010
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "boar",
+"desc": "a burly boarfolk warrior, a wild boar standing on two legs with big tusks, a fur loincloth and leather bracers, charging with lowered head",
+"seeds": [
+9011,
+9012
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "acolyte",
+"desc": "a young dark-skinned acolyte woman in a white and gold hooded robe holding a small golden censer glowing with holy light",
+"seeds": [
+9013,
+9014
+],
+"h": 58,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "sprout",
+"desc": "a tiny forest sprite child made of wood and leaves with a flower on its head and glowing green eyes",
+"seeds": [
+9015,
+9016
+],
+"h": 45,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "dwarfguard",
+"desc": "a stout dwarf shield guard with a thick black braided beard, heavy iron armor and a tall rectangular tower shield",
+"seeds": [
+9017,
+9018
+],
+"h": 54,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "elfblade",
+"desc": "a graceful dark elf blade dancer man with long white hair tied back, purple leather armor and two thin elven sabers",
+"seeds": [
+9019,
+9020
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "dragonwarrior",
+"desc": "a muscular bronze-scaled dragonborn warrior with a horned dragon head, a leather war kilt and a heavy axe, a thick tail behind",
+"seeds": [
+9021,
+9022
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "bonepriest",
+"desc": "a hunched undead priest in tattered black vestments with a bone mask, holding a staff topped with a ram skull and green candles",
+"seeds": [
+9023,
+9024
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "wolfshaman",
+"desc": "an old wolf shaman woman wearing a grey wolf pelt as a hood with face paint, holding a staff with a glowing crescent moon charm",
+"seeds": [
+9025,
+9026
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "skyarcher",
+"desc": "a winged celestial archer woman with white feathered wings, silver armor and golden hair, drawing a glowing golden bow",
+"seeds": [
+9027,
+9028
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "powderman",
+"desc": "a dwarf grenadier with a bushy brown beard and a powder-stained leather coat, a round black powder keg on his shoulder",
+"seeds": [
+9029,
+9030
+],
+"h": 52,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "druid",
+"desc": "an elderly elf druid man with a long beard braided with leaves, brown robes and a gnarled wooden staff sprouting green vines",
+"seeds": [
+9031,
+9032
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "scalemage",
+"desc": "a slender blue-scaled dragonborn mage woman in flowing teal robes, ice shards floating around her clawed hand",
+"seeds": [
+9033,
+9034
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "steamgolem",
+"desc": "a large brass steam golem with a riveted copper body, a smoking chimney on its back, pressure gauges and huge piston fists",
+"seeds": [
+9035,
+9036
+],
+"h": 72,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "elfcaptain",
+"desc": "a stern elf ranger captain woman with a scar over one eye, dark green leather armor and a feathered cape, aiming a large ornate longbow",
+"seeds": [
+9037,
+9038
+],
+"h": 62,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "paladin",
+"desc": "a tall paladin knight in polished silver plate armor with a blue cape and a glowing golden warhammer",
+"seeds": [
+9039,
+9040
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "dragonrider",
+"desc": "a knight in black armor riding a small black dragon with spread bat wings, holding a long lance",
+"seeds": [
+9041,
+9042
+],
+"h": 75,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "spiderqueen",
+"desc": "a giant black spider queen with a purple hourglass mark, long hairy legs and glowing red eyes",
+"seeds": [
+9043,
+9044
+],
+"h": 60,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "graveknight",
+"desc": "an undead knight in rusted black armor with a torn red cape and ghostly blue fire in the helmet visor, holding a jagged greatsword",
+"seeds": [
+9045,
+9046
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "artillery",
+"desc": "an old dwarf artillery commander with a white beard and a monocle, a red military coat with brass buttons, beside a small brass cannon",
+"seeds": [
+9047,
+9048
+],
+"h": 56,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "archmage",
+"desc": "an ancient elf archmage woman with long silver hair and a starry deep blue robe, holding a crystal staff with a glowing star",
+"seeds": [
+9049,
+9050
+],
+"h": 62,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "archangel",
+"desc": "a majestic archangel with four large white wings, golden armor and a halo, holding a flaming sword",
+"seeds": [
+9051,
+9052
+],
+"h": 75,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "drake",
+"desc": "a red fire drake with leathery wings, a horned head and a long tail standing on four legs, fire glowing in its open mouth",
+"seeds": [
+9053,
+9054
+],
+"h": 63,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "lichpriest",
+"desc": "a lich high priest, a skeletal sorcerer in ornate purple and gold robes with a jeweled crown, holding a staff with a floating green soul gem",
+"seeds": [
+9055,
+9056
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "wolfking",
+"desc": "a huge white dire wolf king with a scarred face, silver fur and a crown of bones, snarling on four legs",
+"seeds": [
+9057,
+9058
+],
+"h": 66,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "nightassassin",
+"desc": "a dark elf assassin woman in a black hooded cloak and a purple mask, crouching with two curved daggers",
+"seeds": [
+9059,
+9060
+],
+"h": 57,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "ironguard",
+"desc": "a dwarf royal guard captain in heavy blackened iron armor with gold trim and a horned helmet, holding a massive hammer and shield",
+"seeds": [
+9061,
+9062
+],
+"h": 56,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "dragonslayer",
+"desc": "a grizzled middle-aged dragon hunter with a dragon skull helmet and a fur cloak, holding a large harpoon with a rope",
+"seeds": [
+9063,
+9064
+],
+"h": 62,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "judge",
+"desc": "a tall angelic judge woman with a white blindfold, white and gold armor and small wings, holding a long golden sword",
+"seeds": [
+9065,
+9066
+],
+"h": 64,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "bonedragon",
+"desc": "a skeletal bone dragon with ragged wings and glowing green fire in its ribcage and eye sockets",
+"seeds": [
+9067,
+9068
+],
+"h": 81,
+"size": 96,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "beastmaster",
+"desc": "a muscular orc beast tamer woman with tribal tattoos, a fur vest and a coiled whip, a hawk feather in her hair",
+"seeds": [
+9069,
+9070
+],
+"h": 62,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "ancientdragon",
+"desc": "an ancient golden dragon with huge wings, long horns and glowing gem scales, majestic and towering",
+"seeds": [
+9071,
+9072
+],
+"h": 84,
+"size": 96,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "worldqueen",
+"desc": "a dryad queen with bark skin, a crown of blossoming branches, long leafy green hair and a flowing gown of moss",
+"seeds": [
+9073,
+9074
+],
+"h": 66,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "mountainking",
+"desc": "a dwarf king with a long braided golden beard, a heavy jeweled crown, gold and mithril armor and a huge glowing runic warhammer",
+"seeds": [
+9075,
+9076
+],
+"h": 57,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "lightavatar",
+"desc": "an avatar of light, a radiant warrior made of golden light in white armor with a halo and a sword of light",
+"seeds": [
+9077,
+9078
+],
+"h": 66,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "deathknight",
+"desc": "a death knight in black spiked armor with a skull helm riding a skeletal undead horse made of bare bones with glowing blue eyes, holding a glowing blue runic sword",
+"seeds": [
+9079,
+9080,
+14079,
+14080
+],
+"h": 75,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "beastking",
+"desc": "a mighty lionfolk king with a golden mane, war paint and bone armor, holding a huge double axe",
+"seeds": [
+9081,
+9082
+],
+"h": 72,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "chronomancer",
+"desc": "an old gnome chronomancer with a long white beard, a robe covered in clock patterns and a large brass hourglass floating beside him",
+"seeds": [
+9083,
+9084
+],
+"h": 51,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "legendarcher",
+"desc": "a legendary archer, an elderly elf man with flowing silver hair and a white cloak, drawing a giant bow made of moonlight",
+"seeds": [
+9085,
+9086
+],
+"h": 62,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "chaosblade",
+"desc": "a chaos swordsman, a tiefling with one red horn and one black horn in mismatched armor, holding a twisted sword crackling with red and purple energy",
+"seeds": [
+9087,
+9088
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "shieldmaiden",
+"desc": "a viking shieldmaiden with blonde braids and a fur cloak, a round painted wooden shield and a short axe",
+"seeds": [
+9089,
+9090
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "runepriest",
+"desc": "an old norse rune priest with a long grey beard and a raven feather cloak, glowing blue rune stones floating around his staff",
+"seeds": [
+9091,
+9092
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "berserker",
+"desc": "a huge red-bearded viking berserker, bare chested with a bear pelt hood, holding two axes, eyes glowing with rage",
+"seeds": [
+9093,
+9094
+],
+"h": 64,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "valkyrie",
+"desc": "a valkyrie warrior woman with a winged helmet, silver scale armor and white wings, holding a spear and a round shield",
+"seeds": [
+9095,
+9096
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "frostgiant",
+"desc": "a towering frost giant king with blue skin, an icy beard, a crown of ice and a massive frozen club",
+"seeds": [
+9097,
+9098
+],
+"h": 87,
+"size": 96,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "mummy",
+"desc": "a shambling egyptian mummy wrapped in old yellowed bandages with one arm outstretched and glowing amber eyes",
+"seeds": [
+9099,
+9100
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "scorpionarcher",
+"desc": "a desert scorpionfolk archer with a scorpion tail, sand colored armor and a curved composite bow",
+"seeds": [
+9101,
+9102
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "jackal",
+"desc": "a jackal-headed guardian warrior in gold and black egyptian armor holding a curved khopesh sword",
+"seeds": [
+9103,
+9104
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "sandshaman",
+"desc": "a desert sand shaman woman in layered sand colored veils and gold jewelry, swirling sand around her hands",
+"seeds": [
+9105,
+9106
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "pharaoh",
+"desc": "a pharaoh king in a blue and gold striped headdress with a golden mask face, holding a crook and flail, glowing eyes",
+"seeds": [
+9107,
+9108
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "deckhand",
+"desc": "a scrappy young pirate deckhand with a striped shirt and a red bandana, a flintlock pistol in each hand",
+"seeds": [
+9109,
+9110
+],
+"h": 57,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "mermaid",
+"desc": "a mermaid singer with a teal fish tail and long coral pink hair, holding a large seashell",
+"seeds": [
+9111,
+9112
+],
+"h": 57,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "piratecaptain",
+"desc": "a pirate captain woman with a tricorn hat, a long red coat, a hook hand and a cutlass",
+"seeds": [
+9113,
+9114
+],
+"h": 62,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "cannoneer",
+"desc": "a stocky pirate gunner with a peg leg and an eyepatch beside a heavy iron cannon on wheels",
+"seeds": [
+9115,
+9116
+],
+"h": 57,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "krakenlord",
+"desc": "a kraken lord, a giant purple octopus monster with many tentacles, a crown of coral and glowing yellow eyes",
+"seeds": [
+9117,
+9118
+],
+"h": 78,
+"size": 96,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "gladiator",
+"desc": "a gladiator in a bronze helmet with a red crest, a net in one hand and a trident in the other, leather armor and a red loincloth",
+"seeds": [
+9119,
+9120
+],
+"h": 62,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "amazon",
+"desc": "an amazon archer woman with dark skin, bronze armor and a red cloak, drawing a recurve bow",
+"seeds": [
+9121,
+9122
+],
+"h": 62,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "medusa",
+"desc": "a gorgon woman with green scales and living snakes for hair, a serpent tail and glowing yellow eyes, holding a small bronze shield",
+"seeds": [
+9123,
+9124
+],
+"h": 60,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "minotaur",
+"desc": "a huge minotaur with a bull head, large horns and brown fur, holding a giant double-bladed axe",
+"seeds": [
+9125,
+9126
+],
+"h": 75,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "thunderpriest",
+"desc": "an elderly greek priest of thunder with a white beard, a white toga and a golden laurel, holding a lightning bolt in his raised hand",
+"seeds": [
+9127,
+9128
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "dragonking",
+"desc": "an east asian dragon king with blue dragon horns and long whiskers in ornate blue and gold imperial robes, holding a glowing pearl",
+"seeds": [
+9129,
+9130
+],
+"h": 64,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "wulinlord",
+"desc": "a martial arts grandmaster with long black hair and a stern face, black and gold robes and a sword on his back, arms crossed",
+"seeds": [
+9131,
+9132
+],
+"h": 63,
+"size": 72,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "redhare",
+"desc": "a fierce ancient chinese warlord riding a red horse, ornate armor with long pheasant feathers on the helmet, holding a crescent halberd",
+"seeds": [
+9133,
+9134
+],
+"h": 72,
+"size": 84,
+"colors": 37,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "spiderling",
+"desc": "a tiny black spider bug with eight long thin legs and glowing red eyes, an animal seen from the side",
+"seeds": [
+9301,
+9302,
+14301,
+14302
+],
+"size": 60,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "vine_s",
+"desc": "a small living vine creature with leaves and a flower bud head",
+"seeds": [
+9303,
+9304
+],
+"size": 60,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "beastpet",
+"desc": "a tame brown hunting hound with a leather collar",
+"seeds": [
+9305,
+9306
+],
+"size": 60,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "tentacle",
+"desc": "a single purple octopus tentacle rising from a small puddle of water",
+"seeds": [
+9307,
+9308
+],
+"size": 60,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "spirit_s",
+"desc": "a glowing golden wisp, a floating ball of warm light with two small eyes and little wings of light, a magic creature",
+"seeds": [
+9309,
+9310,
+14309,
+14310
+],
+"size": 60,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "turret",
+"desc": "a small brass clockwork turret on three legs with a little cannon",
+"seeds": [
+9311,
+9312
+],
+"size": 60,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "unit",
+"name": "mummy_s",
+"desc": "a small mummy minion wrapped in bandages",
+"seeds": [
+9313,
+9314
+],
+"size": 60,
+"colors": 32,
+"x15": true
+},
+{
+"kind": "icon",
+"name": "brawler",
+"desc": "a pair of spiked leather gauntlets",
+"seeds": [
+9401,
+9402
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "healer",
+"desc": "a golden holy chalice with soft white light",
+"seeds": [
+9403,
+9404
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "summoner",
+"desc": "a glowing purple summoning circle with runes",
+"seeds": [
+9405,
+9406
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "gunner",
+"desc": "a small brass cannon",
+"seeds": [
+9407,
+9408
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "dragon",
+"desc": "a red dragon head in profile",
+"seeds": [
+9409,
+9410
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "elf",
+"desc": "a silver elven leaf brooch with a green gem",
+"seeds": [
+9411,
+9412
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "dwarf",
+"desc": "a dwarven anvil with a hammer",
+"seeds": [
+9413,
+9414
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "celestial",
+"desc": "a pair of white angel wings around a golden halo",
+"seeds": [
+9415,
+9416
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "valhalla",
+"desc": "a steel viking battle axe with a brown wooden handle and glowing blue norse runes",
+"seeds": [
+9417,
+9418,
+14417,
+14418
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "tomb",
+"desc": "a golden egyptian ankh",
+"seeds": [
+9419,
+9420
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "plunder",
+"desc": "an open treasure chest overflowing with gold coins",
+"seeds": [
+9421,
+9422
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "epic",
+"desc": "a golden laurel wreath",
+"seeds": [
+9423,
+9424
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_ancient",
+"desc": "a golden dragon eye with a slit pupil",
+"seeds": [
+9425,
+9426
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_worldtree",
+"desc": "a great glowing world tree",
+"seeds": [
+9427,
+9428
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_mountain",
+"desc": "a dwarven golden crown with runes",
+"seeds": [
+9429,
+9430
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_descent",
+"desc": "a beam of holy light descending with white feathers",
+"seeds": [
+9431,
+9432
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_deathmarch",
+"desc": "a black skull with blue ghost flames",
+"seeds": [
+9433,
+9434
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_wildroar",
+"desc": "a roaring lion head",
+"seeds": [
+9435,
+9436
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_timewarp",
+"desc": "a broken brass pocket watch with swirling blue light",
+"seeds": [
+9437,
+9438
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_bullseye",
+"desc": "an arrow hitting the center of a red target",
+"seeds": [
+9439,
+9440
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_chaos",
+"desc": "a swirling red and purple chaos orb",
+"seeds": [
+9441,
+9442
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_ragnarok",
+"desc": "a curved war horn wreathed in flames",
+"seeds": [
+9443,
+9444
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_sunking",
+"desc": "a golden winged sun disk",
+"seeds": [
+9445,
+9446
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_kraken",
+"desc": "a curling purple kraken tentacle",
+"seeds": [
+9447,
+9448
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_olympus",
+"desc": "a golden lightning bolt over white clouds",
+"seeds": [
+9449,
+9450
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_pearl",
+"desc": "a glowing blue dragon pearl",
+"seeds": [
+9451,
+9452
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_peerless",
+"desc": "a straight sword with a red tassel, glowing",
+"seeds": [
+9453,
+9454
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uq_matchless",
+"desc": "a steel crescent moon halberd blade on a long brown wooden pole",
+"seeds": [
+9455,
+9456,
+14455,
+14456
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "gate_valhalla",
+"desc": "a wooden longhouse gate with two carved dragon heads",
+"seeds": [
+9457,
+9458
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "gate_tomb",
+"desc": "a desert pyramid entrance",
+"seeds": [
+9459,
+9460
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "gate_plunder",
+"desc": "a wooden ship steering wheel",
+"seeds": [
+9461,
+9462
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "gate_epic",
+"desc": "a white marble greek temple with columns",
+"seeds": [
+9463,
+9464
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "goldenegg",
+"desc": "a shiny golden egg with sparkles",
+"seeds": [
+9465,
+9466
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "bigspender",
+"desc": "a heavy purse of gold coins with a gem",
+"seeds": [
+9467,
+9468
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "growthspurt",
+"desc": "a green sprout growing tall with sparkles",
+"seeds": [
+9469,
+9470
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "uniquex2",
+"desc": "a golden crown with two glowing stars",
+"seeds": [
+9471,
+9472
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "bondhint",
+"desc": "a red string tied in a knot",
+"seeds": [
+9473,
+9474
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "classpeak",
+"desc": "a snowy mountain peak with a small golden flag",
+"seeds": [
+9475,
+9476
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "originblood",
+"desc": "a glowing red drop in a crystal vial",
+"seeds": [
+9477,
+9478
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "smallgiant",
+"desc": "a tiny mouse wearing a knight helmet holding a big sword",
+"seeds": [
+9479,
+9480
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "elitedrill",
+"desc": "a wooden training dummy with a target",
+"seeds": [
+9481,
+9482
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "goldmine",
+"desc": "a mine cart full of gold ore",
+"seeds": [
+9483,
+9484
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "freeroll",
+"desc": "two dice with a green circular arrow",
+"seeds": [
+9485,
+9486
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "dragonhoard",
+"desc": "a pile of gold coins under a dragon claw",
+"seeds": [
+9487,
+9488
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "feast",
+"desc": "a roast meat leg and a cup of wine on a plate",
+"seeds": [
+9489,
+9490
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "vanguard",
+"desc": "a steel spear crossed over a shield",
+"seeds": [
+9491,
+9492
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "rearguard",
+"desc": "a quiver of arrows behind a wooden barricade",
+"seeds": [
+9493,
+9494
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "finisher",
+"desc": "a sharp dagger with a red drop on the tip",
+"seeds": [
+9495,
+9496
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "seedoflife",
+"desc": "a glowing green seed with a small leaf inside a light bubble",
+"seeds": [
+9497,
+9498
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "fivecrowns",
+"desc": "five small golden crowns in a circle",
+"seeds": [
+9499,
+9500
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_master",
+"desc": "a teacup next to a sheathed sword",
+"seeds": [
+9501,
+9502
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_marksmen",
+"desc": "three brown wooden arrows with white feathers crossed",
+"seeds": [
+9503,
+9504,
+14503,
+14504
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_dragonknight",
+"desc": "a green dragon wing and a silver knight lance crossed",
+"seeds": [
+9505,
+9506,
+14505,
+14506
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_forest",
+"desc": "a green ribbon tied around a wooden bow",
+"seeds": [
+9507,
+9508
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_forge",
+"desc": "two iron hammers with brown wooden handles crossed over a grey iron anvil",
+"seeds": [
+9509,
+9510,
+14509,
+14510
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_pact",
+"desc": "a purple glowing scroll with a skull seal",
+"seeds": [
+9511,
+9512
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_judgment",
+"desc": "golden scales of justice with small wings",
+"seeds": [
+9513,
+9514
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_pack",
+"desc": "three grey wolf paw prints",
+"seeds": [
+9515,
+9516,
+14515,
+14516
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_flame",
+"desc": "two flames intertwined",
+"seeds": [
+9517,
+9518
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_frost",
+"desc": "a snowflake and an ice crystal",
+"seeds": [
+9519,
+9520
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_sea",
+"desc": "a seashell with musical notes",
+"seeds": [
+9521,
+9522
+],
+"size": 32,
+"style": "v2"
+},
+{
+"kind": "icon",
+"name": "b_gods",
+"desc": "a lightning bolt and an ice spear crossed",
+"seeds": [
+9523,
+9524
+],
+"size": 32,
+"style": "v2"
 }
 ]

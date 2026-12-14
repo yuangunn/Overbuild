@@ -85,7 +85,8 @@ function M.rows(key, run, meta)
     if not bd then return nil end
     local names = {}
     for _, id in ipairs(bd.units) do names[#names + 1] = U.UNIT[id].name end
-    return { { t = 'head', icon = 'charm', title = bd.name, tc = GOLD, tag = '숨은 인연', tagc = '#ff9d3c' },
+    local ic = love.filesystem.getInfo('assets/icons/' .. bd.id .. '.png') and bd.id or 'charm'
+    return { { t = 'head', icon = ic, title = bd.name, tc = GOLD, tag = '숨은 인연', tagc = '#ff9d3c' },
       { t = 'p', s = table.concat(names, ' + '), c = DIM }, { t = 'p', s = bd.desc } }
   end
   if k == 't' then

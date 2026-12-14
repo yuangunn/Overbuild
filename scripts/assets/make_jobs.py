@@ -224,6 +224,125 @@ for n, d, sd, size, h in [["drunkard", "an old drunken kung fu master with a red
 for n, d, sd, v2 in [["wulin", "two fists wrapped in white cloth bandages crossed over a small orange flame", [8101, 8102], True], ["sanguo", "a red war banner on a spear with a golden tiger emblem", [8103, 8104], True], ["gate_wulin", "a stone mountain gate with a wooden signboard and two martial arts flags", [8105, 8106], True], ["gate_sanguo", "three crossed war banners in red, blue and green on spears", [8107, 8108], True]]:
     add('icon', n, d, sd, size=32, **({'style': 'v2'} if v2 else {}))
 
+# 확장 유닛 67·소환물 7 (LÖVE판, docs/EXPANSION.md): 이름, 묘사, 칸(48px 기준), 몸 키. 시드는 9001부터 둘씩 고정
+XUNITS = [
+ ("elfscout", "a young elf scout boy with short silver hair, a moss green cloak and a light shortbow with two arrows nocked at once", 48, 40),
+ ("tinker", "a young dwarf tinkerer girl with ginger pigtails, oversized brass goggles and a leather apron, holding a small round bomb with a lit fuse", 48, 34),
+ ("squire", "a young squire boy in a white and gold tabard over chainmail, holding a small kite shield with a sun emblem and a short sword", 48, 39),
+ ("whelp", "a small baby red dragon with stubby wings and big yellow eyes standing on its hind legs, a tiny flame puffing from its mouth", 48, 30),
+ ("bonearcher", "a skeleton archer with a tattered green hood, a bone longbow and glowing green eye sockets", 48, 40),
+ ("boar", "a burly boarfolk warrior, a wild boar standing on two legs with big tusks, a fur loincloth and leather bracers, charging with lowered head", 48, 40),
+ ("acolyte", "a young dark-skinned acolyte woman in a white and gold hooded robe holding a small golden censer glowing with holy light", 48, 39),
+ ("sprout", "a tiny forest sprite child made of wood and leaves with a flower on its head and glowing green eyes", 48, 30),
+ ("dwarfguard", "a stout dwarf shield guard with a thick black braided beard, heavy iron armor and a tall rectangular tower shield", 48, 36),
+ ("elfblade", "a graceful dark elf blade dancer man with long white hair tied back, purple leather armor and two thin elven sabers", 48, 40),
+ ("dragonwarrior", "a muscular bronze-scaled dragonborn warrior with a horned dragon head, a leather war kilt and a heavy axe, a thick tail behind", 48, 42),
+ ("bonepriest", "a hunched undead priest in tattered black vestments with a bone mask, holding a staff topped with a ram skull and green candles", 48, 40),
+ ("wolfshaman", "an old wolf shaman woman wearing a grey wolf pelt as a hood with face paint, holding a staff with a glowing crescent moon charm", 48, 40),
+ ("skyarcher", "a winged celestial archer woman with white feathered wings, silver armor and golden hair, drawing a glowing golden bow", 48, 40),
+ ("powderman", "a dwarf grenadier with a bushy brown beard and a powder-stained leather coat, a round black powder keg on his shoulder", 48, 35),
+ ("druid", "an elderly elf druid man with a long beard braided with leaves, brown robes and a gnarled wooden staff sprouting green vines", 48, 40),
+ ("scalemage", "a slender blue-scaled dragonborn mage woman in flowing teal robes, ice shards floating around her clawed hand", 48, 40),
+ ("steamgolem", "a large brass steam golem with a riveted copper body, a smoking chimney on its back, pressure gauges and huge piston fists", 56, 48),
+ ("elfcaptain", "a stern elf ranger captain woman with a scar over one eye, dark green leather armor and a feathered cape, aiming a large ornate longbow", 48, 41),
+ ("paladin", "a tall paladin knight in polished silver plate armor with a blue cape and a glowing golden warhammer", 48, 42),
+ ("dragonrider", "a knight in black armor riding a small black dragon with spread bat wings, holding a long lance", 56, 50),
+ ("spiderqueen", "a giant black spider queen with a purple hourglass mark, long hairy legs and glowing red eyes", 56, 40),
+ ("graveknight", "an undead knight in rusted black armor with a torn red cape and ghostly blue fire in the helmet visor, holding a jagged greatsword", 48, 42),
+ ("artillery", "an old dwarf artillery commander with a white beard and a monocle, a red military coat with brass buttons, beside a small brass cannon", 48, 37),
+ ("archmage", "an ancient elf archmage woman with long silver hair and a starry deep blue robe, holding a crystal staff with a glowing star", 48, 41),
+ ("archangel", "a majestic archangel with four large white wings, golden armor and a halo, holding a flaming sword", 56, 50),
+ ("drake", "a red fire drake with leathery wings, a horned head and a long tail standing on four legs, fire glowing in its open mouth", 56, 42),
+ ("lichpriest", "a lich high priest, a skeletal sorcerer in ornate purple and gold robes with a jeweled crown, holding a staff with a floating green soul gem", 48, 42),
+ ("wolfking", "a huge white dire wolf king with a scarred face, silver fur and a crown of bones, snarling on four legs", 56, 44),
+ ("nightassassin", "a dark elf assassin woman in a black hooded cloak and a purple mask, crouching with two curved daggers", 48, 38),
+ ("ironguard", "a dwarf royal guard captain in heavy blackened iron armor with gold trim and a horned helmet, holding a massive hammer and shield", 48, 37),
+ ("dragonslayer", "a grizzled middle-aged dragon hunter with a dragon skull helmet and a fur cloak, holding a large harpoon with a rope", 48, 41),
+ ("judge", "a tall angelic judge woman with a white blindfold, white and gold armor and small wings, holding a long golden sword", 48, 43),
+ ("bonedragon", "a skeletal bone dragon with ragged wings and glowing green fire in its ribcage and eye sockets", 64, 54),
+ ("beastmaster", "a muscular orc beast tamer woman with tribal tattoos, a fur vest and a coiled whip, a hawk feather in her hair", 48, 41),
+ ("ancientdragon", "an ancient golden dragon with huge wings, long horns and glowing gem scales, majestic and towering", 64, 56),
+ ("worldqueen", "a dryad queen with bark skin, a crown of blossoming branches, long leafy green hair and a flowing gown of moss", 48, 44),
+ ("mountainking", "a dwarf king with a long braided golden beard, a heavy jeweled crown, gold and mithril armor and a huge glowing runic warhammer", 48, 38),
+ ("lightavatar", "an avatar of light, a radiant warrior made of golden light in white armor with a halo and a sword of light", 48, 44),
+ ("deathknight", "a death knight in black spiked armor with a skull helm riding a skeletal horse, holding a glowing blue runic sword", 56, 50),
+ ("beastking", "a mighty lionfolk king with a golden mane, war paint and bone armor, holding a huge double axe", 56, 48),
+ ("chronomancer", "an old gnome chronomancer with a long white beard, a robe covered in clock patterns and a large brass hourglass floating beside him", 48, 34),
+ ("legendarcher", "a legendary archer, an elderly elf man with flowing silver hair and a white cloak, drawing a giant bow made of moonlight", 48, 41),
+ ("chaosblade", "a chaos swordsman, a tiefling with one red horn and one black horn in mismatched armor, holding a twisted sword crackling with red and purple energy", 48, 42),
+ ("shieldmaiden", "a viking shieldmaiden with blonde braids and a fur cloak, a round painted wooden shield and a short axe", 48, 40),
+ ("runepriest", "an old norse rune priest with a long grey beard and a raven feather cloak, glowing blue rune stones floating around his staff", 48, 40),
+ ("berserker", "a huge red-bearded viking berserker, bare chested with a bear pelt hood, holding two axes, eyes glowing with rage", 48, 43),
+ ("valkyrie", "a valkyrie warrior woman with a winged helmet, silver scale armor and white wings, holding a spear and a round shield", 48, 42),
+ ("frostgiant", "a towering frost giant king with blue skin, an icy beard, a crown of ice and a massive frozen club", 64, 58),
+ ("mummy", "a shambling egyptian mummy wrapped in old yellowed bandages with one arm outstretched and glowing amber eyes", 48, 40),
+ ("scorpionarcher", "a desert scorpionfolk archer with a scorpion tail, sand colored armor and a curved composite bow", 48, 40),
+ ("jackal", "a jackal-headed guardian warrior in gold and black egyptian armor holding a curved khopesh sword", 48, 42),
+ ("sandshaman", "a desert sand shaman woman in layered sand colored veils and gold jewelry, swirling sand around her hands", 48, 40),
+ ("pharaoh", "a pharaoh king in a blue and gold striped headdress with a golden mask face, holding a crook and flail, glowing eyes", 48, 42),
+ ("deckhand", "a scrappy young pirate deckhand with a striped shirt and a red bandana, a flintlock pistol in each hand", 48, 38),
+ ("mermaid", "a mermaid singer with a teal fish tail and long coral pink hair, holding a large seashell", 48, 38),
+ ("piratecaptain", "a pirate captain woman with a tricorn hat, a long red coat, a hook hand and a cutlass", 48, 41),
+ ("cannoneer", "a stocky pirate gunner with a peg leg and an eyepatch beside a heavy iron cannon on wheels", 48, 38),
+ ("krakenlord", "a kraken lord, a giant purple octopus monster with many tentacles, a crown of coral and glowing yellow eyes", 64, 52),
+ ("gladiator", "a gladiator in a bronze helmet with a red crest, a net in one hand and a trident in the other, leather armor and a red loincloth", 48, 41),
+ ("amazon", "an amazon archer woman with dark skin, bronze armor and a red cloak, drawing a recurve bow", 48, 41),
+ ("medusa", "a gorgon woman with green scales and living snakes for hair, a serpent tail and glowing yellow eyes, holding a small bronze shield", 48, 40),
+ ("minotaur", "a huge minotaur with a bull head, large horns and brown fur, holding a giant double-bladed axe", 56, 50),
+ ("thunderpriest", "an elderly greek priest of thunder with a white beard, a white toga and a golden laurel, holding a lightning bolt in his raised hand", 48, 42),
+ ("dragonking", "an east asian dragon king with blue dragon horns and long whiskers in ornate blue and gold imperial robes, holding a glowing pearl", 48, 43),
+ ("wulinlord", "a martial arts grandmaster with long black hair and a stern face, black and gold robes and a sword on his back, arms crossed", 48, 42),
+ ("redhare", "a fierce ancient chinese warlord riding a red horse, ornate armor with long pheasant feathers on the helmet, holding a crescent halberd", 56, 48),
+]
+for i, (n, d, size, h) in enumerate(XUNITS):
+    add('unit', n, d, [9001 + i * 2, 9002 + i * 2], h=h, size=size, **({'colors': 28} if size > 48 else {}))
+XSUMMONS = {
+ 'spiderling': 'a small black spider with glowing red eyes',
+ 'vine_s': 'a small living vine creature with leaves and a flower bud head',
+ 'beastpet': 'a tame brown hunting hound with a leather collar',
+ 'tentacle': 'a single purple octopus tentacle rising from a small puddle of water',
+ 'spirit_s': 'a small golden light spirit with a glowing orb body and tiny wings',
+ 'turret': 'a small brass clockwork turret on three legs with a little cannon',
+ 'mummy_s': 'a small mummy minion wrapped in bandages',
+}
+for i, (n, d) in enumerate(XSUMMONS.items()): add('unit', n, d, [9301 + i * 2, 9302 + i * 2], size=40)
+# 다시 그린 것 (첫 두 시드가 사람 모양·흰 말로 나옴): 묘사를 바꾸고 시드 +5000
+XREDO = {"spiderling": "a tiny black spider bug with eight long thin legs and glowing red eyes, an animal seen from the side", "spirit_s": "a glowing golden wisp, a floating ball of warm light with two small eyes and little wings of light, a magic creature", "deathknight": "a death knight in black spiked armor with a skull helm riding a skeletal undead horse made of bare bones with glowing blue eyes, holding a glowing blue runic sword"}
+for j in J:
+    if j['kind'] == 'unit' and j['name'] in XREDO:
+        j['desc'] = XREDO[j['name']]; j['seeds'] = j['seeds'] + [j['seeds'][0] + 5000, j['seeds'][1] + 5000]
+# 확장 아이콘 62 (XIREDO: 물건이 자홍으로 칠해져 나온 것은 색을 적어 다시) (특성 12 · 고유 16 · 문 4 · 증강체 18 · 인연 12), v2 프롬프트
+XICONS = {
+ 'brawler': 'a pair of spiked leather gauntlets', 'healer': 'a golden holy chalice with soft white light', 'summoner': 'a glowing purple summoning circle with runes',
+ 'gunner': 'a small brass cannon', 'dragon': 'a red dragon head in profile', 'elf': 'a silver elven leaf brooch with a green gem',
+ 'dwarf': 'a dwarven anvil with a hammer', 'celestial': 'a pair of white angel wings around a golden halo', 'valhalla': 'a viking battle axe with norse runes',
+ 'tomb': 'a golden egyptian ankh', 'plunder': 'an open treasure chest overflowing with gold coins', 'epic': 'a golden laurel wreath',
+ 'uq_ancient': 'a golden dragon eye with a slit pupil', 'uq_worldtree': 'a great glowing world tree', 'uq_mountain': 'a dwarven golden crown with runes',
+ 'uq_descent': 'a beam of holy light descending with white feathers', 'uq_deathmarch': 'a black skull with blue ghost flames', 'uq_wildroar': 'a roaring lion head',
+ 'uq_timewarp': 'a broken brass pocket watch with swirling blue light', 'uq_bullseye': 'an arrow hitting the center of a red target', 'uq_chaos': 'a swirling red and purple chaos orb',
+ 'uq_ragnarok': 'a curved war horn wreathed in flames', 'uq_sunking': 'a golden winged sun disk', 'uq_kraken': 'a curling purple kraken tentacle',
+ 'uq_olympus': 'a golden lightning bolt over white clouds', 'uq_pearl': 'a glowing blue dragon pearl', 'uq_peerless': 'a straight sword with a red tassel, glowing',
+ 'uq_matchless': 'a crescent halberd with a red tassel',
+ 'gate_valhalla': 'a wooden longhouse gate with two carved dragon heads', 'gate_tomb': 'a desert pyramid entrance', 'gate_plunder': 'a wooden ship steering wheel',
+ 'gate_epic': 'a white marble greek temple with columns',
+ 'goldenegg': 'a shiny golden egg with sparkles', 'bigspender': 'a heavy purse of gold coins with a gem', 'growthspurt': 'a green sprout growing tall with sparkles',
+ 'uniquex2': 'a golden crown with two glowing stars', 'bondhint': 'a red string tied in a knot', 'classpeak': 'a snowy mountain peak with a small golden flag',
+ 'originblood': 'a glowing red drop in a crystal vial', 'smallgiant': 'a tiny mouse wearing a knight helmet holding a big sword', 'elitedrill': 'a wooden training dummy with a target',
+ 'goldmine': 'a mine cart full of gold ore', 'freeroll': 'two dice with a green circular arrow', 'dragonhoard': 'a pile of gold coins under a dragon claw',
+ 'feast': 'a roast meat leg and a cup of wine on a plate', 'vanguard': 'a steel spear crossed over a shield', 'rearguard': 'a quiver of arrows behind a wooden barricade',
+ 'finisher': 'a sharp dagger with a red drop on the tip', 'seedoflife': 'a glowing green seed with a small leaf inside a light bubble', 'fivecrowns': 'five small golden crowns in a circle',
+ 'b_master': 'a teacup next to a sheathed sword', 'b_marksmen': 'three crossed arrows', 'b_dragonknight': 'a dragon wing and a lance crossed',
+ 'b_forest': 'a green ribbon tied around a wooden bow', 'b_forge': 'two hammers crossed over an anvil', 'b_pact': 'a purple glowing scroll with a skull seal',
+ 'b_judgment': 'golden scales of justice with small wings', 'b_pack': 'three wolf paw prints', 'b_flame': 'two flames intertwined',
+ 'b_frost': 'a snowflake and an ice crystal', 'b_sea': 'a seashell with musical notes', 'b_gods': 'a lightning bolt and an ice spear crossed',
+}
+for i, (n, d) in enumerate(XICONS.items()): add('icon', n, d, [9401 + i * 2, 9402 + i * 2], size=32, style='v2')
+XIREDO = {"valhalla": "a steel viking battle axe with a brown wooden handle and glowing blue norse runes", "uq_matchless": "a steel crescent moon halberd blade on a long brown wooden pole", "b_marksmen": "three brown wooden arrows with white feathers crossed", "b_dragonknight": "a green dragon wing and a silver knight lance crossed", "b_forge": "two iron hammers with brown wooden handles crossed over a grey iron anvil", "b_pack": "three grey wolf paw prints"}
+for j in J:
+    if j['kind'] == 'icon' and j['name'] in XIREDO:
+        j['desc'] = XIREDO[j['name']]; j['seeds'] = j['seeds'] + [j['seeds'][0] + 5000, j['seeds'][1] + 5000]
+
+# 주의: assets.json에는 이 파일에 없는 손 수정(기존 유닛 몸 키 h, 물약·회수기 아이콘)이 있다. 다시 만들 때는 새 항목만 붙인다
 # 화면 960×540: 유닛은 위 숫자(48px 기준)의 1.5배로 줄인다 (몸 키 h·칸 size·색 수). 게임은 1:1로 그린다
 for j in J:
     if j['kind'] == 'unit':

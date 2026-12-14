@@ -60,6 +60,15 @@ local STEPS = {
     H.act({ act = 'hNew' }); H.act({ act = 'field' }); H.keypressed('backspace'); H.keypressed('backspace'); H.keypressed('backspace'); H.keypressed('backspace')
     H.textinput('철혈 검객'); H.act({ act = 'hTrait', arg = 'wulin' }); H.act({ act = 'hSkill', arg = 3 }); H.act({ act = 'hPassive', arg = 2 })
     H.act({ act = 'hSheet', arg = 'Undead' }); H.act({ act = 'hSpr', arg = { 2, 1 } })
+    -- 공유 코드 왕복 (클립보드는 실제 클립보드를 덮으니 쓰지 않고 함수로)
+    local Hero = require 'core.heroes'
+    local h = require('ui.profile').get().heroes[#require('ui.profile').get().heroes]
+    local code = Hero.shareCode(h, function(x) return love.data.encode('string', 'base64', x) end)
+    local n = assert(Hero.fromCode(code, function(x) return love.data.decode('string', 'base64', x) end), '코드를 읽지 못함')
+    for k, v in pairs(h) do if k ~= 'id' and k ~= 'spr' and k ~= 'traits' then assert(n[k] == v, '코드 왕복 다름: ' .. k) end end
+    assert(table.concat(n.spr, ',') == table.concat(h.spr, ',') and table.concat(n.traits, ',') == table.concat(h.traits, ','), '코드 왕복 다름: 외형·특성')
+    assert(n.id ~= h.id and not Hero.fromCode('OBH1.@@@', function(x) return love.data.decode('string', 'base64', x) end), '새 id·잘못된 코드')
+    print('영웅 코드', #code .. '자', code)
   end,
   [470] = function(s) s:shot('heroes') end,
   [472] = function(s) s.cur.act({ act = 'hUse' }); s.cur = require 'ui.prep'; s.cur.act({ act = 'cell', arg = 5 }); s.cur.act({ act = 'sTab', arg = 'hero' }) end,

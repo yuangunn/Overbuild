@@ -1,5 +1,5 @@
 # 고르기용 비교 표: 종류마다 주문별로 시드 두 장을 나란히 (배경색 위, 확대). 칸 아래 작은 글씨 = 이름_시드
-# python3 sheet.py assets.json 생성폴더 종류 출력.png [배율]
+# python3 sheet.py assets.json 생성폴더 종류 출력.png [배율] [한 줄 장수]
 import json, sys, os
 from PIL import Image, ImageDraw
 
@@ -17,7 +17,7 @@ if not items:
     sys.exit('없음')
 cw = max(im.width for _, im in items) * k + 12
 ch = max(im.height for _, im in items) * k + 24
-cols = max(1, min(len(items), 2400 // cw))
+cols = int(sys.argv[6]) if len(sys.argv) > 6 else max(1, min(len(items), 2400 // cw))
 cols -= cols % 2 if cols > 2 else 0  # 두 장씩 짝이 한 줄에 오게
 rows = (len(items) + cols - 1) // cols
 sheet = Image.new('RGBA', (cols * cw, rows * ch), (52, 60, 48, 255))

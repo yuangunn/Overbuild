@@ -6,6 +6,7 @@
 local B = require 'core.battle'
 local Spr = require 'ui.sprites'
 local FxS = require 'ui.fxsheet'
+local FxMap = require 'ui.fxmap'
 local G = require 'ui.gfx'
 local lg = love.graphics
 local W, H, STEP = B.W, B.H, B.STEP
@@ -115,9 +116,10 @@ local function traitColor(f) return TRAIT_COLOR[f.traits[1]] or '#ff9f43' end
 
 local P = {}
 local ATK_T = 0.6 -- 공격 동작 프레임 한 번의 길이(초)
--- 시트 효과(PixelFX). t0: 시트의 어디서 시작할지, cut: 어디서 끊을지(초), sp: 재생 배율,
--- back: 유닛 뒤에 그림, on: 'target'이면 맞는 쪽 발밑에, 아니면 치는 쪽 앞에 둔다
--- most: 같은 효과가 동시에 이만큼 떠 있으면 새것은 옛 연출로 (아이템·증강체의 연쇄 폭발로 화면이 덮이지 않게)
+-- 시트 효과(PixelFX) 재생 설정. 이름의 '@색'을 뗀 이름으로 찾고, 없으면 시트의 맞는 순간 조금 앞에서 시작해 끝까지 튼다.
+-- t0: 시트의 어디서 시작할지, cut: 어디서 끊을지(초), sp: 재생 배율, back: 유닛 뒤에 그림,
+-- on: 근접 평타를 'target' 맞는 쪽 발밑 / 'self' 치는 쪽 발밑 / 없으면 치는 쪽 앞에 둔다
+-- most: 같은 효과가 동시에 이만큼 떠 있으면 새것은 옛 연출로 (연쇄 폭발로 화면이 덮이지 않게)
 local SFX = {
   ['sword-slash'] = { t0 = 0.02, cut = 0.6 },
   ['double-slash'] = { t0 = 0, cut = 0.65 },
@@ -125,20 +127,41 @@ local SFX = {
   ['heavy-cleave'] = { t0 = 0.22, cut = 1.1 },
   ['hammer-smash'] = { t0 = 0.08, cut = 1.0 },
   ['blunt-hit'] = { t0 = 0, cut = 0.6, on = 'target' },
-  ['crit-hit'] = { t0 = 0, cut = 0.7, on = 'target', most = 2 },
+  ['crit-hit'] = { t0 = 0, cut = 0.7, on = 'target', most = 3 },
   ['zap-hit'] = { t0 = 0.05, cut = 0.8 },
   ['fire-ring'] = { t0 = 0.4, cut = 2.1, sp = 1.8, back = true, most = 2 },
   ['frost-nova'] = { t0 = 0.36, cut = 2.4, sp = 1.6, back = true, most = 2 },
-  ['arrow'] = { cut = 0.2 },
+  ['spin-slash'] = { on = 'self' }, ['scythe-reap'] = { on = 'self', cut = 1.3 }, ['whip-crack'] = { on = 'self' },
+  ['hit-spark'] = { t0 = 0, cut = 0.5 }, ['bullet-impact'] = { t0 = 0, cut = 0.6, most = 4 },
+  quake = { back = true, most = 2, sp = 1.4 }, ['ground-slam'] = { back = true, most = 2, sp = 1.4 },
+  ['heal-aoe'] = { back = true, sp = 1.4 }, ['rune-circle'] = { back = true, cut = 1.6 }, thorns = { back = true },
+  ['hex-sigil'] = { most = 3, sp = 1.5 }, ['grasping-hands'] = { back = true, sp = 1.3 },
+  ['small-explosion'] = { most = 3 }, ['dirt-explosion'] = { most = 3, sp = 1.3 }, ['plasma-explosion'] = { most = 3 },
+  ['dark-explosion'] = { most = 2, sp = 1.4 }, ['flame-pillar'] = { most = 3, sp = 1.3 }, ['holy-pillar'] = { sp = 1.4 },
+  ['divine-shield'] = { cut = 1.2 }, haste = { cut = 1.2 }, rage = { cut = 1.2 },
+  ['blizzard-vortex'] = { cut = 1.6 }, ['leaf-storm'] = { cut = 1.4 }, tornado = { cut = 1.8 },
+  ['fire-breath'] = { cut = 0.9 }, ['frost-breath'] = { cut = 0.9 }, ['water-jet'] = { cut = 0.8 },
+  ['life-steal'] = { most = 2, on = 'self' }, petrified = { most = 4 }, ['root-snare'] = { most = 3 }, ['icicle-fall'] = { most = 3 },
+  ['acid-splash'] = { most = 3 }, ['roar-wave'] = { t0 = 0 }, ['song-notes'] = { t0 = 0.05, back = false }, ['net-throw'] = { t0 = 0.1, most = 3 }, talisman = { t0 = 0, most = 4 }, ['egg-hatch'] = { t0 = 1.6 }, ['soul-rise'] = { sp = 1.4 }, ['spawn-portal'] = { sp = 1.4 },
 }
--- 근접 평타 시트 (없는 유닛은 지금처럼 불꽃만)
-local MELEE = {
-  swordsman = 'sword-slash', skeleton_w = 'sword-slash', shadowlord = 'sword-slash',
-  cutthroat = 'double-slash', bladedancer = 'double-slash', wolf = 'claw-swipe',
-  bear = 'hammer-smash', golem = 'hammer-smash', monk = 'blunt-hit', shieldbearer = 'blunt-hit',
-  monkeyking = 'heavy-cleave', general = 'heavy-cleave', dragonknight = 'heavy-cleave',
-}
-local ARROW = { ranger = true, archer = true }
+local CFG = {}
+local function cfg(name)
+  if not name then return nil end
+  local c = CFG[name]
+  if c == nil then
+    local sh = FxS.get(name)
+    c = false
+    if sh then
+      local o, m = SFX[name:match('^[^@]+')] or {}, sh.m
+      c = setmetatable({ t0 = o.t0 or max(0, m.hit - 0.08), cut = o.cut or (m.loop and 1 or m.n / m.fps), sp = o.sp or 1 }, { __index = o })
+    end
+    CFG[name] = c
+  end
+  return c or nil
+end
+local function hitOf(p) return 'hit-spark' .. (p:match('@.+') or '') end
+-- 나중에 불려 나오는 소환물 (전투 시작 때 효과를 미리 불러 둔다)
+local SUMMONS = { 'skeleton', 'shade', 'jiangshi_s', 'spiderling', 'vine_s', 'beastpet', 'tentacle', 'mummy_s', 'turret' }
 P.__index = P
 
 -- opts: { zone = 0~3, res = { {id, name, ids = {짝 A, 짝 B, 공명}} … }, x, y, w, h = 화면 안 전장 영역, s = 칸당 픽셀,
@@ -157,7 +180,17 @@ function M.new(b, opts)
   self.parts, self.traces, self.nums, self.corpses, self.banners, self.cutins = {}, {}, {}, {}, {}, {}
   self.sheets = {}
   -- 시트·동작 프레임은 전투 중에 처음 불러오면 한 프레임이 끊기므로 시작할 때 미리
-  for name in pairs(SFX) do FxS.get(name) end
+  local function want(id)
+    cfg(FxMap.MELEE[id])
+    local p = FxMap.PROJ[id]
+    if p then cfg(p); cfg(hitOf(p)) end
+    for _, v in pairs(FxMap.SKILL[id] or {}) do cfg(type(v) == 'table' and v[1] or v) end
+  end
+  for _, f in ipairs(b.fighters) do want(f.tpl.id) end
+  for _, id in ipairs(SUMMONS) do want(id) end
+  for _, r in pairs(FxMap.RING) do cfg(r[1]); if r.small then cfg(r.small) end end
+  cfg('crit-hit'); cfg('zap-hit')
+  self.casts = {}
   for _, f in ipairs(b.fighters) do Spr.atk(f.tpl.id); Spr.walk(f.tpl.id) end
   self.anims, self.combo, self.resShown, self.enemyDeaths = {}, {}, {}, {}
   self.streakShown = 0
@@ -255,18 +288,30 @@ function P:ingest()
       local a = self:anim(e.uid)
       a.castT, a.at = 0, 0 -- 공격 동작 프레임이 있으면 스킬도 내지르는 프레임부터 (효과가 나오는 순간과 맞게)
       self.sfx('cast')
+      local f = self:byUid(e.uid)
+      if f then
+        local cs = self.casts
+        cs[#cs + 1] = { id = f.tpl.id, uid = f.uid, side = f.side, t = self.clock }
+        if #cs > 16 then table.remove(cs, 1) end
+        local me = (FxMap.SKILL[f.tpl.id] or {}).self
+        if me then self:sheet(me, f.x * self.s, a.fy or f.y * self.s + 24) end
+      end
     elseif k == 'spawn' then
       self:anim(e.uid).spawnT = 0
       local f = self:byUid(e.uid)
-      if f then self:burst(f.x, f.y + f.size * 0.3, 10, f.tpl.id == 'spirit' and { '#d6fff6', '#7fffd4' } or { '#cfc7ff', '#8f7dff', '#5b4a8a' }, { speed = 1.4, vy = -0.6, kind = 'wisp' }) end
+      local nm = f and self:skillFx('spawn', function(c) return c.side == f.side end)
+      if nm then self:sheet(nm, f.x * self.s, f.y * self.s + 24)
+      elseif f then self:burst(f.x, f.y + f.size * 0.3, 10, f.tpl.id == 'spirit' and { '#d6fff6', '#7fffd4' } or { '#cfc7ff', '#8f7dff', '#5b4a8a' }, { speed = 1.4, vy = -0.6, kind = 'wisp' }) end
     elseif k == 'tele' then
       self.sfx('whoosh')
       local smoke = { kind = 'smoke', add = false, speed = 1, size = 0.12, life = 0.6 }
       local cols = { '#4a3b66', '#7a5fa8', '#2a2140' }
       self:burst(e.x1, e.y1, 12, cols, smoke)
       local f = self:byUid(e.uid)
+      local nm = f and self:skillFx('tele', function(c) return c.uid == f.uid end)
+      if nm then self:sheet(nm, f.x * self.s, f.y * self.s + 24, { flip = f.x < e.x1 }) end
       if f then
-        self:burst(f.x, f.y, 12, cols, smoke)
+        if not nm then self:burst(f.x, f.y, 12, cols, smoke) end
         self:trace({ k = 'line', x1 = e.x1, y1 = e.y1, x2 = f.x, y2 = f.y, color = '#b48cff' }, 0.18)
       end
     elseif k == 'death' then
@@ -274,8 +319,13 @@ function P:ingest()
       if e.side == 1 and not e.summoned then self.sfx('death') end
       if e.boss then self.sfx('explosion'); self.sfx('boss_roar') end
     elseif k == 'ring' then
-      local nm = e.r >= 1 and (e.style == 'fire' and 'fire-ring' or e.style == 'ice' and 'frost-nova')
-      if not (nm and self:sheet(nm, e.x * self.s, e.y * self.s + 24)) then
+      local nm = self:skillFx('ring:' .. (e.style or ''))
+      if not nm then
+        local d = FxMap.RING[e.style]
+        nm = d and (e.r >= 1 and d[1] or d.small)
+      end
+      local drawn = nm and self:sheet(nm, e.x * self.s, e.y * self.s + 24)
+      if not drawn then
         self:trace(e, (e.style == 'roar' or e.style == 'dark') and 0.6 or 0.45)
         self:ringParticles(e.x, e.y, e.r, e.style)
       end
@@ -283,16 +333,31 @@ function P:ingest()
       if st == 'fire' or st == 'dark' or st == 'earth' or st == 'roar' then self.sfx('explosion')
       elseif st == 'shield' or st == 'holy' then self.sfx('shield')
       elseif st == 'shock' then self.sfx('zap') end
-      if e.style == 'roar' then for i = 1, 2 do self:trace(e, 0.5, -i * 0.1) end end
-    elseif k == 'shot' and self.skipShot then self.skipShot = false -- 화살 시트로 그렸다
+      if e.style == 'roar' and not drawn then for i = 1, 2 do self:trace(e, 0.5, -i * 0.1) end end
+    elseif k == 'shot' and self.skipShot then self.skipShot = false -- 평타 탄 시트로 그렸다
     elseif k == 'shot' then
-      self:trace(e, (e.style == 'snipe' or e.style == 'fire') and 0.22 or 0.15)
+      local nm = not self.plainShot and self:skillFx(e.style and 'shot:' .. e.style or 'shot')
+      self.plainShot = false
+      local s = self.s
+      if not (nm and self:fly(nm, e.x1 * s, e.y1 * s + 2, e.x2 * s, e.y2 * s + 2)) then
+        self:trace(e, (e.style == 'snipe' or e.style == 'fire') and 0.22 or 0.15)
+      end
       if e.style == 'snipe' then self:burst(e.x2, e.y2, 10, { '#ffffff', '#fff176' }, { speed = 3 }); self:addShake(2) end
     elseif k == 'line' then
       self.sfx('zap')
-      self:trace(e, 0.28)
-      if not self:sheet('zap-hit', e.x2 * self.s, e.y2 * self.s, { flip = e.x2 < e.x1 }) then
-        self:burst(e.x2, e.y2, 4, { e.color, '#ffffff' }, { speed = 2.4, life = 0.25 })
+      local l, s = self:skillFx('line'), self.s
+      local x1, y1, x2, y2 = e.x1 * s, e.y1 * s + 24, e.x2 * s, e.y2 * s + 24
+      local how, drawn = l and l[2], false
+      if how == 'fly' then drawn = self:fly(l[1], x1, y1 - 22, x2, y2 - 22)
+      elseif how == 'from' then -- 치는 쪽 발밑에서 대상 쪽으로 돌려서 (뒤집으면 각도도 거꾸로 잰다)
+        local flip = x2 < x1
+        drawn = self:sheet(l[1], x1, y1, { flip = flip, rot = flip and math.atan2(y1 - y2, x1 - x2) or math.atan2(y2 - y1, x2 - x1) })
+      end
+      if not drawn then
+        self:trace(e, 0.28)
+        if not self:sheet(how == 'to' and l[1] or 'zap-hit', x2, how == 'to' and y2 or e.y2 * s, { flip = x2 < x1 }) then
+          self:burst(e.x2, e.y2, 4, { e.color, '#ffffff' }, { speed = 2.4, life = 0.25 })
+        end
       end
     elseif k == 'text' then self:trace(e, 1.0)
     elseif k == 'banner' then
@@ -310,8 +375,8 @@ end
 
 -- 시트 효과 하나를 띄운다 (x, y: 전장 픽셀, 기준점 = 효과를 내는 몸의 발밑). 시트가 없으면 false
 function P:sheet(name, x, y, o)
-  local c = SFX[name]
-  if not (c and FxS.get(name)) then return false end
+  local c = cfg(name)
+  if not c then return false end
   if c.most then
     local n = 0
     for _, q in ipairs(self.sheets) do if q.name == name then n = n + 1 end end
@@ -319,11 +384,31 @@ function P:sheet(name, x, y, o)
   end
   o = o or {}
   self.sheets[#self.sheets + 1] = { name = name, x = x, y = y, flip = o.flip, rot = o.rot, vx = o.vx, vy = o.vy,
-    t = c.t0 or 0, cut = o.cut or c.cut, sp = c.sp or 1, back = c.back or false }
+    t = o.vx and 0 or c.t0, cut = o.cut or c.cut, sp = c.sp, back = c.back or false, wait = o.wait }
   return true
 end
 
--- 평타 무기 효과: 근접은 치는 쪽 앞에 베기·내려찍기, 활은 화살이 날아간다 (곧 뒤따르는 hit의 불꽃은 뺀다)
+-- 탄 시트를 (x0, y0) → (x1, y1)로 날린다 (전장 픽셀). hit: 닿는 순간 (hx, hy)에 띄울 시트
+function P:fly(name, x0, y0, x1, y1, hit, hx, hy)
+  local dx, dy = x1 - x0, y1 - y0
+  local life = max(0.08, min(0.25, hypot(dx, dy) / 900))
+  if not self:sheet(name, x0, y0, { vx = dx / life, vy = dy / life, cut = life, rot = math.atan2(dy, dx) }) then return false end
+  if hit then self:sheet(hit, hx or x1, hy or y1, { wait = life }) end
+  return true
+end
+
+-- 스킬 효과 신호를 낸 유닛의 스킬 시트 (신호엔 시전자가 없어서, 2.5초 안에 시전한 유닛을 최근 것부터 찾는다)
+-- ok(c): 시전 기록 c를 받아 이 신호의 주인인지 더 거른다
+function P:skillFx(key, ok)
+  for i = #self.casts, 1, -1 do
+    local c = self.casts[i]
+    if self.clock - c.t > 2.5 then break end
+    local v = (FxMap.SKILL[c.id] or {})[key]
+    if v and (not ok or ok(c)) then return v, c end
+  end
+end
+
+-- 평타 무기 효과: 근접은 치는 쪽 앞에 베기·내려찍기, 원거리는 탄이 날아간다 (곧 뒤따르는 hit의 불꽃은 뺀다)
 function P:weaponFx(f, e)
   local s, t = self.s, nil
   for _, g in ipairs(self.b.fighters) do
@@ -333,26 +418,31 @@ function P:weaponFx(f, e)
   local tx, ty = e.tx * s, self:anim(t.uid).fy or e.ty * s + 24
   local x0, y0 = f.x * s, self:anim(f.uid).fy or f.y * s + 24
   local dx = tx - x0
-  if e.ranged then
-    if not ARROW[f.tpl.id] then return end
-    local dy = ty - y0
-    local life = max(0.08, min(0.25, hypot(dx, dy) / 900))
-    if self:sheet('arrow', x0, y0 - 22, { vx = dx / life, vy = dy / life, cut = life, rot = math.atan2(dy, dx) }) then self.skipShot = true end
+  local id = f.tpl.id
+  local p = e.ranged and FxMap.PROJ[id]
+  if p then
+    if self:fly(p, x0, y0 - 22, tx, ty - 22, hitOf(p), tx, ty) then
+      self.skipShot, self.sheetHit = true, t.uid
+      self.hitWait = max(0.08, min(0.25, hypot(tx - x0, ty - y0) / 900))
+    end
     return
   end
-  local nm = MELEE[f.tpl.id]
-  if not nm then return end
+  local nm = FxMap.MELEE[id]
+  local c = cfg(nm)
+  if not c then self.plainShot = e.ranged; return end
   local dir = dx >= 0 and 1 or -1
-  local x = SFX[nm].on == 'target' and tx or tx - dir * min(52, math.abs(dx))
-  if self:sheet(nm, x, ty, { flip = dir < 0 }) then
-    self.sheetHit = t.uid
-    if nm == 'hammer-smash' or nm == 'heavy-cleave' then self:addShake(1.5) end
+  local x, y = tx - dir * min(52, math.abs(dx)), ty
+  if c.on == 'target' then x = tx elseif c.on == 'self' then x, y = x0, y0 end
+  if self:sheet(nm, x, y, { flip = dir < 0 }) then
+    self.sheetHit, self.skipShot, self.hitWait = t.uid, e.ranged, nil
+    local base = nm:match('^[^@]+')
+    if base == 'hammer-smash' or base == 'heavy-cleave' then self:addShake(1.5) end
   end
 end
 
 function P:drawSheets(back)
   for _, q in ipairs(self.sheets) do
-    if q.back == back then FxS.draw(q.name, q.t, q.x, q.y, q.flip, q.vx and 1 or clamp01((q.cut - q.t) / 0.15), q.rot) end
+    if q.back == back and not q.wait then FxS.draw(q.name, q.t, q.x, q.y, q.flip, q.vx and 1 or clamp01((q.cut - q.t) / 0.15), q.rot) end
   end
 end
 
@@ -366,9 +456,20 @@ function P:hit(e)
   end
   local tgt = self:byUid(e.uid)
   if tgt and tgt.summoned and e.side == 0 then self:burst(e.x, e.y, 1, { '#ffb0b0' }, { speed = 1.2, life = 0.2 }); return end
+  if e.kind == 'skill' then
+    local nm = self:skillFx('hit', function(c)
+      local g = self:byUid(c.uid)
+      return c.side ~= e.side and self.clock - c.t < 0.8 and g and g.x == e.sx and g.y == e.sy
+    end)
+    if nm then -- on = 'self'(생명 흡수처럼 맞은 쪽에서 시전자에게 오는 것)는 시전자 발밑에서 맞은 쪽을 보고
+      local me = cfg(nm).on == 'self'
+      local x, y = me and e.sx or e.x, me and e.sy or e.y
+      self:sheet(nm, x * self.s, y * self.s + 24, { flip = e.sx > e.x })
+    end
+  end
   if e.kind == 'atk' and self.sheetHit == e.uid then
     self.sheetHit = nil
-    if e.crit and not self:sheet('crit-hit', e.x * self.s, (self.anims[e.uid] and self.anims[e.uid].fy) or e.y * self.s + 24) then
+    if e.crit and not self:sheet('crit-hit', e.x * self.s, (self.anims[e.uid] and self.anims[e.uid].fy) or e.y * self.s + 24, { wait = self.hitWait }) then
       self:burst(e.x, e.y, 9, { '#fff3b0', '#ffd23f', '#ff9d3c' }, { speed = 3.2, life = 0.3 })
     end
   else
@@ -545,7 +646,8 @@ function P:age(dt, vdt)
   self.shake = self.shake * 0.02 ^ dt
   local keep = {}
   for _, q in ipairs(self.sheets) do
-    q.t = q.t + vdt * q.sp
+    if q.wait then q.wait = q.wait - vdt; if q.wait <= 0 then q.wait = nil end
+    else q.t = q.t + vdt * q.sp end
     if q.vx then q.x, q.y = q.x + q.vx * vdt, q.y + q.vy * vdt end
     if q.t < q.cut then keep[#keep + 1] = q end
   end
