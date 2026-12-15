@@ -24,7 +24,7 @@ T.guard = {
       end
     end,
     onDamaged = function(b, f, src, dealt)
-      if tier > 1 and src and src.alive and is(f, 'guard') then b:damage(f, src, dealt * 0.25 * x, { kind = 'proc', noMult = true }) end
+      if tier > 1 and src and src.alive and is(f, 'guard') then b:reflect(f, src, dealt * 0.25 * x) end
     end,
   } end,
 }

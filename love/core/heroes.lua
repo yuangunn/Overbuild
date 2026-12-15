@@ -60,7 +60,7 @@ M.PASSIVES = {
   thorns = {
     name = '가시 갑옷', desc = '받은 피해 30%를 때린 적에게 돌려준다.',
     mods = function() return { { id = 'thorns', onDamaged = function(b, f, src, dealt)
-      if src and src.alive and src.side ~= f.side then b:damage(f, src, dealt * 0.3, { kind = 'proc', noMult = true }) end
+      if src and src.alive and src.side ~= f.side then b:reflect(f, src, dealt * 0.3) end
     end } } end,
   },
   frenzy = { name = '광폭', desc = '기본 공격마다 공격 속도 +6% (한도 없음).', mods = function() return { { id = 'frenzy', onAttack = function(_, f) f.asBonus = f.asBonus + 0.06 end } } end },

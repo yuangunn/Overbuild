@@ -278,7 +278,7 @@ local SPECS = {
       onDamaged = function(b, f, src, dealt)
         if not (src and src.alive) or src.side == f.side or b.t < (f.st.th or 0) then return end
         f.st.th = b.t + 0.3
-        b:damage(f, src, dealt * 0.25 * k, { kind = 'proc', noMult = true })
+        b:reflect(f, src, dealt * 0.25 * k)
       end,
     }) end),
   C('wellspring', '끝없는 샘', '⛲', { 'crystal', 'crystal' }, function(k) return '스킬을 쓰면 마나 ' .. n(30 * k) .. '%를 돌려받는다.' end,

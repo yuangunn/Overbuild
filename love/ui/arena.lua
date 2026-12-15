@@ -72,8 +72,8 @@ function M.zoneFloor(zone)
   end
   lg.setColor(20 / 255, 12 / 255, 28 / 255, 0.38)
   lg.rectangle('fill', 0, 0, tw * 16, th * 16)
-  -- 아군·적 진영 칸 (1px 선)
-  for side = 0, 1 do
+  -- 아군·적 진영 칸 (1px 선). 확장 육각 칸이면 hexGrid가 따로 그린다
+  for side = 0, B.HEX and -1 or 1 do
     color(side == 1 and '#d04648' or '#597dce', side == 1 and 0.55 or 0.6)
     for c2 = 0, 2 do
       for row = 0, 3 do
@@ -801,7 +801,7 @@ end
 
 -- 확장: 육각 칸. 진영 배치 칸은 진영 색 테두리와 옅은 바닥, 가운데 칸은 흐린 테두리만
 local HEXV = {}
-for i = 0, 5 do local a = math.pi / 6 + i * math.pi / 3; HEXV[#HEXV + 1] = { cos(a), sin(a) } end
+for i = 0, 5 do local a = i * math.pi / 3; HEXV[#HEXV + 1] = { cos(a), sin(a) } end -- 평평한 위 (core/battle.lua)
 function P:hexGrid()
   local s = self.s
   local r = s / math.sqrt(3) - 2 -- 꼭짓점까지 (이웃 칸과 2px 띄운다)

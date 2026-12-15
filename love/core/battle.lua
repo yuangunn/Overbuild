@@ -12,29 +12,29 @@ local MAX_T, OVERTIME_T, START_T, CAP = 60, 30, 0.5, 36
 local SUMMON_CAP = 10 -- 확장: 한 진영에 함께 있을 수 있는 소환물 수
 
 -- ── 확장: 육각 칸
--- 뾰족한 위 육각형, 홀수 줄이 반 칸 오른쪽(odd-r). 이웃 칸 중심 거리 1, 줄 간격 √3/2.
--- 줄 0~3, 짝수 줄 0~8열·홀수 줄 0~7열이라 가운데(x=4.6)를 기준으로 좌우가 똑같다.
--- 배치 칸 번호(열*4+줄, 진영마다 3열)는 웹판과 같고, 아군 열 c는 칸 열 c, 적 열 c(0=전열)는 6+c-(줄%2).
+-- 평평한 위 육각형, 홀수 열이 반 칸 아래(odd-q). 이웃 칸 중심 거리 1, 열 간격 √3/2.
+-- 열 0~8, 열마다 줄 0~3. 가운데 열 4를 기준으로 좌우가 똑같고, 전열(2·6열)과 후열(0·8열)이 곧은 세로줄이다.
+-- 배치 칸 번호(열*4+줄, 진영마다 3열)는 웹판과 같고, 아군 열 c는 칸 열 c, 적 열 c(0=전열)는 칸 열 6+c.
 local HEX = EXTRA
 local HX, HN, HD, IDS = {}, {}, {}, {} -- 칸 id → {x, y, c, r} / 이웃 id들 / {id → 걸음 수} / id 목록(차례가 정해진)
-local function hid(c, r) return r * 9 + c + 1 end
+local function hid(c, r) return c * 4 + r + 1 end
 if HEX then
   local S3 = math.sqrt(3) / 2
-  M.W, M.H = 9.2, 1.2 + 3 * S3
-  for r = 0, 3 do
-    for c = 0, r % 2 == 1 and 7 or 8 do
+  M.W, M.H = 1.2 + 8 * S3, 4.7
+  for c = 0, 8 do
+    for r = 0, 3 do
       local id = hid(c, r)
-      HX[id] = { x = 0.6 + c + 0.5 * (r % 2), y = 0.6 + r * S3, c = c, r = r }
+      HX[id] = { x = 0.6 + c * S3, y = 0.6 + r + 0.5 * (c % 2), c = c, r = r }
       IDS[#IDS + 1] = id
     end
   end
   for _, a in ipairs(IDS) do
     local ha = HX[a]
-    local qa = ha.c - (ha.r - ha.r % 2) / 2
+    local ra = ha.r - (ha.c - ha.c % 2) / 2
     HN[a], HD[a] = {}, {}
     for _, b in ipairs(IDS) do
       local hb = HX[b]
-      local dq, dr = hb.c - (hb.r - hb.r % 2) / 2 - qa, hb.r - ha.r
+      local dq, dr = hb.c - ha.c, hb.r - (hb.c - hb.c % 2) / 2 - ra
       local d = (abs(dq) + abs(dr) + abs(dq + dr)) / 2
       HD[a][b] = d
       if d == 1 then HN[a][#HN[a] + 1] = b end
@@ -49,7 +49,7 @@ function M.hexDist(a, b) return HD[a.cell][b.cell] end
 -- 칸 id가 어느 진영 배치 칸인가: 0 아군 · 1 적 · nil 가운데
 function M.hexZone(id)
   local h = HX[id]
-  if h.c <= 2 then return 0 elseif h.c >= 6 - h.r % 2 then return 1 end
+  if h.c <= 2 then return 0 elseif h.c >= 6 then return 1 end
 end
 local W, H = M.W, M.H
 
@@ -83,7 +83,7 @@ function M.cellXY(cell, side)
   local c = floor(cell / M.ROWS)
   if HEX then
     local r = cell % M.ROWS
-    local h = HX[hid(side == 0 and c or 6 + c - r % 2, r)]
+    local h = HX[hid(side == 0 and c or 6 + c, r)]
     return h.x, h.y
   end
   return side == 0 and 0.7 + c or 6.3 + c, 0.5 + cell % M.ROWS
@@ -320,6 +320,14 @@ function Battle:recast(f, info)
   f.st.casts = (f.st.casts or 0) + 1
   call(self.mods[f.side], 'onCast', self, f, info)
   call(f.own, 'onCast', self, f, info)
+end
+
+-- 받은 피해를 때린 쪽에 되돌린다 (수호·가시 갑옷). 되돌린 피해는 다시 되돌리지 않는다: 양쪽에 반사가 있으면 끝없이 오가 스택이 넘친다
+function Battle:reflect(f, src, v)
+  if self.reflecting then return end
+  self.reflecting = true
+  self:damage(f, src, v, { kind = 'proc', noMult = true })
+  self.reflecting = false
 end
 
 function Battle:damage(src, t, base, info)

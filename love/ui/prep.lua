@@ -41,11 +41,12 @@ local TOP = 26
 local PW, PH = 84, 64                 -- 판 칸 (가로·세로)
 local BX, BY = 214, 46                -- 아군 칸 왼쪽 위 (3열 × 4행)
 local EX = 600                        -- 적 칸 (전투 화면처럼 오른쪽)
--- 육각 판 (전투 칸과 같은 모양, core/battle.lua): 칸 너비 HW, 줄 간격 HR, 육각 높이 HH. 예전 네모 판(3×PW · 4×PH) 자리 가운데에 놓는다.
--- 아군은 홀수 줄이 반 칸 오른쪽(전열 쪽), 적은 짝수 줄이 반 칸 오른쪽 (전투 칸에서 좌우 대칭)
-local HW, HR = 72, 58
-local HH = HR * 4 / 3
-local HBY = BY + (4 * PH - (3 * HR + HH)) / 2
+-- 육각 판 (전투 칸과 같은 모양, core/battle.lua): 평평한 위 육각, 너비 HW·높이(줄 간격) HR·열 간격 HC. 예전 네모 판(3×PW · 4×PH) 자리 가운데에 놓는다.
+-- 두 진영 모두 가운데 열이 반 칸 아래 (전투 칸의 홀수 열)
+local HW, HR = 69, 56
+local HC = HW * 3 / 4
+local HBX = (3 * PW - (2 * HC + HW)) / 2 + HW / 2 -- 판 왼쪽 끝 → 0열 가운데
+local HBY = BY + (4 * PH - 4.5 * HR) / 2 + HR / 2 -- 0줄 가운데
 local MID_X, MID_W = BX + 3 * PW + 6, EX - BX - 3 * PW - 12 -- 판 사이: 웨이브 설명
 local BENCH_X, BENCH_FEET, BENCH_STEP = 216, 384, 72 -- 대기석 발판 8개 (발밑 y)
 local SHOP_Y = 408                    -- 상점 카드 (100×128)
@@ -776,19 +777,20 @@ end
 -- 칸 번호 → 육각 가운데
 local function cellCenter(cell, side)
   local c, r = floor(cell / R.ROWS), cell % R.ROWS
-  local shift = (side == 0) == (r % 2 == 1) and HW / 2 or 0
-  return (side == 0 and BX or EX) + c * HW + HW / 2 + shift, HBY + HH / 2 + r * HR
+  return (side == 0 and BX or EX) + HBX + c * HC, HBY + r * HR + c % 2 * HR / 2
 end
--- 누르는 영역: 육각 가운데 띠 (줄마다 반 칸 어긋나 벽돌처럼 빈틈없이 맞물린다)
+-- 그리는 차례 (위에서 아래로): 가운데 열은 반 칸 아래라 같은 줄의 다른 열 다음
+local function cellDepth(cell) return cell % R.ROWS * 2 + floor(cell / R.ROWS) % 2 end
+-- 누르는 영역: 육각 가운데 띠 (열마다 반 칸 어긋나 벽돌처럼 빈틈없이 맞물린다)
 local function cellBox(cell, side)
   local cx, cy = cellCenter(cell, side)
-  return cx - HW / 2, cy - HR / 2, HW, HR
+  return cx - HC / 2, cy - HR / 2, HC, HR
 end
 -- 유닛을 그릴 상자 (발밑 = 가운데보다 조금 아래)
-local function tokenBox(cx, cy) return cx - HW / 2, cy - 36, HW, HR end
+local function tokenBox(cx, cy) return cx - 36, cy - 36, 72, 58 end
 local function hexPts(cx, cy, inset)
-  local w, h = HW / 2 - inset, HH / 2 - inset
-  return { cx, cy - h, cx + w, cy - h / 2, cx + w, cy + h / 2, cx, cy + h, cx - w, cy + h / 2, cx - w, cy - h / 2 }
+  local w, h = HW / 2 - inset, HR / 2 - inset
+  return { cx - w, cy, cx - w / 2, cy - h, cx + w / 2, cy - h, cx + w, cy, cx + w / 2, cy + h, cx - w / 2, cy + h }
 end
 
 -- hex = { 가운데 x, y }: 판 위 유닛이면 고른 표시·폭주 경고를 육각으로
@@ -864,10 +866,10 @@ local function board(s)
     local x, y, w, h = cellBox(cell, 0)
     UI.hit({ x = x, y = y, w = w, h = h, act = 'cell', arg = cell, drop = 'cell', key = 'cell:' .. cell })
   end
-  -- 아래 줄이 위 줄 유닛 머리를 덮도록 줄 차례로 그린다
+  -- 아래 칸이 위 칸 유닛 머리를 덮도록 위에서부터 그린다
   local onBoard = {}
   for _, u in ipairs(s.units) do if u.pos ~= nil then onBoard[#onBoard + 1] = u end end
-  table.sort(onBoard, function(a, b) return a.pos % R.ROWS < b.pos % R.ROWS or (a.pos % R.ROWS == b.pos % R.ROWS and a.pos < b.pos) end)
+  table.sort(onBoard, function(a, b) local da, db = cellDepth(a.pos), cellDepth(b.pos); return da < db or (da == db and a.pos < b.pos) end)
   for _, u in ipairs(onBoard) do
     local cx, cy = cellCenter(u.pos, 0)
     local x, y, w, h = tokenBox(cx, cy)
@@ -888,7 +890,7 @@ local function board(s)
   end
   local order = {}
   for i, sp in ipairs(s.wave.spawns) do order[#order + 1] = { i = i, sp = sp } end
-  table.sort(order, function(a, b) return a.sp.cell % R.ROWS < b.sp.cell % R.ROWS end)
+  table.sort(order, function(a, b) local da, db = cellDepth(a.sp.cell), cellDepth(b.sp.cell); return da < db or (da == db and a.i < b.i) end)
   for _, o in ipairs(order) do
     local sp = o.sp
     local t = R.tplOf(sp.tpl)
