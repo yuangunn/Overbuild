@@ -1,4 +1,4 @@
--- 타이틀: 원정 시작 · 위험도 계약 · 일일 도전 · 도감 · 나만의 영웅 · 샌드박스 · 상점 · 설정 · 나가기 · 크레딧.
+-- 타이틀: 원정 시작 · 위험도 계약 · 일일 도전 · 도감 · 전당 · 나만의 영웅 · 샌드박스 · 상점 · 설정 · 크레딧 · 나가기.
 -- 화면 전환은 전역 Game을 바꿔 끼운다 (main.lua가 Game에 입력·그리기를 넘긴다)
 local lg = love.graphics
 local G = require 'ui.gfx'
@@ -32,7 +32,7 @@ function T.act(r)
   if a == 'opt' or a == 'optClose' then return Settings.act(r) end
   Sound.sfx('click')
   if a == 'settings' then Settings.open = true; return end
-  local feat = { pact = 'pact', daily = 'daily', store = 'store', sandbox = 'sandbox', heroes = 'heroes' }
+  local feat = { pact = 'pact', daily = 'daily', store = 'store', sandbox = 'sandbox', heroes = 'heroes', hall = 'hall' }
   if feat[a] and not Story.feat(Profile.get(), feat[a]) then return end -- 이야기에서 아직 열리지 않은 메뉴
   if (a == 'run' or a == 'daily') and not Save.discardOk(a) then UI.toast(Save.DISCARD_MSG); return end
   if a == 'resume' then
@@ -50,7 +50,7 @@ function T.act(r)
   elseif a == 'daily' then
     Game = require 'ui.prep'
     Game.start(nil, R.newDaily(os.date('%Y-%m-%d')))
-  elseif a == 'pact' or a == 'codex' or a == 'heroes' then
+  elseif a == 'pact' or a == 'codex' or a == 'heroes' or a == 'hall' then
     Game = require('ui.' .. a)
     Game.enter()
   elseif a == 'sandbox' then
@@ -102,20 +102,21 @@ function T.draw()
   local hw = (w - 8) / 2
   local nres = #A.RESONANCES
   UI.button('codex', x, 300, hw, ('도감 · 공명 %d/%d'):format(#m.found, nres))
-  UI.button('heroes', x + hw + 8, 300, hw, lockOf('heroes') and ('나만의 영웅' .. lockOf('heroes')) or ('나만의 영웅 ' .. #(m.heroes or {})), { off = lockOf('heroes') ~= nil })
-  UI.button('sandbox', x, 334, hw, '샌드박스' .. (lockOf('sandbox') or ''), { off = lockOf('sandbox') ~= nil })
-  UI.button('store', x + hw + 8, 334, hw, '상점' .. (lockOf('store') or ''), { off = lockOf('store') ~= nil })
-  UI.button('settings', x, 368, hw, '설정')
-  UI.button('quit', x + hw + 8, 368, hw, '나가기')
+  UI.button('hall', x + hw + 8, 300, hw, lockOf('hall') and ('전당' .. lockOf('hall')) or ('전당 · ' .. require('core.hall').RANKS[require('core.hall').rank(m)][2]), { off = lockOf('hall') ~= nil })
+  UI.button('heroes', x, 334, hw, lockOf('heroes') and ('나만의 영웅' .. lockOf('heroes')) or ('나만의 영웅 ' .. #(m.heroes or {})), { off = lockOf('heroes') ~= nil })
+  UI.button('sandbox', x + hw + 8, 334, hw, '샌드박스' .. (lockOf('sandbox') or ''), { off = lockOf('sandbox') ~= nil })
+  UI.button('store', x, 368, hw, '상점' .. (lockOf('store') or ''), { off = lockOf('store') ~= nil })
+  UI.button('settings', x + hw + 8, 368, hw, '설정')
+  UI.button('credits', x, 402, hw, '크레딧')
+  UI.button('quit', x + hw + 8, 402, hw, '나가기')
   -- 기록: 밝은 그림 위라 어두운 띠를 깔고 쓴다
   local r1 = ('최고 %d라운드 · 클리어 %d회 · 원정 %d회%s'):format(m.best, m.wins, m.runs, m.endless > 0 and (' · 무한 원정 최고 ' .. m.endless .. '라운드') or '')
   local r2 = ('별조각 %d · 증표 %d · 해금 %d'):format(m.shards, m.tokens, #m.unlocked)
   local bw = math.max(G.tw(r1, false), G.tw(r2, false)) + 32
-  G.color('#140c1c', 0.75); lg.rectangle('fill', math.floor(VW / 2 - bw / 2), 418, math.floor(bw), 42)
-  G.txt(r1, VW / 2, 430, 12, '#deeed6', 1, { bold = false })
-  G.txt(r2, VW / 2, 448, 12, '#8595a1', 1, { bold = false })
+  G.color('#140c1c', 0.75); lg.rectangle('fill', math.floor(VW / 2 - bw / 2), 448, math.floor(bw), 42)
+  G.txt(r1, VW / 2, 460, 12, '#deeed6', 1, { bold = false })
+  G.txt(r2, VW / 2, 478, 12, '#8595a1', 1, { bold = false })
   G.txt('v' .. VERSION, 10, VH - 14, 12, '#8595a1', 1, { align = 'left', bold = false })
-  UI.button('credits', VW - 112, VH - 36, 104, '크레딧')
   if Settings.open then Settings.draw() end
   UI.drawToasts(VW - 4, 30)
 end

@@ -103,6 +103,10 @@ function M.clean(m)
     end
     d.decks = dk
   end
+  if d.hall ~= nil then -- 전당 기록 (LÖVE판 확장, core/hall.lua). 없으면 만들지 않는다
+    d.hall = require('core.hall').cleanAll(d.hall)
+    d.hallPts = (type(d.hallPts) == 'number' and d.hallPts >= 0) and floor(d.hallPts) or 0
+  end
   if d.bonds ~= nil then -- 찾은 숨은 인연 (LÖVE판 확장). 없으면 만들지 않는다 (웹판과 같은 표)
     local b = {}
     for _, id in ipairs(type(d.bonds) == 'table' and d.bonds or {}) do if type(id) == 'string' then b[#b + 1] = id end end

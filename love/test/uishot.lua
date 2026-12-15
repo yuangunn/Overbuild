@@ -170,7 +170,7 @@ local STEPS = {
     run.rewardChoices = { { kind = 'slot' }, { kind = 'item', ids = { 'sword', 'crystal' } }, { kind = 'unit', tpl = U.UNIT.powderman and 'powderman' or 'archer', star = 1 } }
   end,
   [190] = function(s) s:shot('reward') end,
-  [192] = function(s) local run = s.P.cur(); run.queue, run.room, run.over = {}, nil, 'lose' end,
+  [192] = function(s) local run = s.P.cur(); run.queue, run.room, run.over = {}, nil, 'lose'; s.P.settleRun() end, -- 실제 정산 (별조각·전당)
   [200] = function(s) s:shot('end') end,
   [215] = function(s) for _, f in ipairs(s.files) do print(f) end; love.event.quit(0) end,
 }

@@ -68,6 +68,7 @@ local brush, bStar, bAff, palTab, palScroll = nil, 1, '', 'ally', 0 -- 샌드박
 local sel = {}
 local press, drag
 local showSummary, earned = false, 0
+local hallOut -- 원정 끝에 전당에 남긴 결과 (core/hall.lua settle)
 local picking               -- { key, t, apply }
 local cuts = {}             -- 공명 컷인 차례 { r, isNew, t }
 local anims, ghosts, synUp = {}, {}, {}
@@ -292,6 +293,20 @@ local function startBattle()
     bg = image(('assets/bg/zone%d.png'):format(zone)), sfx = function(n) if not P.quiet then Sound.sfx(n) end end })
   Sound.bgm(bgmOf(run, zone))
 end
+-- 원정이 끝났을 때: 별조각 정산 · 전당 기록 · 이야기 장 넘김 · 저장
+local function settleRun()
+  earned = Meta.settle(meta, run)
+  hallOut = require('core.extra').on and require('core.hall').settle(meta, run, os.date('%Y-%m-%d')) or nil -- 되찾은 기록의 별조각은 여기서 더한다
+  if hallOut then earned = earned + hallOut.restored * require('core.hall').RESTORE_SHARDS end
+  local done, n = Story.advance(meta, run, H.heatOf(run.heat)) -- 이번 장의 목표를 이뤘으면 다음 장으로
+  if done then
+    UI.toast(done.name .. ' 완료 — ' .. Story.unlockText(n), true)
+    pendingScenes = { 'ch' .. (n - 1) }
+    if n == Story.LAST then pendingScenes[2] = 'ending' end
+  end
+  if not P.noSave then Profile.save() end
+end
+P.settleRun = settleRun -- 화면 찍기 검사가 끝 화면을 실제 정산으로 만든다
 local function finishBattle()
   if run.sandbox then run.last = R.summarize(run, battle) else R.endBattle(run, battle) end -- 샌드박스는 생명·라운드가 그대로
   battle, arena = nil, nil
@@ -299,16 +314,7 @@ local function finishBattle()
     if run.over == 'win' then say('win') elseif run.last and run.last.win then say('win', 0.4) else say('lose') end
   end
   showSummary = true
-  if run.over then
-    earned = Meta.settle(meta, run)
-    local done, n = Story.advance(meta, run, H.heatOf(run.heat)) -- 이번 장의 목표를 이뤘으면 다음 장으로
-    if done then
-      UI.toast(done.name .. ' 완료 — ' .. Story.unlockText(n), true)
-      pendingScenes = { 'ch' .. (n - 1) }
-      if n == Story.LAST then pendingScenes[2] = 'ending' end
-    end
-    if not P.noSave then Profile.save() end
-  end
+  if run.over then settleRun() end
   after()
 end
 
@@ -715,7 +721,8 @@ local function leftColumn(s)
     local c = C.CMD[s.cmd]
     local im = Tip.portrait('cmd_' .. c.id)
     if im then white(); lg.draw(im, 10, y, 0, 32 / im:getWidth(), 32 / im:getHeight()) end
-    G.color(GOLD); lg.rectangle('line', 9.5, y - 0.5, 33, 33)
+    local rk = require('core.extra').on and meta.hall and select(2, require('core.hall').rank(meta)) -- 전당 등급의 초상 틀 색
+    G.color(rk and rk[3] or GOLD); lg.rectangle('line', 9.5, y - 0.5, 33, 33)
     ltxt(G.fit(C.label(c.id), 128), 50, y + 7, GOLD) -- 이름이 있으면 '이름 · 직책'
     UI.hit({ x = 8, y = y - 2, w = 170, h = 36, tip = { 'c' }, key = 'tip:cmd' })
     if c.active then
@@ -822,8 +829,10 @@ local function board(s)
       local aff = sp.aff and EN.AFFIX[sp.aff]
       if aff or t.flee then lg.setBlendMode('add'); G.color(aff and aff.color or GOLD, 0.35); G.radial(G.glow, cx, feet - 24, 30); lg.setBlendMode('alpha') end
       G.color('#000000', 0.4); lg.ellipse('fill', cx, feet, 16, 5)
+      if s.wave.echo then lg.setBlendMode('add'); G.color('#9a3bff', 0.3 + 0.1 * sin(clock * 3 + o.i)); G.radial(G.glow, cx, feet - 24, 32); lg.setBlendMode('alpha') end
       white()
       Spr.draw(t.id, floor(clock * 2.2 + o.i * 0.37) % 2, cx, feet, sprSize(t.id), Spr.flipFor(t.id, 1))
+      if s.wave.echo then G.color('#4a1a78', 0.35); Spr.draw(t.id, floor(clock * 2.2 + o.i * 0.37) % 2, cx, feet, sprSize(t.id), Spr.flipFor(t.id, 1), 1, 1, true) end -- 심연에 물든 기록
       if (sp.star or 1) > 1 then G.pips(sp.star, x + PW - 6, y + 6, G.STAR_C[sp.star], -1) end
       UI.hit({ x = x, y = y, w = PW, h = PH, tip = { 'e', o.i }, key = 'enemy:' .. o.i, act = s.sandbox and 'ecell' or nil, arg = sp.cell })
     end
@@ -1654,6 +1663,13 @@ local function endModal(s)
   ltxt(st, sx + 38, 176 + dy, GOLD)
   G.txt((heat > 0 and ('위험도 %d ×%.1f · '):format(heat, H.shardMult(heat)) or '') .. '보유 ' .. meta.shards, MW / 2, 196 + dy, SM, DIM, 1, { bold = false })
   local y = 230 + dy
+  if hallOut and hallOut.pts > 0 then -- 전당: 기록을 남겼고 점수가 올랐다
+    local Hall = require 'core.hall'
+    local _, rk = Hall.rank(meta)
+    local hs = '전당에 기록을 남겼습니다 · 점수 +' .. hallOut.pts .. (hallOut.restored > 0 and (' (되찾은 기록 ' .. hallOut.restored .. ')') or '') .. ' · ' .. rk[2] .. (hallOut.up and ' 승급!' or '')
+    G.txt(hs, MW / 2, 212 + dy, SM, hallOut.up and GOLD or SKY, 1, { bold = false })
+    y = y + 6
+  end
   if win and not s.endless and Story.feat(meta, 'endless') then
     UI.button('endless', MW / 2 - 90, y, 180, '무한 원정 계속', { red = true })
     G.para('이 빌드 그대로 16라운드부터. 적은 라운드마다 ×1.3 이상 강해지고 60초 안에 다 쓰러뜨려야 이깁니다.', MW / 2 - 200, y + 32, 400, SM, DIM, 1, { align = 'center', lead = 10 })

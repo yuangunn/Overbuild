@@ -909,6 +909,7 @@ function P:unit(f)
   end
   if a.castT < 0.35 then aura(traitColor(f), 1 - a.castT / 0.35, 1.4) end
   if f.boss then aura('#ff2d55', 0.4 + 0.2 * sin(clock * 4), 1.15) end
+  if f.echo then aura('#9a3bff', 0.4 + 0.15 * sin(clock * 3 + f.uid), 1.1) end -- 심연에 물든 기록
   local glow = f.glow ~= '' and f.glow or (f.tpl.flee and '#dad45e' or nil)
   if glow then aura(glow, 0.45 + 0.15 * sin(clock * 6 + f.uid), 1.05) end
   if f.tpl.id == 'spirit' or f.tpl.id == 'shade' then aura(f.tpl.id == 'spirit' and '#7fffd4' or '#d18cff', 0.5, 0.9) end
@@ -944,6 +945,7 @@ function P:unit(f)
   if a.hitT < 0.09 then lg.setColor(1, 1, 1, (1 - a.hitT / 0.09) * (f.boss and 0.4 or 0.8)); body(true) end
   if f.slowT > 0 then color('#8fe3ff', 0.4); body(true) end
   if stealth then color('#9a6bff', 0.35); body(true) end
+  if f.echo then color('#4a1a78', 0.35); body(true) end
 
   -- 머리 위: 기절 별 · 체력 · 마나 · 별
   local top = max(10 * PX, feet - bh - 4)

@@ -103,7 +103,36 @@ local STEPS = {
   end,
   [772] = function(s) local Sc = require 'ui.scene'; Sc.play('ch4'); s.cur = Sc; for _ = 1, 3 do Sc.act({ act = 'next' }) end end, -- 4장: 하스크 (정면 초상, 뒤집지 않음)
   [830] = function(s) s:shot('scene_ch4') end,
-  [840] = function(s)
+  [832] = function(s) -- 전당: 봇 원정 셋을 남기고 하나는 올리고, 친구 코드 하나
+    local Hall, R, Bot, Deck = require 'core.hall', require 'core.run', require 'test.bot', require 'core.deck'
+    local m = Profile.get()
+    m.chapter = 8
+    for seed = 1, 3 do Hall.settle(m, Bot.play(R.newRun(m, seed, { cmd = ({ 'rian', 'smith', 'lord' })[seed], deck = Deck.default(m) }), true), '2026-12-1' .. seed) end
+    Hall.keep(m, m.hall[2].id)
+    local b64 = function(x) return love.data.encode('string', 'base64', x) end
+    local f = assert(Hall.fromCode(Hall.code(m.hall[3], b64), function(x) return love.data.decode('string', 'base64', x) end, 'f1'))
+    f.keep, f.name = true, '친구의 빌드'
+    table.insert(m.hall, 1, f)
+    go(s, 'hall'); s.cur.act({ act = 'pick', arg = m.hall[2].id })
+  end,
+  [850] = function(s) s:shot('hall') end,
+  [852] = function(s) s.cur.act({ act = 'tab', arg = 'recent' }); s.cur.act({ act = 'pick', arg = Profile.get().hall[3].id }); s.cur.act({ act = 'del', arg = nil }) end,
+  [870] = function(s) s:shot('hall_recent') end,
+  [872] = function(s) -- 심연에 물든 기록: 10라운드 정예 자리에 기록 편성
+    local Hall, R, Deck, EN = require 'core.hall', require 'core.run', require 'core.deck', require 'core.data.enemies'
+    local m = Profile.get()
+    local rec = m.hall[2]
+    local r = R.newRun(m, 7, { cmd = 'rian', deck = Deck.default(m), echoes = { rec } })
+    r.round = 10
+    r.wave = Hall.echoWave(rec, EN.makeWave(10, r.wrng, r.elites), R.tplOf)
+    for _, u in ipairs({ 'shieldbearer', 'archer', 'spearman' }) do R.addUnit(r, u, 2) end
+    for i, u in ipairs(r.units) do R.move(r, u.id, ({ 9, 5, 10 })[i]) end
+    s.cur = require 'ui.prep'; s.cur.start(nil, r)
+  end,
+  [890] = function(s) s:shot('echo_prep') end,
+  [892] = function(s) s.cur.act({ act = 'fight' }) end,
+  [990] = function(s) s:shot('echo_fight') end,
+  [1000] = function(s)
     love.keyboard.setTextInput(false)
     for _, f in ipairs(s.files) do print(f) end
     love.event.quit(0)

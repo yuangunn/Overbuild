@@ -25,7 +25,10 @@ for seed = 1, N do
     local meta = { unlocked = {}, gacha = false }
     local C, Deck = require 'core.data.commanders', require 'core.deck'
     local th = Deck.themes(meta)
-    a = R.newRun(meta, seed, { cmd = C.COMMANDERS[1 + seed % #C.COMMANDERS].id, deck = Deck.default(meta), theme = seed % 4 == 0 and th[1 + seed % #th] or nil })
+    local dk = Deck.default(meta)
+    local echo = { id = 'e' .. seed, name = '기록', units = { { t = dk[1], s = 2, p = 9, i = { 'sword', 'helm' } }, { t = dk[2], s = 3, p = 1, i = {} }, { t = dk[3], s = 1, p = 5, i = { 'rune' } } } }
+    a = R.newRun(meta, seed, { cmd = C.COMMANDERS[1 + seed % #C.COMMANDERS].id, deck = dk, theme = seed % 4 == 0 and th[1 + seed % #th] or nil,
+      echoes = { echo } }) -- 전당 기록이 10라운드 정예로 나온다
   else a = R.newRun({ unlocked = {} }, seed) end
   local k = 2 + seed % 9
   for _ = 1, k do if not a.over then step(a) end end

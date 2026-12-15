@@ -16,7 +16,7 @@
 | 공격·걷기 동작 | `wan_motion.py 출력폴더 motion_jobs/jobsN.json` (Wan 2.2 I2V, 첫·끝 프레임 = 유닛 원본) → `wan_contact.py`로 프레임 번호 대조표 → 고른 번호를 `motion_build.py` PICKS에 → `motion_build.py [유닛]`이 `wan_frames.py`(자홍 지우기·몸 키 비율·첫 프레임 팔레트)와 `wan_pick.py`(16장·hit 프레임)로 `love/assets/atk/<id>.png`+`meta.lua` | ComfyUI 터널 |
 | 이야기 그림 | `story_jobs.json`(리안·바르도 초상, 장소 그림 10장 640×360) → `gen_all.py`·`sheet.py`·`install.py`. 장소 그림에는 주요 인물을 그리지 않는다 | ComfyUI 터널 |
 | 초상 그림체 맞추기 | `portrait_redraw_jobs.json` → `gen_all.py`: 사령관 9명을 바르도 그림체(만화 캐릭터풍 세미도트, 카툰의 신체 왜곡·스티커 질감도 실사도 아님)로 새로 그렸다. `portrait_b` 지시문(고전 JRPG 초상·깔끔한 외곽선·셀 명암·자연스러운 비율)이 기본 지시문보다 바르도에 가까웠다. 원본 img2img는 SD 비율이 남거나(0.55·0.7) 실사로 가서 쓰지 않았다. 'drill instructor'는 군대 교관 모자를 같이 그려서 교관은 'army trainer … bareheaded'로 적었다 | ComfyUI 터널 |
-| 장면용 큰 초상 | `busts.py 생성폴더 picks.json love/assets [이름,…]`: 고른 초상 원본의 단색 바탕을 가장자리부터 지우고 64칸으로 줄여(원본마다 다른 도트 굵기를 맞춘다) 외톨이 칸을 지우고 어두운 테두리를 둘러 128px(두 배)로 → `love/assets/busts`. 작은 초상과 같은 원본이라 장면 속 인물이 같은 사람이다 | 아무 데서나 |
+| 장면용 큰 초상 | `busts.py 생성폴더 picks.json love/assets [이름,…]`: 고른 초상 원본의 바탕을 지우고(위쪽 가장자리에서 시작해 이웃 칸과 색이 거의 같은 칸으로만 번진다. 바탕색 거리만 보면 어두운 옷·후드가 같이 지워진다) 128칸으로 줄여 외톨이 칸을 지우고 어두운 테두리를 둘러 128px로 → `love/assets/busts`. 작은 초상과 같은 원본이라 장면 속 인물이 같은 사람이다 | 아무 데서나 |
 | 효과 | `pfx_export.py 묶음/이름 ...` (PixelFX를 `~/broken-build-media/pixelfx`에 clone, node로 시트 렌더) → `love/assets/fx/<이름>.png`+`meta.lua` | node |
 
 - 배경음악: 끝 2초를 처음 2초에 등전력으로 겹쳐 끊김 없이 반복되게 하고, loudnorm(-16 LUFS, 최대 -1.5 dBTP) 뒤 OGG Vorbis 약 100kbps. OGG는 조각으로 쓴다(2분쯤 되는 곡을 한 번에 쓰면 libsndfile이 죽는다).

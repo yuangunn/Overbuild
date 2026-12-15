@@ -15,6 +15,7 @@ local EVOS = require 'core.data.evolutions'
 local GA = require 'core.data.gacha'
 local EXTRA = require('core.extra').on -- LÖVE판 확장 (docs/EXPANSION.md). 웹판 비교 검사는 끈다
 local BD = EXTRA and require 'core.data.bonds' or nil
+local Hall = EXTRA and require 'core.hall' or nil
 local bit = require 'bit'
 local mkRng, rand, pick, pickW, shuffle = Rn.mkRng, Rn.rand, Rn.pick, Rn.pickW, Rn.shuffle
 local min, max, floor, ceil = math.min, math.max, math.floor, math.ceil
@@ -169,6 +170,7 @@ local function nextWave(s) return decorate(s, EN.makeWave(s.round, W(s), s.elite
 
 -- 방 → 이번 라운드 편성
 M.ELITE_ROOM = 2.4
+M.ECHO_ROUND, M.ECHO_ROOM = 10, 0.5
 M.ROOM_NAME = { fight = '전투', elite = '정예 조우', treasure = '보물 창고', shop = '떠돌이 상인', rest = '휴식처', event = '사건' }
 local function roomWave(s, d)
   if d.kind == 'treasure' then return decorate(s, EN.treasureWave(s.round, W(s))) end
@@ -185,6 +187,10 @@ local function roomWave(s, d)
     w.kind = 'elite'
     w.label = '정예 조우 · ' .. (w.label:match('^.* · (.-)$') or w.label)
     w.hint = '정예 조우: 이기면 증강체를 하나 더 고른다' .. (w.hint and ' · ' .. w.hint or '')
+  end
+  -- 심연에 물든 기록 (확장, core/hall.lua): ECHO_ROUND 정예는 늘, 정예 조우는 ECHO_ROOM 확률로 전당 기록이 대신 나온다 (원정마다 한 기록 한 번)
+  if EXTRA and s.echoes and #s.echoes > 0 and w.kind == 'elite' and (s.round == M.ECHO_ROUND or (d.kind == 'elite' and rand(W(s)) < M.ECHO_ROOM)) then
+    w = Hall.echoWave(shift(s.echoes), w, M.tplOf)
   end
   return w
 end
@@ -217,6 +223,22 @@ function M.evoOf(u)
   if e and u.star >= 3 and M.hasItem(u.items, e.item) then return e end
 end
 local evoOf = M.evoOf
+-- 유닛(또는 아이템을 든 적 칸: tpl·star·items)의 전투 틀: ★3 진화면 스킬을 바꾼다
+local function evoTpl(u)
+  local base, e = M.tplOf(u.tpl), evoOf(u)
+  if not e then return base end
+  local t = {}
+  for k, v in pairs(base) do t[k] = v end
+  t.skillName, t.skillDesc, t.skill = e.name, e.desc, e.skill
+  if e.own then
+    t.own = function()
+      local a = base.own and base.own() or {}
+      for _, m in ipairs(e.own()) do push(a, m) end
+      return a
+    end
+  end
+  return t
+end
 local function evoNote(s, u, was)
   local e = evoOf(u)
   if e and not was then push(s.notes, '진화! ' .. UNIT[u.tpl].name .. ' — ' .. e.name) end
@@ -316,6 +338,7 @@ function M.newRun(meta, seed, opts)
     for _, id in ipairs(deck) do s.deck[id] = true end
     if s.theme then for _, t in ipairs(UNITS) do if t.theme == s.theme then s.deck[t.id] = true end end end
   elseif EXTRA then push(s.queue, 'theme') end -- 사령관 다음에 테마(문 + 출신 4개)를 고른다
+  if EXTRA and opts and opts.echoes and #opts.echoes > 0 then s.echoes = opts.echoes end -- 전당 기록 후보 (core/hall.lua echoes)
   M.rollShop(s)
   if includes(u, 'startaug') then push(s.queue, 'augment') end -- 사령관을 고른 뒤 굴린다 (예언자·공명술사)
   if deck then
@@ -691,24 +714,16 @@ function M.buildBattle(s)
   for _, bd in ipairs(M.activeBonds(s)) do push(mods, bd.mod(bd.units)) end
   -- 샌드박스는 칸 제한 없이 놓되, 고독한 영웅의 빈 칸 계산은 그 라운드의 칸 수 기준
   local slots = s.sandbox and max(#boardOf(s), levelOf(natXp(s.round)).lv + 2) or slotsOf(s)
-  local b = B.new({ [0] = mods, [1] = {} }, floor(rand(s.rng) * 2147483648), slots)
+  -- 심연에 물든 기록: 적 편성도 특성 시너지를 받는다
+  local emods = {}
+  if EXTRA and s.wave.echo then
+    local fake = { augments = {}, units = map(s.wave.spawns, function(sp) return { tpl = sp.tpl, pos = sp.cell, items = sp.items or {} } end) }
+    for _, sy in ipairs(M.synergies(fake)) do if sy.tier > 0 then push(emods, T.TRAITS[sy.id].mod(sy.tier, sy.x)) end end
+  end
+  local b = B.new({ [0] = mods, [1] = emods }, floor(rand(s.rng) * 2147483648), slots)
   for _, u in ipairs(boardOf(s)) do
     local x, y = B.cellXY(u.pos, 0)
-    local base, e = M.tplOf(u.tpl), evoOf(u)
-    local t = base
-    if e then
-      t = {}
-      for k, v in pairs(base) do t[k] = v end
-      t.skillName, t.skillDesc, t.skill = e.name, e.desc, e.skill
-      if e.own then
-        t.own = function()
-          local a = base.own and base.own() or {}
-          for _, m in ipairs(e.own()) do push(a, m) end
-          return a
-        end
-      end
-    end
-    local f = b:add(t, u.star, 0, x, y, 1 + u.bonus)
+    local f = b:add(evoTpl(u), u.star, 0, x, y, 1 + u.bonus)
     f.owner = u.id
     if u.up then -- 물약으로 오른 능력치
       f.maxHp = f.maxHp * (1 + (u.up.hp or 0)); f.hp = f.maxHp
@@ -730,9 +745,11 @@ function M.buildBattle(s)
     if t then
       local em = sp.mult * M.heatMult(s)
       if EXTRA then em = em * M.ENEMY_SCALE * (s.easy or 1) * ((s.deck and not s.theme) and M.NOTHEME_SCALE or 1) end -- 확장: 특성이 흩어져 단계를 높이기 어려운 만큼 적을 낮춘다
-      local f = b:add(t, sp.star or 1, 1, x, y, em)
+      local f = b:add(sp.items and evoTpl(sp) or t, sp.star or 1, 1, x, y, em)
       if sp.aff then EN.applyAffix(f, sp.aff) end
       if sp.armor then f.armor = f.armor + sp.armor end
+      for _, it in ipairs(sp.items or {}) do ITEM[it].apply(f) end -- 기록 편성의 아이템
+      if s.wave.echo then f.echo = true end -- 그리기만 (심연의 보라 기운)
     end
   end
   if heatRank(s, 'timer') ~= 0 then b.limit = 35 end
@@ -789,6 +806,11 @@ function M.endBattle(s, b)
     s.pity = s.pity + 1
   end
   s.last = sum
+  if EXTRA and win and s.wave.echo then -- 기록을 되찾았다: 원정이 끝날 때 전당에 표시하고 별조각 (core/hall.lua settle)
+    s.restored = s.restored or {}
+    push(s.restored, s.wave.echo)
+    push(s.notes, '기록을 되찾았다: ' .. (s.wave.label:match('^.- · (.*)$') or ''))
+  end
   if EXTRA then
     s.winStreak = win and (s.winStreak or 0) + 1 or 0
     if win then

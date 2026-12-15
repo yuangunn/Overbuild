@@ -45,7 +45,8 @@ function M.act(r)
   elseif a == 'go' then
     local ch = Story.current(m)
     local s = R.newRun(m, seed, { cmd = m.lastCmd, deck = Deck.of(m, m.lastCmd), theme = m.lastTheme,
-      easy = ch and ch.easy, noAug = not Story.feat(m, 'augment'), noShopRoom = not Story.feat(m, 'shoproom') })
+      easy = ch and ch.easy, noAug = not Story.feat(m, 'augment'), noShopRoom = not Story.feat(m, 'shoproom'),
+      echoes = Story.feat(m, 'echo') and require('core.hall').echoes(m, 3, love.math.random) or nil })
     Game = require 'ui.prep'
     Game.start(nil, s)
   end
