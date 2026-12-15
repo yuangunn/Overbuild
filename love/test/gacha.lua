@@ -50,11 +50,12 @@ for _, id in ipairs(G.POOL) do assert(Meta.owns(m, id), id .. ' 미해금') end
 
 -- 3) 교환소
 local m2 = Meta.default()
-local price = G.RARITY[G.rarity('phoenix')].price
-assert(Meta.exchange(m2, 'phoenix') == '증표가 부족합니다')
+local EX = G.POOL[1] -- 교환할 수 있는 캐릭터 (웹판 불사조, 확장은 테마 유닛)
+local price = G.RARITY[G.rarity(EX)].price
+assert(Meta.exchange(m2, EX) == '증표가 부족합니다')
 m2.tokens = price
-assert(Meta.exchange(m2, 'phoenix') == nil and Meta.owns(m2, 'phoenix') and m2.tokens == 0)
-assert(Meta.exchange(m2, 'phoenix') == '이미 해금했습니다')
+assert(Meta.exchange(m2, EX) == nil and Meta.owns(m2, EX) and m2.tokens == 0)
+assert(Meta.exchange(m2, EX) == '이미 해금했습니다')
 assert(Meta.exchange(m2, 'ranger') == '교환할 수 없는 캐릭터입니다')
 local m3 = Meta.default()
 m3.shards = 0

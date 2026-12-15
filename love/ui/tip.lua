@@ -50,6 +50,7 @@ local function unitRows(t, star, extra, evolved)
   for _, r in ipairs(extra or {}) do rows[#rows + 1] = r end
   return rows
 end
+M.unitRows = unitRows -- 출정 준비·덱 편집의 유닛 설명창
 
 function M.rows(key, run, meta)
   local k, v = key[1], key[2]

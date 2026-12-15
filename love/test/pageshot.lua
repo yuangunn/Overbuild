@@ -77,7 +77,13 @@ local STEPS = {
   [550] = function(s) s:shot('daily') end,
   [552] = function(s) s.cur = require 'ui.credits'; s.cur.enter(); for _ = 1, 5 do s.cur.act({ act = 'dawn' }) end end, -- 숨은 Platino까지
   [570] = function(s) s:shot('credits') end,
-  [580] = function(s)
+  [572] = function(s) go(s, 'muster'); s.cur.act({ act = 'cmd', arg = 'smith' }) end, -- 출정 준비 (확장)
+  [590] = function(s) s:shot('muster') end,
+  [592] = function(s) s.cur.act({ act = 'edit' }); s.cur = require 'ui.deckedit'; s.cur.act({ act = 'tab', arg = 2 }); s.cur.act({ act = 'card', arg = s.cur and require('core.deck').owned(require('ui.profile').get())[14].id }) end,
+  [610] = function(s) s:shot('deckedit') end,
+  [612] = function(s) s.cur.act({ act = 'done' }); s.cur = require 'ui.muster'; s.cur.act({ act = 'go' }); s.cur = require 'ui.prep' end,
+  [640] = function(s) s:shot('muster_go') end,
+  [650] = function(s)
     love.keyboard.setTextInput(false)
     for _, f in ipairs(s.files) do print(f) end
     love.event.quit(0)

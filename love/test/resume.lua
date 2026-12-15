@@ -20,7 +20,13 @@ end
 local function step(s) Bot.pick(s, true); if not s.over then Bot.turn(s, true); Bot.round(s) end end
 local N, bad = tonumber(arg[1]) or 40, 0
 for seed = 1, N do
-  local a = R.newRun({ unlocked = {} }, seed)
+  local a
+  if seed % 2 == 0 and require('core.extra').on then -- 짝수 시드는 덱 원정 (출정 준비에서 시작한 것)
+    local meta = { unlocked = {}, gacha = false }
+    local C, Deck = require 'core.data.commanders', require 'core.deck'
+    local th = Deck.themes(meta)
+    a = R.newRun(meta, seed, { cmd = C.COMMANDERS[1 + seed % #C.COMMANDERS].id, deck = Deck.default(meta), theme = seed % 4 == 0 and th[1 + seed % #th] or nil })
+  else a = R.newRun({ unlocked = {} }, seed) end
   local k = 2 + seed % 9
   for _ = 1, k do if not a.over then step(a) end end
   local b = decode(Save.encode({ run = a })).run

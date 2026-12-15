@@ -128,6 +128,12 @@ end
 -- P.noSave: 자동 진행·검사는 진짜 저장을 읽거나 쓰지 않는다
 -- seed: 시드(없으면 무작위), s: 미리 만든 원정(일일 도전 등)
 function P.start(seed, s)
+  -- 확장: 새 원정은 출정 준비(사령관·덱·테마)를 거친다. 자동 진행·검사(noSave)는 예전 흐름
+  if not s and not P.noSave and require('core.extra').on then
+    Game = require 'ui.muster'
+    Game.enter(seed)
+    return
+  end
   meta = meta or (P.noSave and Meta.default() or Profile.get())
   run = s or R.newRun(meta, seed)
   battle, arena, sel, showSummary, picking, cuts = nil, nil, {}, false, nil, {}

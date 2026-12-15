@@ -20,13 +20,12 @@ M.FLOOR10 = 2              -- 10연차는 앞 9칸에 이 등급 이상이 없�
 M.THEME_GATE = 2           -- 뽑기 원정에서 그 테마 유닛을 이만큼 쓸 수 있어야 테마 고르기에 그 문이 나온다
 M.FIRST_SHARDS = 0         -- 새 진행 데이터의 별조각
 
--- 확장: 뽑기 대상 = 테마 유닛 40 + 잠긴 유닛 + 기본 5골드. 등급 = 가격(1~5골드).
--- 한 명이 나올 확률을 가격이 1 오를 때마다 절반으로 둔다: 등급 확률 = 그 가격 인원 × 0.5^(가격-1) ÷ 전체 합.
--- 4골드는 4명뿐이라 등급 확률(2.6%)이 5골드(16명, 5.1%)보다 낮지만 한 명 확률은 4골드 0.64% > 5골드 0.32%다.
--- 새 진행 데이터는 10연차 한 번 몫(90)으로 시작한다: 테마 유닛이 없으면 테마 고르기가 비므로 (봇 계산: 첫 10연차 뒤 평균 테마 2.2개, 0개 1.4%)
+-- 확장: 뽑기 대상 = 테마 유닛 40(가격별 10·10·9·4·7). 기본 유닛·사령관은 이야기로 얻는다(docs/CAMPAIGN.md). 등급 = 가격(1~5골드).
+-- 한 명이 나올 확률을 가격이 1 오를 때마다 절반으로 둔다: 등급 확률 = 그 가격 인원 × 0.5^(가격-1) ÷ 전체 합 (55·27·12·3·2%).
+-- 테마는 그 테마 유닛을 다 모아야 원정을 시작할 때 고를 수 있다(core/deck.lua).
 if require('core.extra').on then
   M.POOL = {}
-  for _, t in ipairs(U.UNITS) do if (t.theme or t.locked or t.cost == 5) and not t.custom then M.POOL[#M.POOL + 1] = t.id end end
+  for _, t in ipairs(U.UNITS) do if t.theme and not t.custom then M.POOL[#M.POOL + 1] = t.id end end -- 기본 유닛은 이야기로 얻는다 (docs/CAMPAIGN.md)
   M.FEATURED = { 'ancientdragon', 'dragonking', 'pharaoh' }
   local n, tot = { 0, 0, 0, 0, 0 }, 0
   for _, id in ipairs(M.POOL) do local c = U.UNIT[id].cost; n[c] = n[c] + 1 end

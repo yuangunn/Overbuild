@@ -236,6 +236,7 @@ local function inOrigins(s, t)
   return not any
 end
 function M.shopPool(s)
+  if EXTRA and s.deck then return filter(UNITS, function(t) return s.deck[t.id] == true end) end -- 덱 원정: 덱(+고른 테마)만
   return filter(UNITS, function(t)
     return (not t.locked or includes(s.unlocked, 'u_' .. t.id)) and (not t.theme or has(s, 'gate_' .. t.theme)) and inOrigins(s, t)
       and (not s.gacha or not GA.SET[t.id] or includes(s.unlocked, 'u_' .. t.id))
@@ -261,7 +262,9 @@ local shopPool, activeRes = M.shopPool, M.activeRes
 
 M.cellXY = B.cellXY
 
-function M.newRun(meta, seed)
+-- opts(확장): { cmd = 사령관, deck = { 유닛 id… }, theme = 다 모은 테마 } — 원정 전에 고른 사령관·덱으로 시작한다.
+-- 사령관 고르기와 처음 테마 고르기를 건너뛰고, 상점·전리품에는 덱(+테마)만 나온다. opts가 없으면 예전 흐름(웹판 비교·일일 도전)
+function M.newRun(meta, seed, opts)
   local u = meta.unlocked
   local heat = {}
   for k, v in pairs(meta.heat or {}) do heat[k] = v end
@@ -282,9 +285,19 @@ function M.newRun(meta, seed)
   if s.gacha then push(s.items, I.REMOVER) end -- 뽑기 원정은 회수기 하나로 시작
   s.cmdChoices = slice(shuffle(wrng, ids(C.COMMANDERS)), 3)
   push(s.queue, 'commander')
-  if EXTRA then push(s.queue, 'theme') end -- 사령관 다음에 테마(문 + 출신 4개)를 고른다
+  local deck = EXTRA and opts and opts.deck
+  if deck then
+    s.deck, s.theme = {}, opts.theme
+    for _, id in ipairs(deck) do s.deck[id] = true end
+    if s.theme then for _, t in ipairs(UNITS) do if t.theme == s.theme then s.deck[t.id] = true end end end
+  elseif EXTRA then push(s.queue, 'theme') end -- 사령관 다음에 테마(문 + 출신 4개)를 고른다
   M.rollShop(s)
   if includes(u, 'startaug') then push(s.queue, 'augment') end -- 사령관을 고른 뒤 굴린다 (예언자·공명술사)
+  if deck then
+    if s.theme then M.grantStart(s, 'gate_' .. s.theme) end -- 테마 문 효과(특성 +1·+50%·★2 하나)
+    s.cmdChoices = { opts.cmd }
+    M.pickCmd(s, opts.cmd)
+  end
   return s
 end
 
@@ -1060,6 +1073,12 @@ ctx = function(s)
 end
 
 -- 반환: 이번에 새로 켜진 공명 id
+-- 원정 시작 때 고른 테마의 문처럼 고르기 없이 주는 증강체 (newRun은 ctx보다 위에 있어 여기서 준다)
+function M.grantStart(s, id)
+  push(s.augments, id)
+  if AUG[id].onPick then AUG[id].onPick(ctx(s)) end
+end
+
 function M.pickAug(s, id)
   if not isAugQ(s.queue[1]) or not includes(s.augChoices, id) then return {} end
   local before = ids(activeRes(s))
