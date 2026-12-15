@@ -17,6 +17,7 @@
 | 이야기 그림 | `story_jobs.json`(리안·바르도 초상, 장소 그림 10장 640×360) → `gen_all.py`·`sheet.py`·`install.py`. 장소 그림에는 주요 인물을 그리지 않는다 | ComfyUI 터널 |
 | 초상 그림체 맞추기 | `portrait_redraw_jobs.json` → `gen_all.py`: 사령관 9명을 바르도 그림체(만화 캐릭터풍 세미도트, 카툰의 신체 왜곡·스티커 질감도 실사도 아님)로 새로 그렸다. `portrait_b` 지시문(고전 JRPG 초상·깔끔한 외곽선·셀 명암·자연스러운 비율)이 기본 지시문보다 바르도에 가까웠다. 원본 img2img는 SD 비율이 남거나(0.55·0.7) 실사로 가서 쓰지 않았다. 'drill instructor'는 군대 교관 모자를 같이 그려서 교관은 'army trainer … bareheaded'로 적었다 | ComfyUI 터널 |
 | 장면용 큰 초상 | `busts.py 생성폴더 picks.json love/assets [이름,…]`: 고른 초상 원본의 바탕을 지우고(위쪽 가장자리에서 시작해 이웃 칸과 색이 거의 같은 칸으로만 번진다. 바탕색 거리만 보면 어두운 옷·후드가 같이 지워진다) 128칸으로 줄여 외톨이 칸을 지우고 어두운 테두리를 둘러 128px로 → `love/assets/busts`. 작은 초상과 같은 원본이라 장면 속 인물이 같은 사람이다 | 아무 데서나 |
+| 장면 표정 | `faces.py 생성폴더 picks.json faces.json [이름,…] [시드 수]`: 고른 초상 원본에서 얼굴 타원(`faces.json`, 얼굴이 둘이면 타원 둘)만 Z-Image Turbo로 다시 그린다(denoise 0.85, 타원 안 색 평균·편차를 원본에 맞춤, 타원 밖은 원본) → `face/<이름>_<표정>_<시드>.png`. 고른 시드는 `picks.json`의 `"<이름>@<표정>"`, `busts.py`가 `busts/<이름>_<표정>.png`로 만든다(바탕 범위는 원본에서 잰 것, 얼굴 타원 밖은 기본 큰 초상의 칸 그대로). 장면 대사의 `face`로 고른다. 눈을 감는 표정은 원본의 뜬 눈이 반투명하게 남아 쓰지 않는다 | ComfyUI 터널 |
 | 효과 | `pfx_export.py 묶음/이름 ...` (PixelFX를 `~/broken-build-media/pixelfx`에 clone, node로 시트 렌더) → `love/assets/fx/<이름>.png`+`meta.lua` | node |
 
 - 배경음악: 끝 2초를 처음 2초에 등전력으로 겹쳐 끊김 없이 반복되게 하고, loudnorm(-16 LUFS, 최대 -1.5 dBTP) 뒤 OGG Vorbis 약 100kbps. OGG는 조각으로 쓴다(2분쯤 되는 곡을 한 번에 쓰면 libsndfile이 죽는다).

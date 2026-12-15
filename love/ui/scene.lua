@@ -23,10 +23,16 @@ local function image(p)
   end
   return cache[p] or nil
 end
--- 큰 초상: busts/<id>.png, 없으면 작은 초상(portraits)을 키운다
-local function bust(who)
+-- 큰 초상: busts/<id>_<표정>.png → busts/<id>.png → 작은 초상(portraits)을 키운다
+local function bust(who, face)
   local id = (who == 'bardo') and 'bardo' or ('cmd_' .. who)
-  return image('assets/busts/' .. id .. '.png') or Tip.portrait(id)
+  return face and image('assets/busts/' .. id .. '_' .. face .. '.png') or image('assets/busts/' .. id .. '.png') or Tip.portrait(id)
+end
+-- 표정: 말하는 사람은 그 줄의 face, 듣는 사람은 이 장면에서 마지막으로 말한 줄의 face를 그대로 둔다
+local function faceOf(w)
+  for i = math.min(line, #cur.lines), 1, -1 do
+    if cur.lines[i][1] == w then return cur.lines[i].face end
+  end
 end
 
 local function seen(id)
@@ -103,7 +109,7 @@ function M.draw()
   -- 서로 마주 보게: 왼쪽 자리는 오른쪽을, 오른쪽 자리는 왼쪽을 보도록 초상이 보는 쪽(SC.FACE)에 따라 좌우를 뒤집는다
   for _, side in ipairs({ { left, 140, 'left' }, { right, VW - 140, 'right' } }) do
     local w = side[1]
-    local im = w and bust(w)
+    local im = w and bust(w, faceOf(w))
     if im then
       local s = 256 / im:getWidth()
       local a = (who == w) and 1 or 0.45

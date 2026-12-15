@@ -13,6 +13,16 @@ local H = require 'core.data.heat'
 local GA = require 'core.data.gacha'
 local Rn = require 'core.rng'
 
+-- 장면 표정: face를 붙인 줄은 busts/<id>_<face>.png가 있어야 한다
+for k, sc in pairs(require('core.data.scenes').SCENES) do
+  for _, l in ipairs(sc.lines) do
+    if l.face then
+      local p = 'love/assets/busts/' .. (l[1] == 'bardo' and 'bardo' or 'cmd_' .. l[1]) .. '_' .. l.face .. '.png'
+      assert(io.open(p), k .. ' 표정 그림 없음: ' .. p):close()
+    end
+  end
+end
+
 local P, S0 = tonumber(arg[1]) or 20, tonumber(arg[2]) or 1
 local CAP = 120 -- 한 사람이 둘 최대 판 수
 local HEAT_FOR = { [7] = { tough = 2 }, [9] = { tough = 3, income = 1 } } -- 장 순번(서장 = 1) → 그 장 목표의 위험도 2·4 (단단한 적은 3단계까지)

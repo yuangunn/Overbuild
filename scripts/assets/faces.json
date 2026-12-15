@@ -13,5 +13,130 @@
    "sad": "sad teary expression, eyebrows tilted up in the middle, downcast eyes, small frown",
    "surprised": "surprised expression, wide open eyes, small open mouth"
   }
+ },
+ "bardo": {
+  "face": [
+   600,
+   370,
+   170,
+   160
+  ],
+  "desc": "an old summoner with a long grey beard, a heavy dark robe with gold trim, glowing violet cracks spreading across his skin like broken porcelain",
+  "expr": {
+   "smile": "faint tired relieved smile, gentle sad eyes, eyebrows relaxed",
+   "serious": "angry determined glare, deeply furrowed brows slanted down, tight frown"
+  }
+ },
+ "cmd_smith": {
+  "face": [
+   612,
+   480,
+   160,
+   160
+  ],
+  "desc": "a dwarf blacksmith woman with auburn hair, goggles pushed up on her head, soot on her cheek and a leather apron",
+  "expr": {
+   "smile": "broad confident grin, cheerful eyes",
+   "serious": "angry determined glare, deeply furrowed brows slanted down, tight frown"
+  }
+ },
+ "cmd_merchant": {
+  "face": [
+   532,
+   444,
+   144,
+   124
+  ],
+  "desc": "a young traveling merchant with short dark hair, a brown leather hat, a leather vest over a white shirt",
+  "expr": {
+   "smile": "big cheerful open-mouth grin, bright happy open eyes, raised eyebrows",
+   "flustered": "flustered embarrassed expression, wide eyes, eyebrows raised, nervous wavy open mouth, blushing cheeks"
+  }
+ },
+ "cmd_seer": {
+  "face": [
+   516,
+   550,
+   140,
+   104
+  ],
+  "desc": "a calm seer woman with long brown hair and a cloth blindfold marked with a glowing eye symbol",
+  "expr": {
+   "smile": "gentle warm smile, relaxed soft mouth",
+   "serious": "stern grim expression, mouth pressed into a tight thin frown"
+  }
+ },
+ "cmd_drill": {
+  "face": [
+   530,
+   430,
+   164,
+   156
+  ],
+  "desc": "a grizzled veteran army trainer with close-cropped grey hair, bareheaded, an eyepatch, short brown beard, a brass pipe in his mouth",
+  "expr": {
+   "smile": "wide amused grin around the pipe, cheerful crinkled eye, eyebrow raised, laugh lines",
+   "serious": "furious shouting expression, deeply furrowed brow, glaring eye, gritted teeth"
+  }
+ },
+ "cmd_twin": {
+  "face": [
+   [
+    284,
+    420,
+    130,
+    124
+   ],
+   [
+    766,
+    420,
+    126,
+    124
+   ]
+  ],
+  "desc": "twin sorceress sisters with long blue hair and purple robes, standing side by side",
+  "expr": {
+   "smile": "both smiling playfully, happy eyes, cheerful open-mouth smiles",
+   "serious": "both with serious worried expressions, furrowed brows, small frowns"
+  }
+ },
+ "cmd_lord": {
+  "face": [
+   574,
+   524,
+   160,
+   152
+  ],
+  "desc": "a young king with short brown hair, a golden crown and a red royal mantle with white fur trim",
+  "expr": {
+   "smile": "gentle warm smile, soft happy eyes",
+   "serious": "angry determined glare, deeply furrowed brows slanted down, tight frown"
+  }
+ },
+ "cmd_recruiter": {
+  "face": [
+   536,
+   430,
+   150,
+   124
+  ],
+  "desc": "a bearded pirate captain with a feathered black tricorn hat and a navy blue coat",
+  "expr": {
+   "smile": "wide roguish grin showing teeth, laughing eyes",
+   "serious": "angry determined glare, deeply furrowed brows slanted down, tight frown"
+  }
+ },
+ "cmd_resonator": {
+  "face": [
+   550,
+   444,
+   140,
+   144
+  ],
+  "desc": "a scholar woman with long brown hair and a dark hooded cloak",
+  "expr": {
+   "smile": "gentle warm smile, soft happy eyes",
+   "serious": "angry determined glare, deeply furrowed brows slanted down, tight frown"
+  }
  }
 }

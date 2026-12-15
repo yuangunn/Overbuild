@@ -1,7 +1,7 @@
 # 장면용 표정: 고른 초상 원본에서 얼굴 둘레(타원)만 Z-Image Turbo로 다시 그려(마스크 img2img) 표정을 바꾸고,
 # 결과에서도 그 타원만 원본에 다시 붙인다 — 머리 모양·옷·바탕은 원본 그대로라 같은 사람으로 남는다.
-# 쓰는 법: python3 faces.py 생성폴더 picks.json faces.json [이름] [시드 수]
-#   faces.json = { "이름": { "face": [가운데 x, 가운데 y, 가로 반지름, 세로 반지름](원본 1024 칸), "desc": 묘사, "expr": { "표정": 지시문 } } }
+# 쓰는 법: python3 faces.py 생성폴더 picks.json faces.json [이름,이름…] [시드 수]
+#   faces.json = { "이름": { "face": [가운데 x, 가운데 y, 가로 반지름, 세로 반지름](원본 1024 칸, 얼굴이 여럿이면 그 목록), "desc": 묘사, "expr": { "표정": 지시문 } } }
 #   결과: 생성폴더/face/<이름>_<표정>_<시드>.png (1024, 바탕 그대로). 고른 것은 picks.json "<이름>@<표정>": 시드
 import io, json, os, sys, uuid, urllib.request
 import numpy as np
@@ -9,13 +9,13 @@ from PIL import Image, ImageDraw, ImageFilter
 import zimage
 from gen_all import PROMPT, square_crop
 
-DENOISE = float(os.environ.get('FACE_DENOISE', 0.7))
+DENOISE = float(os.environ.get('FACE_DENOISE', 0.85))
 
 
 def mask(size, face, feather=24):
-    cx, cy, rx, ry = face
     m = Image.new('L', size, 0)
-    ImageDraw.Draw(m).ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=255)
+    for cx, cy, rx, ry in (face if isinstance(face[0], list) else [face]):
+        ImageDraw.Draw(m).ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=255)
     return m.filter(ImageFilter.GaussianBlur(feather))
 
 
@@ -55,11 +55,11 @@ def match(out, src, face):
 
 if __name__ == '__main__':
     root, picks, spec = sys.argv[1], json.load(open(sys.argv[2])), json.load(open(sys.argv[3]))
-    only = sys.argv[4] if len(sys.argv) > 4 else None
+    only = sys.argv[4].split(',') if len(sys.argv) > 4 else None
     n = int(sys.argv[5]) if len(sys.argv) > 5 else 2
     os.makedirs(os.path.join(root, 'face'), exist_ok=True)
     for name, f in spec.items():
-        if only and name != only:
+        if only and name not in only:
             continue
         src = square_crop(Image.open(os.path.join(root, 'portrait', 'raw', f'{name}_{picks[name]}.png'))).convert('RGB')
         for ex, words in f['expr'].items():
