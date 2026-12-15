@@ -18,6 +18,9 @@ local N, S0 = tonumber(arg[1]) or 200, tonumber(arg[2]) or 1
 local ONLY = arg[3]
 local KINDS = { 'now', 'def', 'min', 'focus', 'max', 'defT', 'minT', 'focusT', 'maxT' } -- T = 테마 하나를 더함
 local META = { unlocked = {}, gacha = false }
+Bot.greedy = os.getenv('GREEDY') == '1' -- 오버빌드 봇 (가장 비싼 유닛에 주입, 아이템도 5개까지)
+Bot.greedyLv = tonumber(os.getenv('GREEDY_LV') or '') -- 주입 목표 단계 (기본 2)
+R.OVER.INJECT_BONUS = tonumber(os.getenv('OVER_BONUS') or '') or R.OVER.INJECT_BONUS -- 단계당 체력·공격력
 local ORIGIN = { elf = 1, beast = 1, dwarf = 1, celestial = 1, undead = 1, dragon = 1 }
 
 local function pickDeck(kind, seed)
@@ -79,6 +82,12 @@ local function play(kind, seed)
   end
   local stars, n, three = 0, 0, 0
   for _, u in ipairs(R.boardOf(s)) do stars = stars + u.star; n = n + 1; if u.star >= 3 then three = three + 1 end end
+  -- 과부하: 끝날 때 판 위 유닛의 과부하 합 (아이템 넘김·★3 흡수), 가방에 남은 아이템
+  local ov, ovStar = 0, 0
+  for _, u in ipairs(R.boardOf(s)) do ov = ov + R.overOf(u); ovStar = ovStar + (u.over or 0) end
+  OVER = OVER or { runs = 0, sum = 0, star = 0, bag = 0 }
+  if ov > 0 then OVER.runs = OVER.runs + 1 end
+  OVER.sum, OVER.star, OVER.bag = OVER.sum + ov, OVER.star + ovStar, OVER.bag + #s.items
   return s, n > 0 and stars / n or 0, three, first3
 end
 
@@ -93,6 +102,7 @@ for _, k in ipairs(KINDS) do if not ONLY or ONLY:find(k, 1, true) then
     star, three = star + st, three + th
     if f then f3, f3n = f3 + f, f3n + 1 end
   end
+  if OVER then print(('       과부하 있는 판 %d · 판당 과부하 %.2f (★3 흡수 %.2f) · 끝날 때 가방 아이템 %.1f'):format(OVER.runs, OVER.sum / N, OVER.star / N, OVER.bag / N)); OVER = nil end
   print(('%-6s 클리어 %5.1f%% · 평균 라운드 %4.1f · 판 위 평균 ★ %.2f · 끝날 때 ★3 %.2f명 · 첫 ★3 %s (%d판)'):format(
     k, win / N * 100, rounds / N, star / N, three / N, f3n > 0 and ('%.1fR'):format(f3 / f3n) or '-', f3n))
 end end

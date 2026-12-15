@@ -36,6 +36,8 @@ H.LIST = {
     text = "아이템은 유닛 위로 끌어 끼웁니다(유닛당 3개). 기본 아이템 둘을 한 유닛에 끼우면 조합됩니다. 오른쪽 '조합표' 참고." },
   { id = 'potion', x = 606, y = 170, w = 240, when = function(c) return not c.m and hasItem(c.s, function(it) return it.up end) end,
     text = '물약은 유닛에 끌어 놓으면 그 유닛 능력치가 영구히 오릅니다. 아이템 칸을 쓰지 않습니다.' },
+  { id = 'over', x = 606, y = 170, w = 240, when = function(c) return require('core.extra').on and not c.m and c.s.round >= 2 and c.s.gold >= 4 and c.board > 0 end,
+    text = '오른쪽 위 오버빌드 아이콘을 유닛에 끌어 놓으면 골드를 내고 그 유닛을 한 단계 더 쌓습니다. 강해지는 만큼 전투 중 폭주할 확률이 오릅니다.' },
   { id = 'xp', x = 606, y = 170, w = 240, when = function(c) return not c.m and c.s.round >= 3 end,
     text = '경험치를 사서 지휘 레벨을 올리면 판에 놓을 수 있는 유닛 수가 늘어납니다.' },
   { id = 'gold', x = 606, y = 170, w = 240, when = function(c) return not c.m and c.s.round >= 4 end,

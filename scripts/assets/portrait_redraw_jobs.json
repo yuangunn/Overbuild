@@ -1,0 +1,209 @@
+[
+ {
+  "kind": "portrait",
+  "name": "cmd_rian",
+  "desc": "a young apprentice summoner with short black hair and calm determined eyes, a dark blue hooded travel cloak with silver trim, a small brass key pendant on the chest",
+  "seeds": [
+   9001,
+   9002,
+   9003
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "style": "b",
+  "name": "cmd_rian",
+  "desc": "a young apprentice summoner with short black hair and calm determined eyes, a dark blue hooded travel cloak with silver trim, a small brass key pendant on the chest",
+  "seeds": [
+   9501,
+   9502,
+   9503
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "name": "cmd_smith",
+  "desc": "a dwarf blacksmith woman with auburn hair, goggles pushed up on her head, soot on her cheek and a leather apron",
+  "seeds": [
+   9011,
+   9012,
+   9013
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "style": "b",
+  "name": "cmd_smith",
+  "desc": "a dwarf blacksmith woman with auburn hair, goggles pushed up on her head, soot on her cheek and a leather apron",
+  "seeds": [
+   9511,
+   9512,
+   9513
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "name": "cmd_merchant",
+  "desc": "a young traveling merchant with short dark hair, a brown leather hat, a leather vest over a white shirt, holding a small coin pouch, friendly smile",
+  "seeds": [
+   9021,
+   9022,
+   9023
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "style": "b",
+  "name": "cmd_merchant",
+  "desc": "a young traveling merchant with short dark hair, a brown leather hat, a leather vest over a white shirt, holding a small coin pouch, friendly smile",
+  "seeds": [
+   9521,
+   9522,
+   9523
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "name": "cmd_seer",
+  "desc": "a calm seer woman with long brown hair and a cloth blindfold marked with a glowing eye symbol",
+  "seeds": [
+   9031,
+   9032,
+   9033
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "style": "b",
+  "name": "cmd_seer",
+  "desc": "a calm seer woman with long brown hair and a cloth blindfold marked with a glowing eye symbol",
+  "seeds": [
+   9531,
+   9532,
+   9533
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "name": "cmd_drill",
+  "desc": "a veteran drill instructor with an eyepatch, short brown beard, a brass pipe in his mouth and leather and steel armor",
+  "seeds": [
+   9041,
+   9042,
+   9043
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "style": "b",
+  "name": "cmd_drill",
+  "desc": "a grizzled veteran army trainer with close-cropped grey hair, bareheaded, an eyepatch, short brown beard, a brass pipe in his mouth and leather and steel armor",
+  "seeds": [
+   9611,
+   9612,
+   9613
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "name": "cmd_twin",
+  "desc": "twin sorceress sisters with long blue hair and purple robes, standing side by side",
+  "seeds": [
+   9051,
+   9052,
+   9053
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "style": "b",
+  "name": "cmd_twin",
+  "desc": "twin sorceress sisters with long blue hair and purple robes, standing side by side",
+  "seeds": [
+   9551,
+   9552,
+   9553
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "name": "cmd_lord",
+  "desc": "a young king with short brown hair, a golden crown and a red royal mantle with white fur trim",
+  "seeds": [
+   9061,
+   9062,
+   9063
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "style": "b",
+  "name": "cmd_lord",
+  "desc": "a young king with short brown hair, a golden crown and a red royal mantle with white fur trim",
+  "seeds": [
+   9561,
+   9562,
+   9563
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "name": "cmd_recruiter",
+  "desc": "a bearded pirate captain with a feathered black tricorn hat and a navy blue coat, holding a rolled map",
+  "seeds": [
+   9071,
+   9072,
+   9073
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "style": "b",
+  "name": "cmd_recruiter",
+  "desc": "a bearded pirate captain with a feathered black tricorn hat and a navy blue coat, holding a rolled map",
+  "seeds": [
+   9571,
+   9572,
+   9573
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "name": "cmd_resonator",
+  "desc": "a scholar woman with long brown hair and a dark hooded cloak, holding a glowing blue crystal tuning fork",
+  "seeds": [
+   9081,
+   9082,
+   9083
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "style": "b",
+  "name": "cmd_resonator",
+  "desc": "a scholar woman with long brown hair and a dark hooded cloak, holding a glowing blue crystal tuning fork",
+  "seeds": [
+   9581,
+   9582,
+   9583
+  ],
+  "size": 64
+ }
+]

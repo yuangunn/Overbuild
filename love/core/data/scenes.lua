@@ -4,7 +4,7 @@
 local M = {}
 
 -- 큰 초상이 보는 쪽 (보는 사람 기준, 없으면 정면). 장면은 오른쪽 자리 인물이 왼쪽(리안 쪽)을 보도록 뒤집는다
-M.FACE = { bardo = 'right', smith = 'right', drill = 'right', lord = 'right', recruiter = 'left', resonator = 'left' }
+M.FACE = { bardo = 'right', smith = 'right', merchant = 'right', lord = 'right', recruiter = 'right', resonator = 'left' }
 
 M.WHO = { rian = '리안', bardo = '바르도', smith = '브론가', merchant = '피노', seer = '셀렌', drill = '하스크',
   twin = '루와 린', lord = '에드릭', recruiter = '모건', resonator = '이스카' }

@@ -59,6 +59,8 @@ function M.rows(key, run, meta)
     if not u then return nil end
     local extra = {}
     if u.bonus ~= 0 then extra[#extra + 1] = { t = 'p', s = ('성장 +%d%%'):format(floor(u.bonus * 100 + 0.5)), c = GOOD } end
+    local ov = R.overOf(u)
+    if ov > 0 then extra[#extra + 1] = { t = 'p', s = ('오버빌드 %d단계 · 전투마다 폭주 확률 %d%%'):format(ov, floor(R.overRisk(run, ov) * 100 + 0.5)), c = BAD } end
     if u.up then -- 물약
       local ps = {}
       for _, p in ipairs(I.POTIONS) do

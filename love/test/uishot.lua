@@ -85,6 +85,8 @@ local STEPS = {
     print('정렬 뒤:', names())
   end,
   [138] = function(s) s:shot('bench') end,
+  [139] = function(s) local run = s.P.cur(); run.gold = 60; for _ = 1, 3 do assert(not R.inject(run, s.uid)) end; print('오버빌드:', R.overOf(R.unitById(run, s.uid)), '단계') end, -- 오버빌드 3단계
+  [140] = function(s) s:shot('over') end,
   [141] = function(s) -- 숨은 인연: 삿갓 검객 + 검성을 판에 놓으면 컷인
     local run = s.P.cur()
     run.bonusSlots = (run.bonusSlots or 0) + 2

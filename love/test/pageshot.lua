@@ -101,7 +101,7 @@ local STEPS = {
     assert(Game == require 'ui.muster', '두 번째에는 장면 없이 출정 준비')
     print('이야기 흐름: 서장 장면 → 출정 준비, 두 번째는 바로 출정 준비')
   end,
-  [772] = function(s) local Sc = require 'ui.scene'; Sc.play('ch4'); s.cur = Sc; for _ = 1, 3 do Sc.act({ act = 'next' }) end end, -- 4장: 하스크 (뒤집힌 초상)
+  [772] = function(s) local Sc = require 'ui.scene'; Sc.play('ch4'); s.cur = Sc; for _ = 1, 3 do Sc.act({ act = 'next' }) end end, -- 4장: 하스크 (정면 초상, 뒤집지 않음)
   [830] = function(s) s:shot('scene_ch4') end,
   [840] = function(s)
     love.keyboard.setTextInput(false)

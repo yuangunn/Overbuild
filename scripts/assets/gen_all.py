@@ -17,6 +17,10 @@ PROMPT = {
                    'Semi-pixel art style for a modern 2D RPG, clean shading, dark outline, centered in frame, ' + MAGENTA),
     'portrait': ('detailed HD pixel art character portrait, head and shoulders bust facing the viewer, {desc}. '
                  'Semi-pixel art style, rich colors, soft rim light, plain dark purple background, no text'),
+    # portrait_b: 초상 그림체 맞추기 (바르도 그림체: 만화 캐릭터풍 세미도트. 카툰의 신체 왜곡·스티커 질감도, 실사도 아니게)
+    'portrait_b': ('detailed HD pixel art character portrait, head and shoulders bust facing the viewer, {desc}. '
+                   'Classic fantasy JRPG character portrait illustration, clean bold outlines, cel shading, natural proportions, '
+                   'semi-pixel art style, rich colors, soft rim light, plain dark purple background, no text'),
     'icon': 'detailed HD pixel art game icon of {desc}, a single object centered, bold readable silhouette with dark outline, semi-pixel art style, ' + MAGENTA,
     # v2: 어둡거나 분홍 바탕 판을 그려 넣은 아이콘을 다시 그릴 때
     'icon_v2': ('detailed HD pixel art game icon of {desc}, a single object centered, bright saturated colors, high contrast, light rim highlight, '

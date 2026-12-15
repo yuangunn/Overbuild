@@ -58,12 +58,19 @@ function M.turn(s, smart)
   end
   while #s.items > 0 do
     local cand = {}
-    for _, u in ipairs(R.boardOf(s)) do if #u.items < 3 then cand[#cand + 1] = u end end
+    -- M.greedy(과부하 봇): 가장 비싼 유닛에게 아이템 상한(확장 5)까지 몰아 끼운다. 기본은 3개까지
+    local cap = M.greedy and R.itemCap(s) or 3
+    for _, u in ipairs(R.boardOf(s)) do if #u.items < cap then cand[#cand + 1] = u end end
     local t = B.sort(cand, function(a, b) return val(b) - val(a) end)[1]
     if not t then break end
     local before = #s.items
     R.equip(s, 1, t.id)
     if #s.items == before then break end -- 끼울 수 없는 것(뽑기 원정의 회수기 같은 도구)이 맨 앞이면 멈춘다
+  end
+  -- M.greedy(오버빌드 봇): 판에서 가장 비싼 유닛에 골드를 6 남기고 2단계까지 주입한다
+  if M.greedy and R.inject then
+    local top = B.sort(R.boardOf(s), function(a, b) return val(b) - val(a) end)[1]
+    while top and R.overOf(top) < (M.greedyLv or 2) and s.gold >= R.injectCost(top) + 6 do if R.inject(s, top.id) then break end end
   end
   while #R.benchOf(s) > 6 do
     R.sell(s, B.sort(R.benchOf(s), function(a, b) return val(a) - val(b) end)[1].id)

@@ -19,7 +19,7 @@ for _, c in ipairs(M.COMMANDERS) do M.CMD[c.id] = c end
 if require('core.extra').on then
   local PERSON = { smith = '브론가', merchant = '피노', seer = '셀렌', drill = '하스크', twin = '루와 린', lord = '에드릭', recruiter = '모건', resonator = '이스카' }
   for id, n in pairs(PERSON) do M.CMD[id].person = n end
-  M.CMD.rian = { id = 'rian', person = '리안', name = '문지기의 제자', desc = '처음으로 네 번째 아이템을 낀 유닛 하나는 아이템을 4개까지 낄 수 있다.' }
+  M.CMD.rian = { id = 'rian', person = '리안', name = '문지기의 제자', desc = '오버빌드 유닛이 폭주할 확률이 절반이다.' }
 end
 -- 화면에 쓰는 이름: 이름이 있으면 '이름 · 직책'
 function M.label(id) local c = M.CMD[id]; return c.person and (c.person .. ' · ' .. c.name) or c.name end

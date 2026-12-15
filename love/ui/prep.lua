@@ -114,6 +114,14 @@ end
 -- 배속은 이야기에서 열린 것만 (2배속 서장, 4배속 5장). 예전 저장에 남은 배속이 잠겨 있으면 1배속
 local function canSpeed(v) return v == 1 or Story.feat(meta, v == 2 and 'speed2' or 'speed4') end
 local function curSpeed() return canSpeed(meta.speed) and meta.speed or 1 end
+-- 오버빌드 표시: 위로 쌓인 꺾쇠 n개 (금 → 주황 → 빨강)
+local function overIcon(cx, cy, n, a)
+  for k = 1, math.min(n, 5) do
+    local y = cy + 6 - (k - 1) * 4
+    G.color(k >= 4 and '#ff4040' or (k >= 2 and '#ff9d3c' or GOLD), a or 1)
+    lg.polygon('fill', cx - 6, y + 2, cx - 6, y, cx, y - 4, cx + 6, y, cx + 6, y + 2, cx, y - 2)
+  end
+end
 -- 말풍선: (x, y)에 왼쪽 위로 꼬리. 나타날 때·사라질 때 잠깐 흐려진다
 local function drawBubble(x, y)
   if not bubble then return end
@@ -383,6 +391,7 @@ function P.act(r)
   if a == 'skip' then if arena then arena:skip() end return end
   if battle then return end
   if a == 'peek' then peek = true; Sound.sfx('click'); return end
+  if a == 'overInfo' then UI.toast('오버빌드 아이콘을 유닛에 끌어 놓으세요'); Sound.sfx('click'); return end
   if a == 'peekOff' then peek = false; Sound.sfx('click'); return end
   -- 숨긴 선택지가 있는 동안은 보기만. 상인 창에서는 아이템 조합·장착만 된다
   if peek and modalKind(s) and not (shopPeek(s) and (a == 'item' or (a == 'unit' and sel.item))) then return end
@@ -470,6 +479,8 @@ local function drop(d, x, y)
   if d[1] == 'item' then
     if t and t.drop == 'unit' then e = R.equip(run, d[2], t.arg); if not e then Sound.sfx('place') end
     elseif t and t.drop == 'item' and t.arg ~= d[2] then e = R.combineBag(run, d[2], t.arg); if not e then Sound.sfx('levelup') end end
+  elseif d[1] == 'over' then -- 오버빌드 주입: 골드를 내고 +1
+    if t and t.drop == 'unit' then e = R.inject(run, t.arg); if not e then Sound.sfx('levelup') end end
   elseif d[1] == 'shop' then -- 상점 카드를 끌어 놓으면 사서 그 칸에 둔다 (셋이 모여 합쳐지면 합친 유닛은 그대로)
     if t and (t.drop == 'cell' or t.drop == 'bench' or t.drop == 'unit') then
       local tpl, last = run.shop[d[2]], run.nextId
@@ -759,6 +770,11 @@ local function unitToken(u, x, y, w, h, side, dragging)
     lg.setBlendMode('alpha')
   end
   if u.star >= 2 then G.pips(u.star, x + 6, y + 6, col, 1, dragging and 0.4 or 1) end
+  local ov = R.overOf(u)
+  if ov > 0 and run and not run.sandbox then -- 오버빌드: 오른쪽 위 꺾쇠, 폭주 확률이 높으면 붉게 깜박인다
+    if R.overRisk(run, ov) >= 0.36 then lg.setBlendMode('add'); G.color('#ff4040', 0.12 + 0.1 * sin(clock * 6)); lg.rectangle('fill', x + 3, y + 3, w - 6, h - 6); lg.setBlendMode('alpha') end
+    overIcon(x + w - 10, y + 14, ov, dragging and 0.4 or 1)
+  end
   for k, it in ipairs(u.items) do white(dragging and 0.4 or 1); Spr.icon(it, x + 10 + (k - 1) * 14, y + h - 9, 16) end
   tokPos[u.id] = { cx, feet - 20 }
 end
@@ -837,6 +853,17 @@ end
 local function itemColumn(s)
   local x0, y = VW - 92, TOP + 12
   ltxt('아이템 ' .. #s.items, x0, y, GOLD)
+  if require('core.extra').on and not s.sandbox then -- 오버빌드: 유닛에 끌어 놓으면 골드를 내고 +1
+    local ox, oy, on = x0 + 64, y - 11, drag and drag[1] == 'over'
+    G.color('#442434', on and 0.4 or 0.9); lg.rectangle('fill', ox, oy, 24, 24)
+    G.color('#ff9d3c', UI.isHover('over') and 1 or 0.7); lg.rectangle('line', ox + 0.5, oy + 0.5, 23, 23)
+    overIcon(ox + 12, oy + 12, 3, on and 0.4 or 1)
+    UI.hit({ x = ox, y = oy, w = 24, h = 24, act = 'overInfo', key = 'over', drag = { 'over' }, rows = {
+      { t = 'head', title = '오버빌드', tc = '#ff9d3c', tag = '유닛에 끌어 놓기', tagc = DIM },
+      { t = 'p', s = '골드를 내고 그 유닛을 한 단계 더 쌓습니다. 단계마다 체력·공격력 +35%, 값은 2·4·6·8·10골드.' },
+      { t = 'p', s = '단계마다 전투 중 폭주 확률 +12%. 폭주하면 주변 적에게 큰 피해를 주고 가까운 아군도 다치며, 그 전투에서 빠집니다.', c = BAD },
+      { t = 'p', s = '★3에 같은 유닛 ★2가 모이거나 아이템을 4·5개 끼워도 단계가 오릅니다.', c = DIM } } })
+  end
   y = y + 14
   -- 소모품(회수기·물약·교본)은 같은 것끼리 한 칸에 겹친다. 칸은 그 묶음의 첫 아이템 번호를 쓴다
   local slots, at = {}, {}
@@ -1204,6 +1231,20 @@ local function drawDrag()
   elseif drag[1] == 'shop' then
     local tpl = run.shop[drag[2]]
     if tpl then Spr.draw(tpl, 0, UI.mx, UI.my + 22, sprSize(tpl), Spr.flipFor(tpl, 0)) end
+  elseif drag[1] == 'over' then
+    overIcon(UI.mx, UI.my, 3)
+    local t = UI.at(UI.mx, UI.my, function(r) return r.drop end)
+    local u = t and t.drop == 'unit' and R.unitById(run, t.arg)
+    if u then
+      local ov, cost = R.overOf(u), R.injectCost(u)
+      local msg, col
+      if ov >= R.OVER.MAX then msg, col = '오버빌드는 ' .. R.OVER.MAX .. '단계까지', BAD
+      elseif run.gold < cost then msg, col = '골드가 ' .. cost .. ' 필요합니다', BAD
+      else msg, col = ('오버빌드 %d단계 · %d골드 · 폭주 %d%%'):format(ov + 1, cost, floor(R.overRisk(run, ov + 1) * 100 + 0.5)), '#ff9d3c' end
+      local mw = G.tw(msg, true) + 12
+      G.color('#140c1c', 0.85); lg.rectangle('fill', UI.mx - mw / 2, UI.my - 34, mw, 17)
+      G.txt(msg, UI.mx, UI.my - 26, 12, col, 1)
+    end
   else
     local it = run.items[drag[2]]
     if it then Spr.icon(it, UI.mx, UI.my, 32) end
@@ -1792,8 +1833,8 @@ function P.draw()
   if Settings.open then Settings.draw() end
   -- 설명창 (끄는 중이 아니고, 올린 영역에 설명이 있으면)
   local h = UI.hovered
-  if h and h.tip and not drag and not picking and not cuts[1] and (P.noSave or tipT >= TIP_DELAY) then -- 자동 진행은 올린 다음 프레임에 찍는다
-    local rows = Tip.rows(h.tip, run, meta)
+  if h and (h.tip or h.rows) and not drag and not picking and not cuts[1] and (P.noSave or tipT >= TIP_DELAY) then -- 자동 진행은 올린 다음 프레임에 찍는다
+    local rows = h.rows or Tip.rows(h.tip, run, meta)
     if rows then Tip.place(rows, h.x, h.y, h.w, h.h, VW, VH) end
   end
 end

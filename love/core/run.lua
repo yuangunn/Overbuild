@@ -221,11 +221,29 @@ local function evoNote(s, u, was)
   local e = evoOf(u)
   if e and not was then push(s.notes, '진화! ' .. UNIT[u.tpl].name .. ' — ' .. e.name) end
 end
--- 유닛 하나가 낄 수 있는 아이템 수. 리안(확장 주인공)은 처음 네 번째를 낀 유닛 하나만 4개 (그 유닛이 없어지면 다시 정한다)
-function M.itemCap(s, u)
-  if s.cmd ~= 'rian' then return 3 end
-  if s.rianUnit and s.rianUnit ~= u.id and some(s.units, function(x) return x.id == s.rianUnit end) then return 3 end
-  return 4
+-- ── 오버빌드 (확장, docs/CAMPAIGN.md 4절): 상한을 넘겨 쌓을수록 강해지지만 전투 중 폭주할 수 있다.
+-- 단계가 오르는 길 셋: 주입(골드를 내고 +1, 체력·공격력 +35%, 값 2·4·6·8…), ★3에 같은 유닛 ★2 흡수(최대 2, +35%씩), 아이템 4·5번째 칸.
+-- 오버빌드 n인 유닛은 전투마다 n×12%(최대 90%, 리안은 절반) 확률로 2~7초 사이에 폭주해 터진다:
+-- 반경 1.6칸 적에게 공격력 ×(3+n), 반경 1.2칸 아군에게 그 25%, 자신은 그 전투에서 빠진다. 한 유닛 최대 MAX단계
+M.OVER = { ITEM_CAP = 5, STAR_MAX = 2, STAR_BONUS = 0.35, INJECT_BONUS = 0.35, RISK = 0.12, RISK_MAX = 0.9, MAX = 5 }
+function M.itemCap(s, u) return EXTRA and M.OVER.ITEM_CAP or 3 end
+function M.overOf(u) return max(0, #u.items - 3) + (u.over or 0) + (u.inject or 0) end
+function M.injectCost(u) return 2 * (1 + M.overOf(u)) end
+-- 주입: 골드를 내고 오버빌드 +1
+function M.inject(s, unitId)
+  local u = M.unitById(s, unitId) -- unitById 지역 함수는 아래에 있다
+  if not EXTRA or not u then return '유닛이 없습니다' end
+  if M.overOf(u) >= M.OVER.MAX then return '오버빌드는 ' .. M.OVER.MAX .. '단계까지입니다' end
+  local cost = M.injectCost(u)
+  if s.gold < cost then return '골드가 ' .. cost .. ' 필요합니다' end
+  s.gold = s.gold - cost
+  u.inject = (u.inject or 0) + 1
+  push(s.notes, ('오버빌드! %s %d단계 · 폭주 확률 %d%%'):format(UNIT[u.tpl].name, M.overOf(u), floor(M.overRisk(s, M.overOf(u)) * 100 + 0.5)))
+  return nil
+end
+function M.overRisk(s, n)
+  if n <= 0 then return 0 end
+  return min(M.OVER.RISK_MAX, n * M.OVER.RISK) * (s.cmd == 'rian' and 0.5 or 1)
 end
 function M.sellValue(u) return UNIT[u.tpl].cost * 3 ^ (u.star - 1) end
 -- 테마 유닛은 그 테마의 문(프리즘 증강체)을 고른 원정에서만 나온다
@@ -449,6 +467,7 @@ local function mergeAll(s)
           local was = evoOf(keep) ~= nil
           keep.star = keep.star + 1
           keep.bonus = max(keep.bonus, rest[1].bonus, rest[2].bonus)
+          if EXTRA then keep.inject = max(keep.inject or 0, rest[1].inject or 0, rest[2].inject or 0) end -- 주입은 가장 많이 한 것만 남는다
           for _, r in ipairs(rest) do -- 물약은 산 만큼 더한다
             if r.up then
               keep.up = keep.up or {}
@@ -466,6 +485,20 @@ local function mergeAll(s)
           end
           push(s.notes, '★ ' .. UNIT[keep.tpl].name .. ' ★' .. keep.star .. ' 승급!')
           evoNote(s, keep, was)
+          again = true
+          break
+        end
+      end
+    end
+    -- 확장: ★3이 있으면 같은 유닛 ★2를 흡수해 오버빌드 +1 (최대 STAR_MAX). ★2의 아이템은 가방으로
+    if EXTRA and not again then
+      for _, u in ipairs(s.units) do
+        local top = u.star == 3 and (u.over or 0) < M.OVER.STAR_MAX and find(s.units, function(o) return o ~= u and o.tpl == u.tpl and o.star == 2 end)
+        if top then
+          for _, it in ipairs(top.items) do push(s.items, it) end
+          table.remove(s.units, indexOf(s.units, top))
+          u.over = (u.over or 0) + 1
+          push(s.notes, ('오버빌드! %s ★3+%d · 폭주 확률 %d%%'):format(UNIT[u.tpl].name, u.over, floor(M.overRisk(s, M.overOf(u)) * 100 + 0.5)))
           again = true
           break
         end
@@ -549,7 +582,7 @@ function M.equip(s, idx, unitId)
   local nx = I.combine(items)
   local cap = M.itemCap(s, u)
   if #nx > cap then return '아이템은 유닛당 ' .. cap .. '개까지' end
-  if #nx == 4 and s.cmd == 'rian' then s.rianUnit = u.id end -- 리안: 처음 네 번째를 낀 유닛
+  if #nx > 3 and #nx > #u.items then push(s.notes, ('오버빌드! %s · 폭주 확률 %d%%'):format(UNIT[u.tpl].name, floor(M.overRisk(s, max(0, #nx - 3) + (u.over or 0) + (u.inject or 0)) * 100 + 0.5))) end
   local made = find(nx, function(i) return not includes(u.items, i) and ITEM[i].from and not ITEM[i].tier end)
   local was = evoOf(u) ~= nil
   table.remove(s.items, idx)
@@ -630,6 +663,20 @@ end
 M.topTraits = topTraits
 
 -- ── 전투
+-- 폭주: 오버빌드 유닛이 터진다 (위 M.OVER 설명)
+function M.meltdown(b, f)
+  if not f.alive or b.done then return end
+  local n = f.over or 1
+  b:label(f, '폭주!', '#ff4040')
+  b:emit({ k = 'ring', x = f.x, y = f.y, r = 1.6, color = '#ff4040', style = 'fire' })
+  b:emit({ k = 'shake', v = 6 })
+  local dmg = f.atk * (3 + n)
+  for _, e in ipairs(b:inRadius(f.x, f.y, 1.6, 1 - f.side)) do b:damage(f, e, dmg, { kind = 'proc', noMult = true }) end
+  for _, a in ipairs(b:inRadius(f.x, f.y, 1.2, f.side)) do if a ~= f then b:damage(f, a, dmg * 0.25, { kind = 'proc', noMult = true }) end end
+  f.melted = true
+  b:kill(f, nil)
+end
+
 function M.buildBattle(s)
   local res = ids(activeRes(s))
   local function hasX(id) return has(s, id) or includes(res, id) end
@@ -669,6 +716,13 @@ function M.buildBattle(s)
       f.asBonus = f.asBonus + (u.up.as or 0)
     end
     for _, it in ipairs(u.items) do ITEM[it].apply(f) end
+    local ov = EXTRA and M.overOf(u) or 0
+    if ov > 0 then
+      f.over = ov
+      local sb = 1 + M.OVER.STAR_BONUS * (u.over or 0) + M.OVER.INJECT_BONUS * (u.inject or 0)
+      f.maxHp, f.hp, f.atk = f.maxHp * sb, f.maxHp * sb, f.atk * sb
+      if b:r() < M.overRisk(s, ov) then b:later(2 + b:r() * 5, function() M.meltdown(b, f) end) end -- 2~7초: 짧은 전투에서도 보이는 확률대로 터지게
+    end
   end
   for _, sp in ipairs(s.wave.spawns) do
     local x, y = B.cellXY(sp.cell, 1)
