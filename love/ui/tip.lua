@@ -37,7 +37,7 @@ local function unitRows(t, star, extra, evolved)
   local rows = {
     { t = 'head', spr = t.id, side = 0, title = t.name, tc = TXT, tag = stars(star) .. '  ' .. (t.custom and '나만의 영웅' or t.cost .. '골드'), tagc = GOLD },
     { t = 'traits', ids = t.traits },
-    { t = 'p', s = ('체력 %s · 공격 %s · 공속 %s/초 · 사거리 %d'):format(fmt(t.hp * m), fmt(t.atk * m), t.as, t.range), c = DIM },
+    { t = 'p', s = ('체력 %s · 공격 %s\n공속 %s/초 · 사거리 %d'):format(fmt(t.hp * m), fmt(t.atk * m), t.as, t.range), c = DIM },
   }
   if evolved and e then
     rows[#rows + 1] = { t = 'p', s = e.name .. ' (진화) · 마나 ' .. t.mana, c = GOLD, bold = true }
@@ -79,7 +79,7 @@ function M.rows(key, run, meta)
     if not t then return nil end
     if U.UNIT[v] then return unitRows(t, 1, { { t = 'p', s = '눌러서 고른 뒤 칸을 누르기', c = DIM } }) end
     local rows = { { t = 'head', spr = t.id, side = 1, title = t.name, tc = TXT, tag = t.boss and '보스' or '적', tagc = BAD },
-      { t = 'p', s = ('체력 %s · 공격 %s · 공속 %s/초 · 사거리 %d'):format(fmt(t.hp), fmt(t.atk), t.as, t.range), c = DIM } }
+      { t = 'p', s = ('체력 %s · 공격 %s\n공속 %s/초 · 사거리 %d'):format(fmt(t.hp), fmt(t.atk), t.as, t.range), c = DIM } }
     if t.skillName and t.skillName ~= '' then rows[#rows + 1] = { t = 'p', s = t.skillName .. ' — ' .. (t.skillDesc or ''), c = '#6dc2ca' } end
     return rows
   end
@@ -186,8 +186,9 @@ function M.rows(key, run, meta)
     local rows = { { t = 'head', icon = v, title = it.name, tc = TXT, tag = M.TIER_NAME[tier or ''], tagc = GOLD }, { t = 'p', s = it.desc } }
     if it.tier == 'relic' then rows[#rows + 1] = { t = 'p', s = '다른 아이템과 합쳐지지 않는 고유 아이템', c = DIM }
     elseif it.tier == 'radiant' then rows[#rows + 1] = { t = 'p', s = I.ITEM[it.base].name .. '의 강화판 · 합쳐지지 않음', c = DIM }
-    elseif it.from then rows[#rows + 1] = { t = 'p', s = '조합: ' .. I.ITEM[it.from[1]].name .. ' + ' .. I.ITEM[it.from[2]].name, c = DIM }
+    elseif it.from then rows[#rows + 1] = { t = 'from', ids = it.from }
     else rows[#rows + 1] = { t = 'recipes', id = v } end
+    if key[3] == 'unseen' then rows[#rows + 1] = { t = 'p', s = '아직 얻지 못함', c = DIM } end
     return rows
   end
   if k == 'z' and run then
@@ -220,7 +221,8 @@ local function rowH(r, w)
   if r.t == 'head' then return headH(r) end
   if r.t == 'traits' then return #r.ids > 0 and traitsH(r.ids, w) or 0 end
   if r.t == 'odds' then return 14 * (R.MAX_LV + 1) end
-  if r.t == 'recipes' then return 18 * math.ceil(#recipeList(r.id) / 3) end
+  if r.t == 'recipes' then return 14 + 22 * #recipeList(r.id) end
+  if r.t == 'from' then return 14 + 22 * 2 end
   return G.paraH(r.s, w - (r.icon and 18 or 0), 12, { bold = r.bold, lead = 14 })
 end
 function M.size(rows)
@@ -292,14 +294,23 @@ function M.draw(rows, x, y)
         G.txt((l + 2) .. '칸', cx + 28, yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv })
         for j = 1, nc do G.txt(tostring(R.ODDS[l][j]), cx + x0 + j * step, yy, 12, c, 1, { align = 'right', valign = 'top', bold = l == r.lv }) end
       end
-    elseif r.t == 'recipes' then
+    elseif r.t == 'recipes' then -- 기본 아이템: 무엇과 합치면 무엇이 되는지 (TFT처럼 아이콘)
+      G.txt('조합', cx, cy, 12, DIM, 1, { align = 'left', valign = 'top', bold = false })
       for i, e in ipairs(recipeList(r.id)) do
-        local xx, yy = cx + ((i - 1) % 3) * 64, cy + floor((i - 1) / 3) * 18
-        lg.setColor(1, 1, 1)
-        G.txt('+', xx + 4, yy + 8, 12, DIM, 1, { bold = false })
-        Spr.icon(e.with, xx + 18, yy + 8, 16)
-        G.txt('→', xx + 32, yy + 8, 12, DIM, 1, { bold = false })
-        lg.setColor(1, 1, 1); Spr.icon(e.id, xx + 48, yy + 8, 16)
+        local yy = cy + 14 + (i - 1) * 22
+        G.txt('+', cx + 4, yy + 10, 12, DIM, 1, { bold = false })
+        lg.setColor(1, 1, 1); Spr.icon(e.with, cx + 22, yy + 10, 20)
+        G.txt('→', cx + 40, yy + 10, 12, DIM, 1, { bold = false })
+        lg.setColor(1, 1, 1); Spr.icon(e.id, cx + 58, yy + 10, 20)
+        G.txt(G.fit(I.ITEM[e.id].name, cw - 72), cx + 72, yy + 10, 12, TXT, 1, { align = 'left', bold = false })
+      end
+    elseif r.t == 'from' then -- 조합 아이템: 재료 둘
+      G.txt('재료', cx, cy, 12, DIM, 1, { align = 'left', valign = 'top', bold = false })
+      for i, id in ipairs(r.ids) do
+        local yy = cy + 14 + (i - 1) * 22
+        if i == 2 then G.txt('+', cx + 4, yy + 10, 12, DIM, 1, { bold = false }) end
+        lg.setColor(1, 1, 1); Spr.icon(id, cx + 22, yy + 10, 20)
+        G.txt(I.ITEM[id].name, cx + 36, yy + 10, 12, TXT, 1, { align = 'left', bold = false })
       end
     else
       local ox = 0

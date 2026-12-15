@@ -129,7 +129,28 @@ local STEPS = {
     run.shop[1], run.shop[2], run.gold = 'golem', 'archer', 50
     s:shot('starup')
   end,
-  [153] = function(s) s.P.act({ act = 'recipe' }) end,
+  [153] = function(s) -- 유닛에 낀 아이템: 조합 아이템 하나 + 기본 아이템 둘
+    local run = s.P.cur()
+    local u = R.benchOf(run)[1]
+    u.items = { 'execblade', 'sword', 'crystal' }
+    s.iu = u.id
+    assert(not R.buy(run, 5)) -- 산 칸에는 카드 뒷면
+  end,
+  [154] = function(s) -- 낀 아이템 칸에 마우스를 올린다 (영역은 앞 프레임에 등록된 것)
+    local UI = require 'ui.ui'
+    for _, r in ipairs(UI.regions) do
+      if r.key == 'uitem:' .. s.iu .. ':1' then s.P.mousemoved(r.x + r.w / 2, r.y + r.h / 2) end
+    end
+  end,
+  [155] = function(s) assert(require('ui.ui').hoverKey == 'uitem:' .. s.iu .. ':1', '낀 아이템에 올렸는데 설명창 영역이 아님'); s:shot('itemtip_combo') end,
+  [156] = function(s)
+    local UI = require 'ui.ui'
+    for _, r in ipairs(UI.regions) do
+      if r.key == 'uitem:' .. s.iu .. ':2' then s.P.mousemoved(r.x + r.w / 2, r.y + r.h / 2) end
+    end
+  end,
+  [157] = function(s) s:shot('itemtip_basic') end,
+  [158] = function(s) s.P.mousemoved(4, 300); s.P.act({ act = 'recipe' }) end,
   [160] = function(s) s:shot('recipe') end,
   [162] = function(s) -- 떠돌이 상인 (물약 선반) — 갈림길에서 상인을 고른 것처럼
     s.P.act({ act = 'recipe' })

@@ -32,6 +32,7 @@ local MX, MY, MS = 0, 0, 1.5
 local SM = 8                    -- 창 안 작은 글자 (1.5배 틀 안에서 화면 12px)
 local TXT, DIM, GOLD, GOOD, BAD, SKY = '#deeed6', '#8595a1', '#dad45e', '#6daa2c', '#d04648', '#6dc2ca'
 local RAR_C = Tip.RAR_C
+local COST_C = { '#9badb7', '#6abe30', '#5fcde4', '#d77bba', '#fbf236' } -- 상점 확률 칩: 1~5골드 (TFT 관례 회색·초록·파랑·보라·금)
 local stars = Tip.stars
 local cardName, eventOpen
 
@@ -75,6 +76,7 @@ local TALK0, TALK = 0.7, 2.0 -- 인연 대화: 첫 줄이 나오는 때, 한 줄
 local anims, ghosts, synUp = {}, {}, {}
 local tokPos = {}           -- 유닛 id → 지난 프레임 화면 위치 (승급 연출)
 local clock = 0
+local flipAt = -10 -- 상점 새로고침으로 카드가 뒤집히기 시작한 때 (clock)
 local drawnModal, drawnBattle = 'none', false -- 지난 프레임에 그린 창 종류·전투 여부 (영역이 그 화면 것)
 
 -- ── 그림 도우미
@@ -124,13 +126,13 @@ local function overIcon(cx, cy, n, a)
     lg.polygon('fill', cx - 6, y + 2, cx - 6, y, cx, y - 4, cx + 6, y, cx + 6, y + 2, cx, y - 2)
   end
 end
--- 말풍선: (x, y)에 왼쪽 위로 꼬리. 나타날 때·사라질 때 잠깐 흐려진다
-local function drawBubble(x, y)
+-- 말풍선: (x, y)에 왼쪽 위로 꼬리 (left면 왼쪽 가운데로 꼬리). 나타날 때·사라질 때 잠깐 흐려진다
+local function drawBubble(x, y, left)
   if not bubble then return end
   local a = math.max(0, math.min(1, bubble.t / 0.3, (3.2 - bubble.t) / 0.15))
   local w = G.tw(bubble.text, true) + 16
   G.color('#deeed6', 0.95 * a); lg.rectangle('fill', x, y, w, 20)
-  lg.polygon('fill', x + 6, y, x + 16, y, x + 4, y - 8)
+  if left then lg.polygon('fill', x, y + 5, x, y + 15, x - 6, y + 10) else lg.polygon('fill', x + 6, y, x + 16, y, x + 4, y - 8) end
   G.color('#442434', a); lg.rectangle('line', x + 0.5, y + 0.5, w - 1, 19)
   G.txt(bubble.text, x + 8, y + 10, 12, '#442434', a, { align = 'left', stroke = false })
 end
@@ -297,6 +299,7 @@ local function startBattle()
 end
 -- 원정이 끝났을 때: 별조각 정산 · 전당 기록 · 이야기 장 넘김 · 저장
 local function settleRun()
+  UI.toasts = {} -- 원정 끝 화면에는 전투 중 알림(오버빌드 등)을 남기지 않는다
   earned = Meta.settle(meta, run)
   hallOut = require('core.extra').on and require('core.hall').settle(meta, run, os.date('%Y-%m-%d')) or nil -- 되찾은 기록의 별조각은 여기서 더한다
   if hallOut then earned = earned + hallOut.restored * require('core.hall').RESTORE_SHARDS end
@@ -427,7 +430,7 @@ function P.act(r)
   elseif a == 'buy' then if not err(R.buy(s, v)) then Sound.sfx('coin') end
   elseif a == 'reroll' then
     if not confirmReroll and wantInShop(s) then confirmReroll = true; Sound.sfx('click')
-    else confirmReroll = false; if not err(R.reroll(s)) then Sound.sfx('reroll') end end
+    else confirmReroll = false; if not err(R.reroll(s)) then Sound.sfx('reroll'); flipAt = clock end end
   elseif a == 'rerollNo' then confirmReroll = false; Sound.sfx('click')
   elseif a == 'unwant' then UI.toast(toggleWant(s, v)); Sound.sfx('click')
   elseif a == 'buyXp' then if not err(R.buyXp(s)) then Sound.sfx('coin') end
@@ -639,7 +642,7 @@ local function topBar(s)
   if s.daily then pill('일일', GOLD, nil, { 'z' }) end
   pill(s.endless and ('무한 %dR'):format(s.round) or ('R%d/%d'):format(s.round, R.MAX_ROUND), s.endless and BAD or TXT, nil, { 'z' })
   local wk = s.wave.kind
-  pill(G.fit(s.wave.label, 150), wk == 'normal' and TXT or GOLD, wk == 'normal' and 'wave' or wk)
+  pill(G.fit(s.wave.label, 260), wk == 'normal' and TXT or GOLD, wk == 'normal' and 'wave' or wk)
   -- 다음 정예·보스
   local el = s.elites or {}
   local nr
@@ -756,6 +759,15 @@ local function leftColumn(s)
   synList(s, y + 6)
 end
 
+-- 유닛에 낀 아이템 칸: unitToken이 모아 두고, 유닛 영역을 등록한 바로 뒤에 그 위로 등록한다
+local itemTips = {}
+local function itemHits()
+  for _, t in ipairs(itemTips) do
+    UI.hit({ x = t.x, y = t.y, w = t.w, h = t.h, act = 'unit', arg = t.u, drop = 'unit', tip = { 'i', t.it }, drag = { 'unit', t.u }, key = 'uitem:' .. t.u .. ':' .. t.k })
+  end
+  itemTips = {}
+end
+
 local function unitToken(u, x, y, w, h, side, dragging)
   local t = U.UNIT[u.tpl]
   local cx, feet = x + w / 2, y + h - 5
@@ -784,8 +796,27 @@ local function unitToken(u, x, y, w, h, side, dragging)
     if R.overRisk(run, ov) >= 0.36 then lg.setBlendMode('add'); G.color('#ff4040', 0.12 + 0.1 * sin(clock * 6)); lg.rectangle('fill', x + 3, y + 3, w - 6, h - 6); lg.setBlendMode('alpha') end
     overIcon(x + w - 10, y + 14, ov, dragging and 0.4 or 1)
   end
-  for k, it in ipairs(u.items) do white(dragging and 0.4 or 1); Spr.icon(it, x + 10 + (k - 1) * 14, y + h - 9, 16) end
+  for k, it in ipairs(u.items) do -- 낀 아이템: 올리면 그 아이템 설명창 (누르기·끌기는 유닛 그대로)
+    local ix, iy = x + 12 + (k - 1) * 21, y + h - 11
+    G.color('#140c1c', dragging and 0.3 or 0.75); lg.rectangle('fill', ix - 10, iy - 10, 20, 20, 3, 3)
+    white(dragging and 0.4 or 1); Spr.icon(it, ix, iy, 20)
+    itemTips[#itemTips + 1] = { x = ix - 10, y = iy - 10, w = 20, h = 20, it = it, u = u.id, k = k }
+  end
   tokPos[u.id] = { cx, feet - 20 }
+end
+
+-- 판 위·아래 글(다음 적 · 배치 수): 키 큰 적이나 대기석 유닛 머리에 덮이지 않게 유닛을 다 그린 뒤 어두운 띠 위에 그린다
+local lateList = {}
+local function late(text, x, y, col, o)
+  lateList[#lateList + 1] = { text, x, y, col, o }
+end
+local function drawLate()
+  for _, l in ipairs(lateList) do
+    local w = G.tw(l[1], true) + 12
+    G.color('#140c1c', 0.7); lg.rectangle('fill', l[2] - w / 2, l[3] - 8, w, 16, 3, 3)
+    txt(l[1], l[2], l[3], l[4], l[5])
+  end
+  lateList = {}
 end
 
 local function board(s)
@@ -808,6 +839,7 @@ local function board(s)
       unitToken(u, x, y, PW, PH, 0, drag and drag[2] == u.id and dragUnit)
       if dragItem then G.color(GOLD, 0.6 + 0.3 * sin(clock * 6)); lg.rectangle('line', x + 2.5, y + 2.5, PW - 5, PH - 5) end
       UI.hit({ x = x, y = y, w = PW, h = PH, act = 'unit', arg = u.id, drop = 'unit', tip = { 'u', u.id }, drag = { 'unit', u.id }, key = 'unit:' .. u.id })
+      itemHits()
     end
   end
   -- 적 칸 (이번 적 미리 보기)
@@ -849,12 +881,12 @@ local function board(s)
   elseif #s.wave.spawns == 0 then
     G.para('전투 없는 방 — 준비를 마치면 다음으로', MID_X, cy, MID_W, 12, GOLD, 1, { align = 'center', lead = 14, bold = true })
   else
-    txt('다음 적 · ' .. #s.wave.spawns .. '명', EX + 3 * PW / 2, BY - 7, '#ff9d3c')
+    late('다음 적 · ' .. #s.wave.spawns .. '명', EX + 3 * PW / 2, BY - 7, '#ff9d3c')
     if s.wave.hint then G.para(s.wave.hint, MID_X, cy, MID_W, 12, GOLD, 1, { align = 'center', lead = 14 }) end
   end
   if not s.sandbox then -- 배치 수 (빈 칸이 있으면 금색)
     local bt = ('배치 %d/%d'):format(n, slots)
-    txt(bt, BX + 3 * PW / 2, BY + 4 * PH + 8, n < slots and GOLD or DIM, { bold = n < slots })
+    late(bt, BX + 3 * PW / 2, BY + 4 * PH + 8, n < slots and GOLD or DIM, { bold = n < slots })
     local bw = G.tw(bt, true)
     UI.hit({ x = BX + 3 * PW / 2 - bw / 2, y = BY + 4 * PH, w = bw, h = 16, tip = { 'l' }, key = 'tip:l' })
   end
@@ -928,6 +960,7 @@ local function benchRow(s)
       unitToken(u, x, feet + 5 - 76, BENCH_STEP, 76, 0, drag and drag[2] == u.id and dragUnit)
       if drag and drag[1] == 'item' then G.color(GOLD, 0.6 + 0.3 * sin(clock * 6)); lg.rectangle('line', x + 4.5, top + 2.5, BENCH_STEP - 9, 80) end
       UI.hit({ x = x, y = top, w = BENCH_STEP, h = 86, act = 'unit', arg = u.id, drop = 'unit', tip = { 'u', u.id }, drag = { 'unit', u.id }, key = 'unit:' .. u.id })
+      itemHits()
     end
   end
   local rx = BENCH_X + bw + 10
@@ -1014,11 +1047,20 @@ local function shopRow(s)
   local step = min(108, floor((SHOP_R - SHOP_L - 100) / max(1, n - 1)))
   local x0 = floor((SHOP_L + SHOP_R) / 2 - ((n - 1) * step + 100) / 2)
   UI.hit({ x = SHOP_L, y = SHOP_Y - 6, w = SHOP_R - SHOP_L, h = VH - SHOP_Y + 6, drop = 'sell', key = 'shop' })
+  local back = Spr.back(require('core.hall').back(require('ui.profile').get()))
   for i = 1, n do
     local x = x0 + (i - 1) * step
     local id = s.shop[i]
-    if id then shopCard(s, id, i, x, SHOP_Y)
+    -- 새로고침: 왼쪽부터 0.04초씩 늦게, 0.3초 동안 뒷면 → 앞면으로 뒤집는다 (가로로 줄였다 편다)
+    local p = (clock - flipAt - (i - 1) * 0.04) / 0.3
+    local flip = p >= 0 and p < 1
+    if flip then
+      lg.push(); lg.translate(x + 50, 0); lg.scale(max(0.02, math.abs(math.cos(p * math.pi))), 1); lg.translate(-(x + 50), 0)
+    end
+    if id and not (flip and p < 0.5) then shopCard(s, id, i, x, SHOP_Y)
+    elseif back then lg.setColor(1, 1, 1, id and 1 or 0.7); lg.draw(back, x, SHOP_Y, 0, 100 / back:getWidth(), 128 / back:getHeight())
     else G.color('#30346d', 0.35); lg.rectangle('fill', x + 4, SHOP_Y + 4, 92, 120) end
+    if flip then lg.pop() end
   end
   if dragUnit then
     local u = R.unitById(run, drag[2])
@@ -1047,17 +1089,30 @@ local function shopRow(s)
   G.color('#140c1c'); lg.rectangle('fill', lx - 1, SHOP_Y + 31, lw + 2, 9)
   G.color('#30346d'); lg.rectangle('fill', lx, SHOP_Y + 32, lw, 7)
   G.color(SKY); lg.rectangle('fill', lx, SHOP_Y + 32, floor(lw * (maxed and 1 or L.cur / L.need) + 0.5), 7)
-  UI.hit({ x = lx, y = SHOP_Y + 12, w = lw, h = 30, tip = { 'l' }, key = 'tip:lv' })
-  UI.button('buyXp', lx, SHOP_Y + 50, lw, maxed and '지휘 레벨 최대' or ('경험치 +' .. R.BUY_XP .. ' · ' .. R.BUY_XP .. '골드  F'),
+  -- 지금 레벨의 상점 확률 (TFT처럼 늘 보이게): 비용 칩 + 확률. 다섯 개가 폭을 넘으면 '%'를 뺀다
+  local od, pct = R.ODDS[L.lv], '%'
+  local function ow(sfx) local w = 0; for _, p in ipairs(od) do if p > 0 then w = w + 14 + G.tw(p .. sfx) + 5 end end; return w end
+  if ow(pct) > lw then pct = '' end
+  local ox = lx
+  for j, p in ipairs(od) do
+    if p > 0 then
+      G.color(COST_C[j] or GOLD); lg.rectangle('fill', ox, SHOP_Y + 42, 12, 13, 2, 2)
+      G.txt(tostring(j), ox + 6, SHOP_Y + 48.5, 12, '#140c1c', 1, { stroke = false })
+      G.txt(p .. pct, ox + 14, SHOP_Y + 48.5, 12, TXT, 1, { align = 'left', bold = false })
+      ox = ox + 14 + G.tw(p .. pct) + 5
+    end
+  end
+  UI.hit({ x = lx, y = SHOP_Y + 12, w = lw, h = 44, tip = { 'l' }, key = 'tip:lv' })
+  UI.button('buyXp', lx, SHOP_Y + 60, lw, maxed and '지휘 레벨 최대' or ('경험치 +' .. R.BUY_XP .. ' · ' .. R.BUY_XP .. '골드  F'),
     { off = maxed or s.gold < R.BUY_XP, tip = { 'l' } })
   local free = s.freeRerolls > 0
-  UI.button('reroll', lx, SHOP_Y + 86, lw, '새로고침 · ' .. (free and '무료' or R.rerollCost(s) .. '골드') .. '  D',
+  UI.button('reroll', lx, SHOP_Y + 96, lw, '새로고침 · ' .. (free and '무료' or R.rerollCost(s) .. '골드') .. '  D',
     { off = s.gold < R.rerollCost(s) and not free })
   if confirmReroll then -- 찜한 유닛이 상점에 있다: 한 번 더 누르면 진행
     UI.block()
     local by = SHOP_Y + 14 -- 위의 찜 목록(SHOP_Y-16~+10)을 덮지 않게
-    G.color('#140c1c'); lg.rectangle('fill', lx - 4, by - 4, lw + 8, 110)
-    G.color(GOLD); lg.rectangle('line', lx - 3.5, by - 3.5, lw + 7, 109)
+    G.color('#140c1c'); lg.rectangle('fill', lx - 4, by - 4, lw + 8, 120) -- 아래 새로고침 단추(SHOP_Y+96~)까지 덮는다
+    G.color(GOLD); lg.rectangle('line', lx - 3.5, by - 3.5, lw + 7, 119)
     G.para('찜한 유닛이 상점에 있습니다. 새로고침할까요?', lx + 4, by + 4, lw - 8, 12, TXT, 1, { lead = 14 })
     UI.button('reroll', lx, by + 38, lw, '그래도 새로고침  D', { red = true })
     UI.button('rerollNo', lx, by + 74, lw, '취소') -- 단추 사이 8 (경험치·새로고침 단추와 같게)
@@ -1231,11 +1286,18 @@ recipeModal = function()
   UI.hit({ x = 0, y = 0, w = MW, h = MH, act = 'recipe', key = 'recipeBg' }) -- 바깥을 누르면 닫힘
   local n, cs = #I.ITEMS, 26
   local w = (n + 1) * cs
-  local x0, y0 = floor(MW / 2 - w / 2), floor((MH - (w + 66)) / 2) + 36 -- 창(높이 w+66)을 세로 가운데에
-  K.panel(x0 - 14, y0 - 36, w + 28, w + 66)
+  local x0, y0 = floor(MW / 2 - w / 2), floor((MH - (w + 72)) / 2) + 36 -- 창(높이 w+72)을 세로 가운데에
+  K.panel(x0 - 14, y0 - 36, w + 28, w + 72)
   txt('조합표 · 기본 둘을 한 유닛에 → 조합', MW / 2, y0 - 14, GOLD)
-  UI.hit({ x = x0 - 14, y = y0 - 36, w = w + 28, h = w + 66, key = 'recipePanel' }) -- 판 안을 눌러도 닫히지 않게
+  UI.hit({ x = x0 - 14, y = y0 - 36, w = w + 28, h = w + 72, key = 'recipePanel' }) -- 판 안을 눌러도 닫히지 않게
+  -- 올린 칸의 가로·세로 줄과 재료를 밝힌다 (도감 조합표와 같게)
+  local hk = UI.hoverKey or ''
+  local hi, hj = hk:match('^rcx:(%d+):(%d+)$')
+  hi, hj = tonumber(hi), tonumber(hj)
+  local hr = hk:match('^rrow:(.+)$') or hk:match('^rcol:(.+)$')
   for i, a in ipairs(I.ITEMS) do
+    local on = hi == i or hj == i or hr == a.id
+    if on then G.color('#854c30', 0.9); lg.rectangle('fill', x0 + i * cs + 1, y0 + 1, cs - 2, cs - 2); lg.rectangle('fill', x0 + 1, y0 + i * cs + 1, cs - 2, cs - 2) end
     white(); Spr.icon(a.id, x0 + i * cs + cs / 2, y0 + cs / 2, 16)
     UI.hit({ x = x0 + i * cs, y = y0, w = cs, h = cs, tip = { 'i', a.id }, key = 'rcol:' .. a.id })
     Spr.icon(a.id, x0 + cs / 2, y0 + i * cs + cs / 2, 16)
@@ -1243,14 +1305,16 @@ recipeModal = function()
     for j, b in ipairs(I.ITEMS) do
       local c = I.recipeOf(a.id, b.id)
       local cx, cy = x0 + j * cs, y0 + i * cs
-      G.color((i + j) % 2 == 0 and '#30346d' or '#1c2050', 0.9); lg.rectangle('fill', cx + 1, cy + 1, cs - 2, cs - 2)
+      local line = hi == i or hj == j or hr == a.id or hr == b.id
+      G.color((hi == i and hj == j) and '#854c30' or (line and '#3f3f74' or ((i + j) % 2 == 0 and '#30346d' or '#1c2050')), 0.9)
+      lg.rectangle('fill', cx + 1, cy + 1, cs - 2, cs - 2)
       if c then
-        white(); Spr.icon(c.id, cx + cs / 2, cy + cs / 2, 24)
-        UI.hit({ x = cx, y = cy, w = cs, h = cs, tip = { 'i', c.id }, key = 'rc:' .. c.id .. i })
+        white((hi or hr) and not line and 0.45 or 1); Spr.icon(c.id, cx + cs / 2, cy + cs / 2, 24)
+        UI.hit({ x = cx, y = cy, w = cs, h = cs, tip = { 'i', c.id }, key = 'rcx:' .. i .. ':' .. j })
       end
     end
   end
-  G.txt('칸에 올리면 설명 · 바깥을 누르면 닫기', MW / 2, y0 + w + 14, SM, DIM, 1, { bold = false })
+  G.txt('칸에 올리면 설명 · 바깥을 누르면 닫기', MW / 2, y0 + w + 16, SM, DIM, 1, { bold = false })
 end
 
 local function drawDrag()
@@ -1497,8 +1561,11 @@ local function rewardBody(s, r, x, y, al)
     end
     local names, descs = {}, {}
     for _, id in ipairs(r.ids) do names[#names + 1] = I.ITEM[id].name; if not I.ITEM[id].tool then descs[#descs + 1] = I.ITEM[id].desc end end
-    G.txt(G.fit(table.concat(names, ' + '), CW - 32), x + CW / 2, y + 98, 12, TXT, al)
-    G.para(table.concat(descs, ' / '), x + 18, y + 110, CW - 36, SM, TXT, al, { align = 'center', lead = 10 })
+    local ny = 110
+    if n > 1 then -- 두 개면 이름이 한 줄에 들어가지 않아 두 줄까지
+      ny = 92 + G.para(table.concat(names, ' + '), x + 16, y + 91, CW - 32, 12, TXT, al, { align = 'center', lead = 14 }) + 3
+    else G.txt(G.fit(names[1], CW - 32), x + CW / 2, y + 98, 12, TXT, al) end
+    G.para(table.concat(descs, ' / '), x + 18, y + ny, CW - 36, SM, TXT, al, { align = 'center', lead = 10 })
     return n == 1 and { 'i', r.ids[1] } or nil
   elseif r.kind == 'train' then
     G.txt('단련', x + CW / 2, y + 18, SM, DIM, al, { bold = false })
@@ -1851,10 +1918,11 @@ function P.draw()
       benchRow(run)
       shopRow(run)
     end
+    drawLate()
     fightBlock(run)
     drawGhosts()
     drawDrag()
-    if not run.sandbox then drawBubble(12, TOP + 50) end -- 사령관 초상 아래
+    if not run.sandbox then drawBubble(50, TOP + 4, true) end -- 사령관 초상 오른쪽, 말하는 동안 이름 줄을 가린다 (아래 안내문을 덮지 않게)
     if not m then peek = false end
     if m and peek and m ~= 'end' and m ~= 'summary' then
       -- 선택지를 숨기고 판을 보는 중: 설명창은 보이고, 배치·구매는 막힌다(P.act)

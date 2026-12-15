@@ -114,4 +114,11 @@ local mm = { shards = 0, hall = { Hall.clean(strong.hall[1]) } }
 local fake = { units = {}, over = 'lose', round = 3, stats = { bestHit = 0 }, heat = {}, augments = {}, restored = { mm.hall[1].id } }
 local out = Hall.settle(mm, fake, '2026-12-15')
 assert(out.restored == 1 and mm.hall[1].restored and mm.shards == Hall.RESTORE_SHARDS and out.pts == 1, '되찾기 정산')
+-- 카드 뒷면: 고르지 않으면 열린 것 중 가장 높은 것, 등급보다 높게 골라 두었으면 그것도 가장 높은 것
+local cb = { hallPts = 0 }
+assert(Hall.back(cb) == 1, '처음 뒷면')
+cb.hallPts = 20; assert(Hall.back(cb) == 3, '20점 → 셋째 칭호 뒷면')
+cb.cardBack = 2; assert(Hall.back(cb) == 2, '고른 뒷면')
+cb.cardBack = 7; assert(Hall.back(cb) == 3, '열리지 않은 뒷면은 못 씀')
+cb.cardBack = 'x'; assert(Hall.back(cb) == 3, '이상한 값')
 print('전당 검사 통과')

@@ -131,9 +131,10 @@ end
 
 -- 토스트: 양피지 띠 위에 한 줄 (icon이 있으면 글 앞에 16px 아이콘)
 -- align = 'right'면 x가 오른쪽 끝, slide는 오른쪽에서 밀려 들어오는 거리
-function M.toast(text, x, y, alpha, icon, align, slide)
+function M.toastW(text, icon) return G.tw(text, true) + 44 + (icon and 18 or 0) end
+function M.toast(text, x, y, alpha, icon, align, slide, minW)
   local tw = G.tw(text, true)
-  local w = tw + 44 + (icon and 18 or 0)
+  local w = math.max(minW or 0, M.toastW(text, icon))
   if align == 'right' then x = x - w / 2 + (slide or 0) end
   lg.setColor(1, 1, 1, alpha or 1)
   local ok, h = M.three('toast', x - w / 2, y, w, 18)

@@ -160,7 +160,7 @@
 {
 "kind": "unit",
 "name": "bladedancer",
-"desc": "a red-skinned tiefling dancer with small horns and a flowing silk sash holding a curved blade in each hand",
+"desc": "a red-skinned tiefling dancer with small horns and a flowing silk sash, her right hand raising a curved scimitar above her head and her left hand holding a second curved scimitar low at her side, two separate blades",
 "seeds": [
 1024,
 1025
@@ -251,7 +251,7 @@
 {
 "kind": "unit",
 "name": "general",
-"desc": "a tall east asian general with a long black beard, green robe over lamellar armor, holding a guandao diagonally across his body with both hands: one long straight continuous wooden pole, and at its upper end a large broad curved single-edged blade that continues straight on from the pole along the same axis like a giant curved knife, its curved cutting edge facing forward, with a notched back, the blade end raised forward and up to the right",
+"desc": "a tall east asian general with a long black beard, green robe over lamellar armor, holding a guandao polearm diagonally across his body with both hands: a long straight wooden pole taller than a man, clearly visible across the whole picture, topped by a broad curved single-edged blade with a notched back, no crossguard and no sword hilt",
 "seeds": [
 1142,
 1143,
@@ -857,9 +857,13 @@
 {
 "kind": "icon",
 "name": "sword",
-"desc": "a giant greatsword",
+"desc": "a giant steel greatsword with a very wide plain silver blade and a brown leather grip, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
-1122
+1122,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32
 },
@@ -938,9 +942,13 @@
 {
 "kind": "icon",
 "name": "execblade",
-"desc": "an executioner's broad sword",
+"desc": "a heavy executioner's sword with a broad flat-tipped square blade and a black grip, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
-1131
+1131,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32
 },
@@ -980,9 +988,13 @@
 {
 "kind": "icon",
 "name": "bloodthirst",
-"desc": "a blood red sword",
+"desc": "a crimson red sword with a bat-wing crossguard and blood drops falling from the blade, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
-1135
+1135,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32
 },
@@ -1052,29 +1064,41 @@
 {
 "kind": "icon",
 "name": "spellspear",
-"desc": "a glowing magic spear",
+"desc": "a magic spear with a long wooden shaft and a glowing cyan crystal spearhead, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
-1142
+1142,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32
 },
 {
 "kind": "icon",
 "name": "lastblade",
-"desc": "a cracked blade glowing red",
+"desc": "a broken black sword blade with glowing red cracks and red sparks, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
-1143
+1143,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32
 },
 {
 "kind": "icon",
 "name": "flameblade",
-"desc": "a flaming greatsword",
+"desc": "a greatsword wrapped in bright orange flames, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
 1144,
 6144,
-7144
+7144,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32,
 "style": "v2"
@@ -1082,9 +1106,13 @@
 {
 "kind": "icon",
 "name": "awaken",
-"desc": "a sword glowing with golden light",
+"desc": "a white and gold holy sword shining with golden light rays and a halo, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
-1145
+1145,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32
 },
@@ -1103,9 +1131,13 @@
 {
 "kind": "icon",
 "name": "thunderdagger",
-"desc": "a dagger crackling with lightning",
+"desc": "a short dagger with blue lightning bolts crackling around the blade, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
-1147
+1147,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32
 },
@@ -1295,9 +1327,13 @@
 {
 "kind": "icon",
 "name": "bloodsword",
-"desc": "a blood soaked greatsword",
+"desc": "a dark iron greatsword covered in dripping dark red blood, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
-1167
+1167,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32
 },
@@ -1433,9 +1469,13 @@
 {
 "kind": "icon",
 "name": "cursed",
-"desc": "a cursed black greatsword with a skull hilt",
+"desc": "a cursed black greatsword with a skull on the hilt and purple smoke, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
-1180
+1180,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32
 },
@@ -1496,11 +1536,15 @@
 {
 "kind": "icon",
 "name": "trident",
-"desc": "a golden duelist's trident",
+"desc": "a golden trident with three sharp prongs and a long golden shaft, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
 "seeds": [
 1187,
 6187,
-7187
+7187,
+8101,
+8102,
+8103,
+8104
 ],
 "size": 32,
 "style": "v2"
@@ -2550,7 +2594,7 @@
 {
 "kind": "unit",
 "name": "knifethrower",
-"desc": "a young wuxia heroine in a black and crimson outfit with a hair bun, holding silver throwing knives fanned between her fingers",
+"desc": "a young wuxia heroine in a black and crimson outfit with a hair bun, one raised hand holding three small silver throwing knives fanned between her fingers, no swords",
 "seeds": [
 8003,
 8004
@@ -2654,7 +2698,7 @@
 {
 "kind": "unit",
 "name": "dualswords",
-"desc": "a fierce ancient chinese female general in red and gold armor with a long black ponytail holding a sword in each hand",
+"desc": "a fierce ancient chinese female general in red and gold armor with a long black ponytail, holding a straight sword in each hand, both swords clearly visible",
 "seeds": [
 8019,
 8020
@@ -2737,7 +2781,7 @@
 {
 "kind": "unit",
 "name": "squire",
-"desc": "a young squire boy in a white and gold tabard over chainmail, holding a small kite shield with a sun emblem and a short sword",
+"desc": "a young squire boy with short golden blond hair, a white and gold tabard over chainmail, holding a small orange heater shield with a golden sun emblem in one hand and a short straight sword in the other",
 "seeds": [
 9005,
 9006
@@ -2776,7 +2820,7 @@
 {
 "kind": "unit",
 "name": "boar",
-"desc": "a burly boarfolk warrior, a wild boar standing on two legs with big tusks, a fur loincloth and leather bracers, charging with lowered head",
+"desc": "a burly boarfolk warrior, a humanoid wild boar man standing upright like a man, boar head with big white tusks and bristly brown fur, muscular torso with leather straps and bracers, a fur loincloth, fists raised",
 "seeds": [
 9011,
 9012
@@ -2945,7 +2989,7 @@
 {
 "kind": "unit",
 "name": "elfcaptain",
-"desc": "a stern elf ranger captain woman with a scar over one eye, dark green leather armor and a feathered cape, aiming a large ornate longbow",
+"desc": "a stern elf ranger captain woman with long golden blond hair, a scar over one eye, dark green leather armor and a feathered cape, aiming a large ornate longbow",
 "seeds": [
 9037,
 9038
@@ -2971,7 +3015,7 @@
 {
 "kind": "unit",
 "name": "dragonrider",
-"desc": "a knight in black armor riding a small black dragon with spread bat wings, holding a long lance",
+"desc": "a knight in black armor sitting in a saddle on the back of a small black dragon, the black dragon's head, neck and spread black bat wings clearly visible beneath and around him, holding a long lance",
 "seeds": [
 9041,
 9042
@@ -2984,7 +3028,7 @@
 {
 "kind": "unit",
 "name": "spiderqueen",
-"desc": "a giant black spider queen with a purple hourglass mark, long hairy legs and glowing red eyes",
+"desc": "a giant black spider queen with a glowing purple marking on her round back, long hairy black legs and glowing red eyes",
 "seeds": [
 9043,
 9044
@@ -3350,7 +3394,7 @@
 {
 "kind": "unit",
 "name": "mummy",
-"desc": "a shambling egyptian mummy wrapped in old yellowed bandages with one arm outstretched and glowing amber eyes",
+"desc": "a shambling undead mummy soldier, a bald round head and whole body tightly wrapped in old yellowed linen bandages like a cocoon, only glowing amber eyes showing between the bandages, loose bandage strips hanging, one arm outstretched",
 "seeds": [
 9099,
 9100
@@ -3363,7 +3407,7 @@
 {
 "kind": "unit",
 "name": "scorpionarcher",
-"desc": "a desert scorpionfolk archer with a scorpion tail, sand colored armor and a curved composite bow",
+"desc": "a desert scorpionfolk archer, a humanoid creature with a segmented scorpion tail growing from his lower back and curving up over his head, sand colored chitin armor, drawing a curved composite bow with an arrow",
 "seeds": [
 9101,
 9102
@@ -3571,7 +3615,7 @@
 {
 "kind": "unit",
 "name": "redhare",
-"desc": "a fierce ancient chinese warlord riding a red horse, ornate armor with long pheasant feathers on the helmet, holding a crescent halberd",
+"desc": "a fierce ancient chinese warlord riding a blood-red horse with a red mane, the red horse's head clearly visible, ornate red and gold armor with two long pheasant feathers on the helmet, holding a crescent halberd: a long pole with a spear point and a crescent side blade",
 "seeds": [
 9133,
 9134

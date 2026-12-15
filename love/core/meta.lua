@@ -106,6 +106,7 @@ function M.clean(m)
   if d.hall ~= nil then -- 전당 기록 (LÖVE판 확장, core/hall.lua). 없으면 만들지 않는다
     d.hall = require('core.hall').cleanAll(d.hall)
     d.hallPts = (type(d.hallPts) == 'number' and d.hallPts >= 0) and floor(d.hallPts) or 0
+    if type(d.cardBack) ~= 'number' then d.cardBack = nil end
   end
   if d.bonds ~= nil then -- 찾은 숨은 인연 (LÖVE판 확장). 없으면 만들지 않는다 (웹판과 같은 표)
     local b = {}

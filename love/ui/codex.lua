@@ -1,7 +1,8 @@
--- 도감: 공명(짝은 공개, 효과는 찾아야 보임) · ★3 진화표 · 아이템 조합표 · 숨은 아이템(유물·찬란한 아이템, 얻기 전엔 ？？？)
+-- 도감: 공명(짝은 공개, 효과는 찾아야 보임) · ★3 진화표 · 아이템 전부(유물·찬란한 아이템은 얻기 전엔 흐리게) · 조합표
 local lg = love.graphics
 local G = require 'ui.gfx'
 local UI = require 'ui.ui'
+local K = require 'ui.kit'
 local Sound = require 'ui.sound'
 local Spr = require 'ui.sprites'
 local Page = require 'ui.page'
@@ -178,60 +179,85 @@ local function evolutions(m)
   end
 end
 
--- 조합표: 기본 9종 × 9종 (찬란한 강화판을 찾은 칸은 그 그림)
+-- 조합표: 기본 9종 × 9종 (찬란한 강화판을 찾은 칸은 그 그림). 칸에 올리면 그 줄·칸을 밝히고 오른쪽에 결과를 크게
 local function recipes(m)
-  note(('기본 아이템 두 개를 한 유닛에 끼우면 합쳐져 한 칸만 씁니다. 가로줄과 세로줄이 만나는 칸이 결과입니다 (%d종). 찬란한 강화판을 찾은 칸은 빛납니다.'):format(#I.COMBOS))
+  note('기본 아이템 두 개를 한 유닛에 끼우면 합쳐져 한 칸만 씁니다. 가로줄과 세로줄이 만나는 칸이 결과입니다. 찬란한 강화판을 찾은 칸은 금테입니다.')
   local n, cs = #I.ITEMS, 40
-  local x0, y0 = math.floor(VW / 2 - (n + 1) * cs / 2), 124
+  local x0, y0 = 24, 126
+  local hi, hj = (UI.hoverKey or ''):match('^rx:(%d+):(%d+)$')
+  hi, hj = tonumber(hi), tonumber(hj)
+  local hr = (UI.hoverKey or ''):match('^rr:(.+)$') or (UI.hoverKey or ''):match('^rc:(.+)$')
   for i, a in ipairs(I.ITEMS) do
-    lg.setColor(1, 1, 1); Spr.icon(a.id, x0 + i * cs + cs / 2, y0 + cs / 2, 32)
-    UI.hit({ x = x0 + i * cs, y = y0, w = cs, h = cs, tip = { 'i', a.id }, key = 'rc:' .. a.id })
-    Spr.icon(a.id, x0 + cs / 2, y0 + i * cs + cs / 2, 32)
-    UI.hit({ x = x0, y = y0 + i * cs, w = cs, h = cs, tip = { 'i', a.id }, key = 'rr:' .. a.id })
+    local on = hi == i or hj == i or hr == a.id
+    for _, p in ipairs({ { x0 + i * cs, y0, 'rc:' }, { x0, y0 + i * cs, 'rr:' } }) do
+      G.color(on and '#854c30' or '#140c1c', 0.9); lg.rectangle('fill', p[1] + 1, p[2] + 1, cs - 2, cs - 2, 3, 3)
+      if on then G.color(GOLD); lg.rectangle('line', p[1] + 1.5, p[2] + 1.5, cs - 3, cs - 3, 3, 3) end
+      lg.setColor(1, 1, 1); Spr.icon(a.id, p[1] + cs / 2, p[2] + cs / 2, 32)
+      UI.hit({ x = p[1], y = p[2], w = cs, h = cs, tip = { 'i', a.id }, key = p[3] .. a.id })
+    end
     for j, b in ipairs(I.ITEMS) do
       local c = I.recipeOf(a.id, b.id)
       local cx, cy = x0 + j * cs, y0 + i * cs
       local rad = c and has(m.seen, 'rad_' .. c.id)
-      G.color(rad and '#442434' or ((i + j) % 2 == 0 and '#30346d' or '#1c2050'), 0.9); lg.rectangle('fill', cx + 1, cy + 1, cs - 2, cs - 2)
-      if rad then G.color(GOLD, 0.8); lg.rectangle('line', cx + 1.5, cy + 1.5, cs - 3, cs - 3) end
+      local line = hi == i or hj == j or hr == a.id or hr == b.id
+      local here = hi == i and hj == j
+      G.color(here and '#854c30' or (line and '#3f3f74' or ((i + j) % 2 == 0 and '#30346d' or '#1c2050')), 0.95)
+      lg.rectangle('fill', cx + 1, cy + 1, cs - 2, cs - 2)
+      if rad or here then G.color(GOLD, here and 1 or 0.8); lg.rectangle('line', cx + 1.5, cy + 1.5, cs - 3, cs - 3) end
       if c then
-        lg.setColor(1, 1, 1); Spr.icon(c.id, cx + cs / 2, cy + cs / 2, 32)
-        UI.hit({ x = cx, y = cy, w = cs, h = cs, tip = { 'i', (rad and 'rad_' or '') .. c.id }, key = 'rx:' .. i .. ':' .. j })
+        lg.setColor(1, 1, 1, (hi or hr) and not line and 0.45 or 1); Spr.icon(c.id, cx + cs / 2, cy + cs / 2, 32)
+        UI.hit({ x = cx, y = cy, w = cs, h = cs, key = 'rx:' .. i .. ':' .. j })
       end
     end
   end
+  -- 오른쪽: 고른 칸의 결과
+  local px, py, pw = x0 + (n + 1) * cs + 24, y0, VW - 24 - (x0 + (n + 1) * cs + 24)
+  K.tooltip(px, py, pw, (n + 1) * cs)
+  local c = hi and I.recipeOf(I.ITEMS[hi].id, I.ITEMS[hj].id)
+  if not c then
+    G.para('칸에 올리면 그 조합 아이템의 효과가 여기 나옵니다. 왼쪽·위의 기본 아이템에 올리면 그 아이템이 들어가는 줄이 밝아집니다.', px + 16, py + 16, pw - 32, 12, DIM, 1, { lead = 16, bold = false })
+    return
+  end
+  local id = has(m.seen, 'rad_' .. c.id) and ('rad_' .. c.id) or c.id
+  local it = I.ITEM[id]
+  lg.setColor(1, 1, 1); Spr.icon(id, px + 48, py + 48, 64)
+  G.txt(it.name, px + 92, py + 34, 18, GOLD, 1, { align = 'left' })
+  G.txt(id ~= c.id and '찬란한 강화판' or '조합 아이템', px + 92, py + 58, 12, DIM, 1, { align = 'left', bold = false })
+  local yy = py + 96
+  yy = yy + G.para(it.desc, px + 16, yy, pw - 32, 12, '#deeed6', 1, { lead = 18 }) + 16
+  G.txt('재료', px + 16, yy, 12, DIM, 1, { align = 'left', bold = false })
+  for k, fid in ipairs(c.from) do
+    local fy = yy + 18 + (k - 1) * 30
+    lg.setColor(1, 1, 1); Spr.icon(fid, px + 32, fy + 12, 24)
+    G.txt(I.ITEM[fid].name, px + 52, fy + 12, 12, '#deeed6', 1, { align = 'left', bold = false })
+  end
 end
 
--- 숨은 아이템: 유물 목록 + 찬란한 아이템 격자
-local function hidden(m)
+-- 아이템: 기본·조합·유물·찬란한 아이템 전부. 얻지 못한 유물·찬란한 아이템은 흐리게, 올리면 설명창은 늘 보인다
+local function items(m)
+  note('아이템에 올리면 효과와 조합이 보입니다. 유물·찬란한 아이템은 조합으로 만들 수 없고 보물 창고·사건·무한 원정에서 얻습니다 (흐린 것은 아직 얻지 못한 것).')
+  local per, step = math.floor((VW - 48) / 38), 38
+  local y = 138
+  local function section(title, sub, list, seen)
+    local tw = G.txt(title, 24, y, 18, GOLD, 1, { align = 'left' })
+    G.txt(sub, 24 + tw + 12, y, 12, DIM, 1, { align = 'left', bold = false })
+    for i, it in ipairs(list) do
+      local x, yy = 24 + ((i - 1) % per) * step, y + 16 + math.floor((i - 1) / per) * step
+      local got = not seen or has(m.seen, it.id)
+      G.color(got and (seen and '#442434' or '#30346d') or '#140c1c', 0.85); lg.rectangle('fill', x, yy, 34, 34, 3, 3)
+      if got and seen then G.color(GOLD, 0.8); lg.rectangle('line', x + 0.5, yy + 0.5, 33, 33, 3, 3) end
+      lg.setColor(1, 1, 1, got and 1 or 0.3); Spr.icon(it.id, x + 17, yy + 17, 32)
+      UI.hit({ x = x, y = yy, w = 34, h = 34, tip = { 'i', it.id, not got and 'unseen' or nil }, key = 'item:' .. it.id })
+    end
+    y = y + 16 + math.ceil(#list / per) * step + 14
+  end
   local nr, nd = 0, 0
   for _, r in ipairs(I.RELICS) do if has(m.seen, r.id) then nr = nr + 1 end end
   for _, r in ipairs(I.RADIANTS) do if has(m.seen, r.id) then nd = nd + 1 end end
-  note('조합으로는 만들 수 없고, 처음 손에 넣기 전까지 정체가 가려져 있습니다. 보물 창고·사건·무한 원정을 잘 살펴보세요.')
-  local tw = G.txt(('유물 %d/%d'):format(nr, #I.RELICS), 24, 134, 18, GOLD, 1, { align = 'left' })
-  G.txt('다른 아이템과 합쳐지지 않는 고유 아이템', 24 + tw + 12, 134, 12, DIM, 1, { align = 'left', bold = false })
-  -- 유물: 3열 (설명은 올리면 설명창)
-  local rows = math.ceil(#I.RELICS / 3)
-  for i, r in ipairs(I.RELICS) do
-    local col, row = math.floor((i - 1) / rows), (i - 1) % rows
-    local x, y = 24 + col * 308, 152 + row * 38
-    local got = has(m.seen, r.id)
-    lg.setColor(1, 1, 1, got and 1 or 0.25); Spr.icon(r.id, x + 16, y + 16, 32)
-    G.txt(got and r.name or '？？？', x + 40, y + 16, 12, got and GOLD or DIM, 1, { align = 'left' })
-    if got then UI.hit({ x = x, y = y, w = 296, h = 34, tip = { 'i', r.id }, key = 'relic:' .. r.id }) end
-  end
-  local y = 152 + rows * 38 + 18
-  tw = G.txt(('찬란한 아이템 %d/%d'):format(nd, #I.RADIANTS), 24, y, 18, GOLD, 1, { align = 'left' })
-  G.txt('조합 아이템의 효과가 모두 두 배인 강화판', 24 + tw + 12, y, 12, DIM, 1, { align = 'left', bold = false })
-  local per = math.floor((VW - 48) / 38)
-  for i, r in ipairs(I.RADIANTS) do
-    local x, yy = 24 + ((i - 1) % per) * 38, y + 18 + math.floor((i - 1) / per) * 38
-    local got = has(m.seen, r.id)
-    G.color(got and '#442434' or '#140c1c', 0.8); lg.rectangle('fill', x, yy, 34, 34)
-    if got then G.color(GOLD); lg.rectangle('line', x + 0.5, yy + 0.5, 33, 33) end
-    lg.setColor(1, 1, 1, got and 1 or 0.2); Spr.icon(got and r.id or r.base, x + 17, yy + 17, 32)
-    if got then UI.hit({ x = x, y = yy, w = 34, h = 34, tip = { 'i', r.id }, key = 'rad:' .. r.id }) end
-  end
+  section(('기본 아이템 %d'):format(#I.ITEMS), '두 개를 한 유닛에 끼우면 조합 아이템이 됩니다', I.ITEMS)
+  section(('조합 아이템 %d'):format(#I.COMBOS), '재료와 결과는 조합표 탭에서 한눈에', I.COMBOS)
+  section(('유물 %d/%d'):format(nr, #I.RELICS), '다른 아이템과 합쳐지지 않는 고유 아이템', I.RELICS, true)
+  section(('찬란한 아이템 %d/%d'):format(nd, #I.RADIANTS), '조합 아이템의 효과가 모두 두 배인 강화판', I.RADIANTS, true)
 end
 
 function C.draw()
@@ -242,7 +268,7 @@ function C.draw()
   for _, r in ipairs(I.RADIANTS) do if has(m.seen, r.id) then nd = nd + 1 end end
   Page.backdrop()
   local badges = { { ('숨은 아이템 %d/%d'):format(nr + nd, #I.RELICS + #I.RADIANTS) }, { ('공명 %d/%d'):format(#m.found, #A.RESONANCES), GOLD } }
-  local tabs = { { 'res', '공명' }, { 'evo', '★3 진화' }, { 'recipe', '조합표' }, { 'hidden', '숨은 아이템' } }
+  local tabs = { { 'res', '공명' }, { 'evo', '★3 진화' }, { 'items', '아이템' }, { 'recipe', '조합표' } }
   if BD then
     table.insert(badges, 1, { ('인연 %d/%d'):format(#(m.bonds or {}), #BD.BONDS), '#ff9d3c' })
     tabs[#tabs + 1] = { 'bond', '인연' }
@@ -250,7 +276,7 @@ function C.draw()
   end
   Page.header('도감', badges)
   for i, t in ipairs(tabs) do Page.tab('tab:' .. t[1], 24 + (i - 1) * 118, 66, 112, 26, t[2], tab == t[1], 'tab', t[1]) end
-  if tab == 'res' then resonances(m) elseif tab == 'evo' then evolutions(m) elseif tab == 'recipe' then recipes(m) elseif tab == 'bond' then bonds(m) elseif tab == 'units' then units(m) else hidden(m) end
+  if tab == 'res' then resonances(m) elseif tab == 'evo' then evolutions(m) elseif tab == 'recipe' then recipes(m) elseif tab == 'bond' then bonds(m) elseif tab == 'units' then units(m) else items(m) end
   UI.drawToasts(VW - 4, 64)
   Page.tips(m)
 end

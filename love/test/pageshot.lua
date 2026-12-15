@@ -31,9 +31,13 @@ local STEPS = {
   [92] = function(s) s.cur.act({ act = 'tab', arg = 'evo' }) end,
   [120] = function(s) s:shot('codex_evo') end,
   [122] = function(s) s.cur.act({ act = 'tab', arg = 'recipe' }) end,
+  [124] = function(s) -- 조합표 칸 하나에 올린다 (줄 밝히기 + 오른쪽 결과 칸)
+    for _, r in ipairs(require('ui.ui').regions) do if r.key == 'rx:2:5' then s.cur.mousemoved(r.x + r.w / 2, r.y + r.h / 2) end end
+  end,
   [150] = function(s) s:shot('codex_recipe') end,
-  [152] = function(s) s.cur.act({ act = 'tab', arg = 'hidden' }) end,
-  [180] = function(s) s:shot('codex_hidden') end,
+  [151] = function(s) s.cur.mousemoved(4, 530) end,
+  [152] = function(s) s.cur.act({ act = 'tab', arg = 'items' }) end,
+  [180] = function(s) s:shot('codex_items') end,
   [181] = function(s) -- 인연 탭: 셋을 찾은 것처럼 (저장하지 않는 진행 데이터)
     require('ui.profile').get().bonds = { 'b_master', 'b_frost', 'b_gods' }
     s.cur.act({ act = 'tab', arg = 'bond' })
@@ -74,7 +78,15 @@ local STEPS = {
   [470] = function(s) s:shot('heroes') end,
   [472] = function(s) s.cur.act({ act = 'hUse' }); s.cur = require 'ui.prep'; s.cur.act({ act = 'cell', arg = 5 }); s.cur.act({ act = 'sTab', arg = 'hero' }) end,
   [500] = function(s) s:shot('sandbox_hero') end,
-  [522] = function(s) go(s, 'title'); s.cur.act({ act = 'daily' }); s.cur = require 'ui.prep' end,
+  [522] = function(s) -- 일일 도전은 6장을 끝내야 열린다. 이어하던 원정이 있으면 두 번 눌러야 시작
+    local m = Profile.get()
+    local ch = m.chapter
+    m.chapter = math.max(ch, require('core.story').featAt('daily'))
+    go(s, 'title'); s.cur.act({ act = 'daily' }); s.cur.act({ act = 'daily' })
+    m.chapter = ch
+    assert(Game == require 'ui.prep' and Game.cur().daily, '일일 도전이 시작되지 않음')
+    s.cur = Game
+  end,
   [550] = function(s) s:shot('daily') end,
   [552] = function(s) s.cur = require 'ui.credits'; s.cur.enter(); for _ = 1, 5 do s.cur.act({ act = 'dawn' }) end end, -- 숨은 Platino까지
   [570] = function(s) s:shot('credits') end,
@@ -119,6 +131,7 @@ local STEPS = {
   [850] = function(s) s:shot('hall') end,
   [852] = function(s) s.cur.act({ act = 'tab', arg = 'recent' }); s.cur.act({ act = 'pick', arg = Profile.get().hall[3].id }); s.cur.act({ act = 'del', arg = nil }) end,
   [870] = function(s) s:shot('hall_recent') end,
+  [871] = function(s) Profile.get().hallPts = 20; s.cur.act({ act = 'tab', arg = 'backs' }); s:shot('hall_backs') end, -- 카드 뒷면: 셋째 칭호까지 열림
   [872] = function(s) -- 심연에 물든 기록: 10라운드 정예 자리에 기록 편성
     local Hall, R, Deck, EN = require 'core.hall', require 'core.run', require 'core.deck', require 'core.data.enemies'
     local m = Profile.get()

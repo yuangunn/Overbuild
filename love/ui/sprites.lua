@@ -307,4 +307,15 @@ function M.useSemi()
 end
 M.useSemi()
 
+-- 카드 뒷면 (전당 칭호마다 하나, core/hall.lua M.back): assets/ui/back_<순번>.png, 100×128
+local backs = {}
+function M.back(i)
+  if backs[i] == nil then
+    local p = 'assets/ui/back_' .. i .. '.png'
+    backs[i] = love.filesystem.getInfo(p) and love.graphics.newImage(p) or false
+    if backs[i] then backs[i]:setFilter('nearest', 'nearest') end
+  end
+  return backs[i] or nil
+end
+
 return M

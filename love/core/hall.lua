@@ -21,6 +21,13 @@ function M.rank(meta)
   for i, r in ipairs(M.RANKS) do if pts >= r[1] then k = i end end
   return k, M.RANKS[k], M.RANKS[k + 1]
 end
+-- 카드 뒷면: 칭호마다 하나 (assets/ui/back_<순번>.png). meta.cardBack = 고른 순번, 없으면 열린 것 중 가장 높은 것.
+-- 고른 것이 지금 등급보다 높으면(저장분을 손댄 경우) 열린 것 중 가장 높은 것
+function M.back(meta)
+  local k = M.rank(meta)
+  local b = meta.cardBack
+  return (type(b) == 'number' and b >= 1 and b <= k) and math.floor(b) or k
+end
 
 local function okUnit(id) local t = U.UNIT[id]; return t and not t.custom end
 local function copy(a) local o = {}; for i, v in ipairs(a or {}) do o[i] = v end return o end

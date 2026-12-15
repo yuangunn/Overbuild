@@ -72,6 +72,10 @@ function M.toast(text, big, icon)
   for _, t in ipairs(M.toasts) do
     if t.base == text then t.n = t.n + 1; t.text = text .. ' ×' .. t.n; t.t = math.min(t.t, 0.12); return end
   end
+  -- 오버빌드 알림은 하나만: 단계가 오를 때마다 쌓이면 판 윗줄을 덮는다
+  if text:find('^오버빌드!') then
+    for i = #M.toasts, 1, -1 do if M.toasts[i].base:find('^오버빌드!') then table.remove(M.toasts, i) end end
+  end
   table.insert(M.toasts, { base = text, text = text, n = 1, t = 0, life = big and 3.6 or 2.4, icon = icon })
   while #M.toasts > 3 do table.remove(M.toasts, 1) end
 end
@@ -85,9 +89,11 @@ end
 -- x: align이 'right'(기본)면 오른쪽 끝, 'center'면 가운데
 function M.drawToasts(x, y0, align)
   align = align or 'right'
+  local w = 0 -- 쌓인 띠는 가장 넓은 것에 폭을 맞춰 양끝을 가지런히
+  for _, t in ipairs(M.toasts) do w = math.max(w, K.toastW(t.text, t.icon)) end
   for i, t in ipairs(M.toasts) do
     local a = math.min(1, t.t / 0.12, (t.life - t.t) / 0.3)
-    K.toast(t.text, x, y0 + (i - 1) * 38, a, t.icon, align, align == 'right' and (1 - math.min(1, t.t / 0.12)) * 12 or 0)
+    K.toast(t.text, x, y0 + (i - 1) * 38, a, t.icon, align, align == 'right' and (1 - math.min(1, t.t / 0.12)) * 12 or 0, w)
   end
 end
 

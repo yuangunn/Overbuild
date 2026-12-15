@@ -123,7 +123,9 @@ function M.draw()
     if i > 16 then break end
     local cx, cy = x0 + ((i - 1) % 2) * 84, 190 + math.floor((i - 1) / 2) * 20
     lg.setColor(1, 1, 1); Spr.icon(e[1], cx + 8, cy + 8, 16)
-    G.txt(T.TRAITS[e[1]].name .. ' ' .. e[2], cx + 19, cy + 8, 12, TXT, 1, { align = 'left', bold = false })
+    -- 숫자는 칸 오른쪽 끝에, 이름은 남은 폭에 맞춘다 (긴 이름의 숫자가 옆 칸 아이콘 밑으로 들어가지 않게)
+    G.txt(G.fit(T.TRAITS[e[1]].name, 80 - 19 - G.tw(tostring(e[2])) - 4), cx + 19, cy + 8, 12, TXT, 1, { align = 'left', bold = false })
+    G.txt(tostring(e[2]), cx + 80, cy + 8, 12, TXT, 1, { align = 'right', bold = false })
   end
   UI.button('reset', x0, VH - 80, 164, '처음 덱으로')
   UI.button('done', x0, VH - 44, 164, '완료')

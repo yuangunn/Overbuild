@@ -1,0 +1,123 @@
+[
+ {
+  "name": "title",
+  "src": "overbuild/title.wav",
+  "prompt": "Main theme for a dark fantasy dungeon roguelike game, instrumental. Slow mysterious intro with harp and soft strings, building into a heroic orchestral melody with horns and choir pads, hopeful and adventurous, 84 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "prep",
+  "src": "overbuild/prep.wav",
+  "prompt": "Background music for the shop and planning phase of a fantasy strategy game, instrumental loop. Warm acoustic lute and guitar, light wooden flute melody, soft hand drums and pizzicato strings, relaxed and cheerful tavern mood, 96 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "battle_forest",
+  "src": "overbuild/battle_forest.wav",
+  "prompt": "Fantasy RPG battle music in an enchanted forest, instrumental loop. Energetic string ostinato, bold French horns, taiko and snare drums, heroic and driving, steady groove, 140 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "battle_abyss",
+  "src": "overbuild/battle_abyss.wav",
+  "prompt": "Dark fantasy dungeon battle music, instrumental loop. Ominous low brass, dark male choir, pounding war drums, dissonant tremolo strings, tense and aggressive, 130 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "boss",
+  "src": "overbuild/boss.wav",
+  "prompt": "Epic final boss battle music, instrumental. Demonic choir, pipe organ, full orchestra with thunderous timpani and fast staccato strings, intense and climactic, 160 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "battle_ruins",
+  "src": "overbuild2/bgm_battle_ruins_a.wav",
+  "prompt": "Fantasy RPG battle music in haunted ruins, instrumental loop. Driving low string ostinato, eerie choir, bold brass stabs, war drums, dark but heroic, 135 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "battle_ruins_b",
+  "src": "overbuild2/bgm_battle_ruins_b.wav",
+  "prompt": "Fantasy RPG battle music in haunted ruins, instrumental loop. Driving low string ostinato, eerie choir, bold brass stabs, war drums, dark but heroic, 135 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "elite",
+  "src": "overbuild2/bgm_elite_a.wav",
+  "prompt": "Fantasy RPG elite battle music against a powerful champion, instrumental loop. Urgent strings, heavy brass, pounding timpani, rising tension, 145 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "elite_b",
+  "src": "overbuild2/bgm_elite_b.wav",
+  "prompt": "Fantasy RPG elite battle music against a powerful champion, instrumental loop. Urgent strings, heavy brass, pounding timpani, rising tension, 145 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "peace",
+  "src": "overbuild2/bgm_peace_a.wav",
+  "prompt": "Calm fantasy music for a rest camp and a wandering merchant, instrumental loop. Gentle harp, soft strings, warm woodwinds, peaceful and slightly mysterious, 80 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ },
+ {
+  "name": "peace_b",
+  "src": "overbuild2/bgm_peace_b.wav",
+  "prompt": "Calm fantasy music for a rest camp and a wandering merchant, instrumental loop. Gentle harp, soft strings, warm woodwinds, peaceful and slightly mysterious, 80 BPM",
+  "seeds": [
+   1,
+   2
+  ],
+  "keep": 80,
+  "duration": 200
+ }
+]

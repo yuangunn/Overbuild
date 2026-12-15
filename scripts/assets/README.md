@@ -7,6 +7,7 @@
 | 배경음악·실사 효과음 | `sa3_batch.py sa3_jobs.json 출력폴더` (Stable Audio 3 Medium, 8스텝, 시드 고정) | GPU 컴퓨터의 stable-audio-3 가상환경 |
 | 레트로 효과음 | `sfx.py 출력폴더` (파형·높이 변화·포락선 레시피, 모델 없음) | 아무 데서나 (numpy) |
 | 소리 게임에 넣기 | `audio_prep.py bgm\|sfx 입력.wav 출력.ogg` | soundfile(libsndfile, OGG Vorbis 쓰기) + ffmpeg |
+| 배경음악 늘리기 | `sa3_long.py sa3_long_jobs.json 원본폴더 출력폴더`: 90초 원본의 앞 80초는 두고 200초까지 같은 지시문으로 이어 만든다(inpaint, 곡마다 시드 2개). `bgm_loop.py 늘린폴더 출력폴더`: 박자 자리에서 4박 배수로 반복 구간을 잡고(앞뒤 2초 멜·크로마·음량이 가장 닮은 곳), 끝 0.2초를 반복 시작 직전 소리로 바꿔 잇는다. 이은 자리 튐·앞뒤 템포 차이로 시드를 고른다(타이틀은 느린 도입부 탓에 템포를 잘못 재 시드 1을 직접 골랐다). 전투·정예·보스·준비·평화·타이틀 11곡이 110~185초 반복 | 생성은 GPU 컴퓨터, 반복 찾기는 librosa |
 | 그림 주문서 | `make_jobs.py` → `assets.json` (유닛·초상·아이콘·UI 틀·일러스트, 묘사·시드·크기·색 수) | 아무 데서나 |
 | 그림 그리기·처리 | `gen_all.py assets.json 생성폴더 [--kind 종류] [--only 이름,이름] [--skip-gen]` (Z-Image Turbo, ComfyUI API 127.0.0.1:8188) | ComfyUI가 도는 GPU 컴퓨터로 터널 |
 | 고르기 | `sheet.py assets.json 생성폴더 종류 비교표.png [배율] [한 줄 장수]` → 고른 시드를 `picks.json`에 | 아무 데서나 |

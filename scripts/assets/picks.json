@@ -94,7 +94,7 @@
  "luckyring": 6136,
  "oath": 6137,
  "quickdraw": 6140,
- "flameblade": 6144,
+ "flameblade": 8104,
  "charger": 6146,
  "brokenwing": 6149,
  "sagehelm": 7151,
@@ -106,7 +106,7 @@
  "chainbomb": 7174,
  "bondring": 7175,
  "cloak": 7177,
- "trident": 6187,
+ "trident": 8104,
  "executioner": 7199,
  "multishot": 7204,
  "shadow": 6216,
@@ -313,5 +313,14 @@
  "cmd_recruiter@smile": 7000,
  "cmd_recruiter@serious": 7000,
  "cmd_resonator@smile": 7001,
- "cmd_resonator@serious": 7000
+ "cmd_resonator@serious": 7000,
+ "sword": 8104,
+ "execblade": 8103,
+ "bloodthirst": 8102,
+ "spellspear": 8104,
+ "lastblade": 8104,
+ "awaken": 8101,
+ "thunderdagger": 8102,
+ "bloodsword": 8104,
+ "cursed": 8104
 }

@@ -236,15 +236,16 @@ return function(M, T, is)
         b:later(1, function() b:summon(dead.side, Ux.MUMMY, dead.x, dead.y, { maxHp = dead.maxHp * (tier >= 2 and 1 or 0.7) * x, atk = dead.atk * 0.8, range = dead.range, as = dead.as }) end)
       end } end })
   add({ id = 'plunder', name = '약탈', emoji = '🏴‍☠️', color = '#e8c040', tiers = { 2, 4 },
-    desc = { '이기면 골드 +1, 약탈 유닛 공격력 +30%, 치명타 확률 +15%.', '이기면 골드 +3, 공격력 +60%, 치명타 확률 +25%.' },
+    desc = { '이기면 골드 +1, 약탈 유닛 공격력 +35%, 치명타 확률 +20%.', '이기면 골드 +3, 공격력 +70%, 치명타 확률 +30%, 체력 +15%.' },
     mod = function(tier, x) return { id = 'plunder',
-      onStart = function(b, side) each(b, side, has('plunder'), function(f) f.atk = f.atk * (1 + (tier >= 2 and 0.6 or 0.3) * x); f.crit = f.crit + (tier >= 2 and 0.25 or 0.15) * x end) end } end })
+      onStart = function(b, side) each(b, side, has('plunder'), function(f) f.atk = f.atk * (1 + (tier >= 2 and 0.7 or 0.35) * x); f.crit = f.crit + (tier >= 2 and 0.3 or 0.2) * x
+        if tier >= 2 then f.maxHp = f.maxHp * (1 + 0.15 * x); f.hp = f.maxHp end end) end } end })
   add({ id = 'epic', name = '영웅시', emoji = '🏛️', color = '#7ec8ff', tiers = { 2, 4 },
-    desc = { '이번 원정의 연승마다 영웅시 유닛 공격력·체력 +5% (최대 6연승).', '연승마다 +10%, 영웅시 유닛 치명타 확률 +20%.' },
+    desc = { '영웅시 유닛 공격력·체력 +8%, 이번 원정의 연승마다 +5% 더 (최대 6연승).', '+15%, 연승마다 +10%, 영웅시 유닛 치명타 확률 +20%.' },
     mod = function(tier, x) return { id = 'epic',
       onStart = function(b, side)
         local n = min(6, (M.ctx and M.ctx.winStreak) or 0)
-        local p = n * (tier >= 2 and 0.1 or 0.05) * x
+        local p = ((tier >= 2 and 0.15 or 0.08) + n * (tier >= 2 and 0.1 or 0.05)) * x
         each(b, side, has('epic'), function(f)
           f.atk = f.atk * (1 + p); f.maxHp = f.maxHp * (1 + p); f.hp = f.maxHp
           if tier >= 2 then f.crit = f.crit + 0.2 end

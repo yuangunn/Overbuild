@@ -20,6 +20,7 @@ local VW = Page.VW
 local TXT, DIM, GOLD, BAD, SKY = Page.TXT, Page.DIM, Page.GOLD, Page.BAD, Page.SKY
 local PER = 9 -- 목록 한 쪽
 local tab, page, selId, armed = 'keep', 1, nil, nil
+local backs -- 아래에서 정의
 
 local function list(m)
   local out = {}
@@ -45,6 +46,8 @@ function M.act(r)
   if a == 'tab' then tab, page, selId = v, 1, nil
   elseif a == 'page' then page = page + v
   elseif a == 'pick' then selId = v
+  elseif a == 'cback' then -- 카드 뒷면 고르기 (열린 것만)
+    if v <= Hall.rank(m) then m.cardBack = v; Profile.save(); UI.toast('카드 뒷면을 바꿨습니다') end
   elseif a == 'keep' then
     local e = Hall.keep(m, selId)
     if e then UI.toast(e) else Profile.save(); UI.toast('전당에 올렸습니다') end
@@ -165,11 +168,31 @@ local function detail(m, r, x, y, w)
   end
   -- 단추
   local by = y + 432 - 40
+  local n = r.keep and 2 or 3 -- 단추는 패널 안쪽 폭을 같은 너비로 나눈다
+  local bw = math.floor((w - 28 - (n - 1) * 8) / n)
   local bx = x + 14
-  if not r.keep then UI.button('keep', bx, by, 130, '전당에 올리기', { red = true }); bx = bx + 136 end
-  UI.button('copy', bx, by, 120, '코드 복사')
-  bx = bx + 126
-  UI.button('del', bx, by, 150, armed == r.id and '한 번 더 누르면 지움' or '지우기')
+  if not r.keep then UI.button('keep', bx, by, bw, '전당에 올리기', { red = true }); bx = bx + bw + 8 end
+  UI.button('copy', bx, by, bw, '코드 복사')
+  bx = bx + bw + 8
+  UI.button('del', bx, by, bw, armed == r.id and '한 번 더 누르면 지움' or '지우기')
+end
+
+-- 카드 뒷면: 칭호마다 하나. 상점에서 산 빈 칸과 새로고침에 보인다
+backs = function(m, k)
+  G.para('전당 칭호가 오를 때마다 카드 뒷면이 하나씩 열립니다. 상점에서 카드를 사고 남은 빈 칸과, 새로고침할 때 카드가 뒤집히는 순간에 보입니다.',
+    24, 132, VW - 48, 12, DIM, 1, { lead = 16, bold = false })
+  local cur = Hall.back(m)
+  for i, rk in ipairs(Hall.RANKS) do
+    local x, y = 24 + (i - 1) * 130, 176
+    local open = i <= k
+    local im = Spr.back(i)
+    lg.setColor(1, 1, 1, open and 1 or 0.25)
+    if im then lg.draw(im, x + 7, y, 0, 100 / im:getWidth(), 128 / im:getHeight()) end
+    if i == cur then G.color(GOLD); lg.setLineWidth(2); lg.rectangle('line', x + 5, y - 2, 104, 132, 4, 4); lg.setLineWidth(1) end
+    G.txt(rk[2], x + 57, y + 144, 12, open and rk[3] or DIM, 1, { bold = open })
+    G.txt(open and (i == cur and '사용 중' or '눌러서 고르기') or (rk[1] .. '점에 열림'), x + 57, y + 162, 12, i == cur and GOLD or DIM, 1, { bold = false })
+    if open then UI.hit({ x = x + 5, y = y - 2, w = 104, h = 178, act = 'cback', arg = i, key = 'cback:' .. i }) end
+  end
 end
 
 function M.draw()
@@ -187,9 +210,11 @@ function M.draw()
   -- 목록
   local nk = 0
   for _, r in ipairs(m.hall or {}) do if r.keep then nk = nk + 1 end end
-  Page.tab('tab:keep', 24, 94, 120, 26, ('전당 %d/%d'):format(nk, Hall.KEEP), tab == 'keep', 'tab', 'keep')
-  Page.tab('tab:recent', 150, 94, 120, 26, '최근 ' .. (#(m.hall or {}) - nk), tab == 'recent', 'tab', 'recent')
-  UI.button('paste', 300, 94, 150, '코드 붙여넣기')
+  Page.tab('tab:keep', 24, 94, 100, 26, ('전당 %d/%d'):format(nk, Hall.KEEP), tab == 'keep', 'tab', 'keep')
+  Page.tab('tab:recent', 130, 94, 100, 26, '최근 ' .. (#(m.hall or {}) - nk), tab == 'recent', 'tab', 'recent')
+  Page.tab('tab:backs', 236, 94, 104, 26, '카드 뒷면', tab == 'backs', 'tab', 'backs')
+  UI.button('paste', 346, 94, 104, '코드 붙여넣기')
+  if tab == 'backs' then backs(m, k); UI.drawToasts(VW - 4, 64); Page.tips(m); return end
   local l = list(m)
   local pages = math.max(1, math.ceil(#l / PER))
   page = math.min(math.max(1, page), pages)
