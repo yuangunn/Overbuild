@@ -35,6 +35,7 @@ for j in jobs:
     n += 1
 # 유닛 몸 키(무기 제외, px): 게임이 체력바·오라·피격 범위를 몸 키에 맞춘다 (없는 유닛은 그림 크기로 어림)
 hs = {j['name']: j['h'] for j in jobs if j['kind'] == 'unit' and 'h' in j}
-with open(os.path.join(dst, 'units', 'meta.lua'), 'w') as f:
+if hs:  # 유닛이 없는 주문서(초상·일러스트만)로 돌리면 메타를 빈 표로 덮어쓰지 않는다
+  with open(os.path.join(dst, 'units', 'meta.lua'), 'w') as f:
     f.write('-- install.py가 만든다: 유닛 몸 키(px, 무기 제외)\nreturn { ' + ', '.join(f'{k} = {{ h = {v} }}' for k, v in sorted(hs.items())) + ' }\n')
 print(f'{n}개 넣음 → {dst} (몸 키 {len(hs)}종)')

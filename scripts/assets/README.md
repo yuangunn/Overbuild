@@ -14,9 +14,12 @@
 | 구역 배경 | `backgrounds.py bg_jobs.json 출력폴더` → 고른 것을 `love/assets/bg/zone0..3.png`로 | ComfyUI 터널 |
 | 상점 카드 그림 | `card_batch.py [유닛,유닛] [C11,C12,C13]` (Z-Image 새로 그리기 + 유닛 원본 img2img, 후보는 `~/broken-build-media/card-pilot`) → 고른 것을 `card_picks.json`에, `cards.py`가 86×80·40색으로 `love/assets/cards`에 | ComfyUI 터널 |
 | 공격·걷기 동작 | `wan_motion.py 출력폴더 motion_jobs/jobsN.json` (Wan 2.2 I2V, 첫·끝 프레임 = 유닛 원본) → `wan_contact.py`로 프레임 번호 대조표 → 고른 번호를 `motion_build.py` PICKS에 → `motion_build.py [유닛]`이 `wan_frames.py`(자홍 지우기·몸 키 비율·첫 프레임 팔레트)와 `wan_pick.py`(16장·hit 프레임)로 `love/assets/atk/<id>.png`+`meta.lua` | ComfyUI 터널 |
+| 이야기 그림 | `story_jobs.json`(리안·바르도 초상, 장소 그림 10장 640×360) → `gen_all.py`·`sheet.py`·`install.py`. 장소 그림에는 주요 인물을 그리지 않는다 | ComfyUI 터널 |
+| 장면용 큰 초상 | `busts.py 생성폴더 picks.json love/assets [이름,…]`: 고른 초상 원본의 단색 바탕을 가장자리부터 지우고 128px로 → `love/assets/busts`. 작은 초상과 같은 원본이라 장면 속 인물이 같은 사람이다 | 아무 데서나 |
 | 효과 | `pfx_export.py 묶음/이름 ...` (PixelFX를 `~/broken-build-media/pixelfx`에 clone, node로 시트 렌더) → `love/assets/fx/<이름>.png`+`meta.lua` | node |
 
-- 배경음악: 끝 2초를 처음 2초에 등전력으로 겹쳐 끊김 없이 반복되게 하고, loudnorm(-16 LUFS, 최대 -1.5 dBTP) 뒤 OGG Vorbis 약 100kbps.
+- 배경음악: 끝 2초를 처음 2초에 등전력으로 겹쳐 끊김 없이 반복되게 하고, loudnorm(-16 LUFS, 최대 -1.5 dBTP) 뒤 OGG Vorbis 약 100kbps. OGG는 조각으로 쓴다(2분쯤 되는 곡을 한 번에 쓰면 libsndfile이 죽는다).
+- 이야기 곡(story·story_dark·ending·defeat, 2026-12-15): 시드 둘씩 만들어 1초 단위 소리 크기로 골랐다(처음과 끝 크기가 비슷한 쪽). 끝에서 잦아드는 꼬리(중앙값 −8dB 아래)를 잘라 반복 이음매가 꺼지지 않게 했다. 후보 wav는 `~/broken-build-media/story-audio`.
 - 효과음: 앞뒤 무음을 자르고 최대 -1 dB로 맞춘다.
 - 그림은 세미도트로 그린다. 게임 화면은 960×540이고 모두 1:1이다. 유닛은 `make_jobs.py`의 48px 기준 숫자(칸·몸 키·색 수)를 1.5배로 해서 72px(큰 적 84~120)로 줄인다. 공격·걷기 시트도 몸 키를 따라 커진다(사람 몸 키 60 = 칸 120×90). 생성 그림을 BOX로 줄이고 그림마다 옥트리 + k-평균으로 색을 줄인다(디더 없음). 게임 팔레트(DawnBringer 16)로 억지로 맞추면 얼룩지고 보라가 사라진다.
   - 유닛: 자홍(#FF00FF) 단색 배경으로 그려 지우고, 발을 칸 바닥에 맞춰 48px(큰 적 56·64·80, 소환수 40, 작은 적 32)로 줄인 뒤 24색 + 어두운 테두리, 두 번째 프레임은 몸통을 1px 내린다.

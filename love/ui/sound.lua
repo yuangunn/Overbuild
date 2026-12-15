@@ -7,39 +7,58 @@ local min, max = math.min, math.max
 local M = { set = 'mix', bgmVol = 0.55, sfxVol = 0.7 }
 local MIX_RETRO = { click = true, coin = true, sell = true, reroll = true, place = true, merge = true, levelup = true, augment = true }
 
-local datas, cur, old, fade = {}, nil, nil, 0
+local datas, cur, olds = {}, nil, {}
 local function exists(p) return love.filesystem.getInfo(p) ~= nil end
 
--- ── 배경음악
+-- ── 배경음악: 바꿀 때 FADE초 동안 동등 전력(sin·cos) 크로스페이드. 선형으로 넘기면 가운데서 소리가 -3dB쯤 꺼진 것처럼 들린다.
+-- 사라지는 곡은 여럿이어도 각자 끝까지 줄인다(빨리 연달아 바꿔도 뚝 끊기지 않는다).
+-- RESUME 곡(준비·평화·타이틀·이야기)은 전투를 다녀오면 처음부터가 아니라 듣던 자리부터 이어 튼다.
+local FADE = 1.2
+local RESUME = { prep = true, peace = true, title = true, story = true, story_dark = true }
+local pos = {} -- 파일 → 멈춘 자리(초)
 function M.bgm(name)
   if cur and cur.name == name then return end
   local key
   if name then
+    for i, o in ipairs(olds) do -- 사라지던 같은 곡이면 다시 키운다
+      if o.name == name then table.remove(olds, i); if cur then olds[#olds + 1] = cur end; cur = o; return end
+    end
     local pool = {}
     for _, v in ipairs({ '', '_b', '_c', '_d' }) do
       local p = 'assets/bgm/' .. name .. v .. '.ogg'
       if exists(p) then pool[#pool + 1] = p end
     end
     key = pool[love.math.random(math.max(1, #pool))]
+    if RESUME[name] then for _, p in ipairs(pool) do if pos[p] then key = p end end end -- 이어 틀 곡은 지난번 그 파일로
   end
-  if old then old.src:stop() end
-  old, fade = cur, 0
+  if cur then olds[#olds + 1] = cur end
   cur = nil
   if key and exists(key) then
     local src = la.newSource(key, 'stream')
     src:setLooping(true)
     src:setVolume(0)
+    if RESUME[name] and pos[key] then src:seek(pos[key]) end
     src:play()
-    cur = { name = name, key = key, src = src }
+    cur = { name = name, key = key, src = src, f = 0 }
   end
 end
 
 function M.update(dt)
-  fade = min(1, fade + dt / 1.2)
-  if cur then cur.src:setVolume(M.bgmVol * fade) end
-  if old then
-    old.src:setVolume(M.bgmVol * (1 - fade))
-    if fade >= 1 then old.src:stop(); old = nil end
+  local step = dt / FADE
+  if cur then
+    cur.f = min(1, cur.f + step)
+    cur.src:setVolume(M.bgmVol * math.sin(cur.f * math.pi / 2))
+  end
+  for i = #olds, 1, -1 do
+    local o = olds[i]
+    o.f = o.f - step
+    if o.f <= 0 then
+      if RESUME[o.name] then pos[o.key] = o.src:tell() end
+      o.src:stop()
+      table.remove(olds, i)
+    else
+      o.src:setVolume(M.bgmVol * math.sin(o.f * math.pi / 2))
+    end
   end
 end
 

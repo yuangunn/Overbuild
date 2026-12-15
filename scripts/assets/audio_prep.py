@@ -32,7 +32,10 @@ def ogg(x, sr, out, loudnorm):
             sf.write(a, x, sr, subtype='PCM_16')
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', str(sr), b], check=True)
             x, _ = sf.read(b, always_2d=True)
-    sf.write(out, x, sr, format='OGG', subtype='VORBIS', compression_level=0.7 if loudnorm else 0.5)  # 배경음악 약 100kbps
+    # 배경음악 약 100kbps. 한 번에 쓰면 2분쯤 되는 곡에서 libsndfile이 죽어(종료 139) 조각으로 나눠 쓴다
+    with sf.SoundFile(out, 'w', sr, x.shape[1], format='OGG', subtype='VORBIS', compression_level=0.7 if loudnorm else 0.5) as f:
+        for i in range(0, len(x), 65536):
+            f.write(x[i:i + 65536])
 
 
 if __name__ == '__main__':

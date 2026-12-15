@@ -1,0 +1,168 @@
+[
+ {
+  "kind": "portrait",
+  "name": "cmd_rian",
+  "desc": "a young apprentice summoner with short black hair and calm determined eyes, a dark blue hooded travel cloak with silver trim, a small brass key pendant on the chest, faint golden magic sparks",
+  "seeds": [
+   3001,
+   3002,
+   3003,
+   3004
+  ],
+  "size": 64
+ },
+ {
+  "kind": "portrait",
+  "name": "bardo",
+  "desc": "an old summoner with a long grey beard and stern tired eyes, a heavy dark robe with gold trim, glowing violet cracks spreading across his skin like broken porcelain, a brass key pendant on the chest",
+  "seeds": [
+   3011,
+   3012,
+   3013,
+   3014
+  ],
+  "size": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_tower",
+  "desc": "an ancient stone gatekeeper tower on a lonely cliff at night, one warm lantern glowing at the very top, several floating ring-shaped magic portal gates around the tower, dark violet cracks spreading across the rocky ground, starry sky, wide landscape, medieval fantasy",
+  "seeds": [
+   3101,
+   3102
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_forge",
+  "desc": "the inside of a dwarven forge carved into a mountain, a huge glowing furnace, anvils, hammers and tongs hanging on the walls, flying sparks, warm orange firelight, stone pillars, medieval fantasy",
+  "seeds": [
+   3103,
+   3104
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_caravan",
+  "desc": "a merchant caravan wagon with a colorful canvas roof parked at a forest crossroads at dusk, hanging lanterns, stacked wooden crates and small treasure chests, a ruined stone arch in the background, medieval fantasy",
+  "seeds": [
+   3105,
+   3106
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_shrine",
+  "desc": "an elven star observatory on a hill in a moonlit silver forest, a crystal telescope on a white stone platform, glowing runes, a sky full of stars, calm and mystical",
+  "seeds": [
+   3107,
+   3108
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_barracks",
+  "desc": "a quiet old training yard at dawn with wooden training dummies and straw archery targets, weapon racks holding spears and swords, worn banners on poles, a wooden watchtower, dusty ground, medieval fantasy",
+  "seeds": [
+   8109,
+   8110,
+   8111,
+   8112
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_magetower",
+  "desc": "the interior of a wizard tower library at night, tall bookshelves, floating books and candles, two glowing blue magic circles on the floor, a round window showing the moon",
+  "seeds": [
+   3111,
+   3112
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_castle",
+  "desc": "a ruined royal castle throne hall half swallowed by dark violet mist, a broken empty throne, torn red banners, collapsed stone pillars, cold light through a shattered window",
+  "seeds": [
+   3113,
+   3114
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_harbor",
+  "desc": "a pirate harbor town at sunset, wooden sailing ships with black sails moored at long docks, barrels and ropes, a lighthouse, orange sky over the sea, medieval fantasy",
+  "seeds": [
+   3115,
+   3116
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_archive",
+  "desc": "a hidden research archive in a cave, shelves of old scrolls and books, strange glowing violet crystals sealed in glass jars, candles, arcane circle diagrams drawn on the walls",
+  "seeds": [
+   3117,
+   3118
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ },
+ {
+  "kind": "illus",
+  "name": "scene_abyss",
+  "desc": "a colossal ancient stone gate standing alone in a void of swirling violet darkness, broken chains hanging from it, faint golden light shining through the cracks of the gate, epic and lonely",
+  "seeds": [
+   3119,
+   3120
+  ],
+  "wh": [
+   640,
+   360
+  ],
+  "colors": 64
+ }
+]

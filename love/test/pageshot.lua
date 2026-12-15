@@ -85,7 +85,25 @@ local STEPS = {
   [615] = function(s) s:shot('deckedit') end,
   [617] = function(s) s.cur.act({ act = 'done' }); s.cur = require 'ui.muster'; s.cur.act({ act = 'go' }); s.cur = require 'ui.prep' end,
   [640] = function(s) s:shot('muster_go') end,
-  [650] = function(s)
+  [642] = function(s) local Sc = require 'ui.scene'; Sc.play('ch1'); s.cur = Sc; for _ = 1, 5 do Sc.act({ act = 'next' }) end end, -- 이야기 장면 (1장: 브론가)
+  [700] = function(s) s:shot('scene_ch1') end,
+  [702] = function(s) local Sc = require 'ui.scene'; Sc.play('prologue'); s.cur = Sc; for _ = 1, 6 do Sc.act({ act = 'next' }) end end, -- 서장: 바르도의 말
+  [760] = function(s) s:shot('scene_prologue') end,
+  [762] = function(s) -- 실제 흐름: 서장에서 '원정 시작' → 서장 장면 → 건너뛰면 출정 준비
+    local m = require('ui.profile').get()
+    m.chapter, m.storySeen = 0, {}
+    require('ui.prep').start()
+    assert(Game == require 'ui.scene', '서장 장면이 나오지 않음')
+    Game.act({ act = 'skipScene' })
+    assert(Game == require 'ui.muster', '장면 뒤에 출정 준비로 가지 않음')
+    assert(#m.storySeen == 1 and m.storySeen[1] == 'prologue', '본 장면이 기록되지 않음')
+    require('ui.prep').start()
+    assert(Game == require 'ui.muster', '두 번째에는 장면 없이 출정 준비')
+    print('이야기 흐름: 서장 장면 → 출정 준비, 두 번째는 바로 출정 준비')
+  end,
+  [772] = function(s) local Sc = require 'ui.scene'; Sc.play('ch4'); s.cur = Sc; for _ = 1, 3 do Sc.act({ act = 'next' }) end end, -- 4장: 하스크 (뒤집힌 초상)
+  [830] = function(s) s:shot('scene_ch4') end,
+  [840] = function(s)
     love.keyboard.setTextInput(false)
     for _, f in ipairs(s.files) do print(f) end
     love.event.quit(0)

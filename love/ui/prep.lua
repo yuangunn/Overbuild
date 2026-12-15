@@ -21,6 +21,7 @@ local EN = require 'core.data.enemies'
 local C = require 'core.data.commanders'
 local H = require 'core.data.heat'
 local Story = require 'core.story'
+local Scenes = require 'core.data.scenes'
 local EV = require 'core.data.events'
 local floor, min, max, sin = math.floor, math.min, math.max, math.sin
 
@@ -102,9 +103,27 @@ local function ltxt(s, x, y, col, bold) return G.txt(s, x, y, 12, col or TXT, 1,
 
 -- ── 창 종류 (app.ts modal과 같은 순서)
 local shopPeek -- 아래 modalKind 뒤에 정의 (상인 창에서 '가방·판 보기' 중)
+-- 사령관 한마디 (core/data/scenes.lua LINES): 원정 시작·정예·보스·승패·★3 완성 때 3초 동안 말풍선
+local bubble
+local pendingScenes -- 이번 원정에서 끝낸 장의 장면 (끝 화면에서 다음으로 넘어갈 때 보인다)
+local function say(kind, chance)
+  local L = run and run.cmd and Scenes.LINES[run.cmd]
+  if not (L and L[kind]) or (chance and love.math.random() > chance) then return end
+  bubble = { text = L[kind][love.math.random(#L[kind])], t = 3.2 }
+end
 -- 배속은 이야기에서 열린 것만 (2배속 서장, 4배속 5장). 예전 저장에 남은 배속이 잠겨 있으면 1배속
 local function canSpeed(v) return v == 1 or Story.feat(meta, v == 2 and 'speed2' or 'speed4') end
 local function curSpeed() return canSpeed(meta.speed) and meta.speed or 1 end
+-- 말풍선: (x, y)에 왼쪽 위로 꼬리. 나타날 때·사라질 때 잠깐 흐려진다
+local function drawBubble(x, y)
+  if not bubble then return end
+  local a = math.max(0, math.min(1, bubble.t / 0.3, (3.2 - bubble.t) / 0.15))
+  local w = G.tw(bubble.text, true) + 16
+  G.color('#deeed6', 0.95 * a); lg.rectangle('fill', x, y, w, 20)
+  lg.polygon('fill', x + 6, y, x + 16, y, x + 4, y - 8)
+  G.color('#442434', a); lg.rectangle('line', x + 0.5, y + 0.5, w - 1, 19)
+  G.txt(bubble.text, x + 8, y + 10, 12, '#442434', a, { align = 'left', stroke = false })
+end
 local function modalKind(s)
   if battle or not s then return nil end
   if showSummary and s.last then return 'summary' end
@@ -124,6 +143,7 @@ eventOpen = function() return modalKind(run) == 'room' and run.room and run.room
 
 local function prepBgm()
   if run.over == 'win' and not run.endless then Sound.bgm('victory'); return end -- 원정 성공: 승리 곡 (victory·victory_b 중 하나)
+  if run.over then Sound.bgm('defeat'); return end -- 원정 실패·무한 원정 끝
   local k = run.room and run.room.kind
   Sound.bgm((k and R.includes(R.PEACE, k) and #run.wave.spawns == 0) and 'peace' or 'prep')
 end
@@ -134,14 +154,17 @@ end
 function P.start(seed, s)
   -- 확장: 새 원정은 출정 준비(사령관·덱·테마)를 거친다. 자동 진행·검사(noSave)는 예전 흐름
   if not s and not P.noSave and require('core.extra').on then
-    Game = require 'ui.muster'
-    Game.enter(seed)
+    local Scene = require 'ui.scene'
+    local function muster() Game = require 'ui.muster'; Game.enter(seed) end
+    if Story.on(Profile.get()) and not Scene.seen('prologue') then Scene.play('prologue', muster) else muster() end
     return
   end
   if not meta then
     if P.noSave then meta = Meta.default(); meta.chapter = nil else meta = Profile.get() end -- 자동 진행·검사는 이야기 잠금 없이
   end
   run = s or R.newRun(meta, seed)
+  bubble, pendingScenes = nil, nil
+  if run.round == 1 and #run.units == 0 then say('start') end
   battle, arena, sel, showSummary, picking, cuts = nil, nil, {}, false, nil, {}
   anims, ghosts, synUp = {}, {}, {}
   UI.toasts = {}
@@ -183,6 +206,7 @@ local function animateDiff(before)
     for _, g in ipairs(gone) do if g.tpl == u.tpl and g.star < u.star then fed[#fed + 1] = g end end
     if (old and u.star > old.star) or (not old and #fed > 0) then
       anims[id] = { k = 'merge', t = 0 }
+      if u.star >= 3 then say('star3') end
       for _, g in ipairs(fed) do if g.pos then ghosts[#ghosts + 1] = { tpl = g.tpl, x = g.pos[1], y = g.pos[2], to = id, t = 0 } end end
       merged = true
     elseif not old then anims[id] = { k = 'appear', t = 0 } end
@@ -255,6 +279,7 @@ local function startBattle()
   local res = {}
   for _, x in ipairs(R.activeRes(run)) do res[#res + 1] = { id = x.id, name = x.name, ids = { x.pair[1], x.pair[2], x.id } } end
   battleSyn = R.synergies(run)
+  if run.wave.kind == 'elite' then say('elite') elseif run.wave.kind == 'boss' then say('boss') end
   arena = Arena.new(battle, { zone = zone, res = res, x = FIELD.x, y = FIELD.y, w = FIELD.w, h = FIELD.h, s = FIELD.s,
     bg = image(('assets/bg/zone%d.png'):format(zone)), sfx = function(n) if not P.quiet then Sound.sfx(n) end end })
   Sound.bgm(bgmOf(run, zone))
@@ -262,11 +287,18 @@ end
 local function finishBattle()
   if run.sandbox then run.last = R.summarize(run, battle) else R.endBattle(run, battle) end -- 샌드박스는 생명·라운드가 그대로
   battle, arena = nil, nil
+  if not run.sandbox then
+    if run.over == 'win' then say('win') elseif run.last and run.last.win then say('win', 0.4) else say('lose') end
+  end
   showSummary = true
   if run.over then
     earned = Meta.settle(meta, run)
     local done, n = Story.advance(meta, run, H.heatOf(run.heat)) -- 이번 장의 목표를 이뤘으면 다음 장으로
-    if done then UI.toast(done.name .. ' 완료 — ' .. Story.unlockText(n), true) end
+    if done then
+      UI.toast(done.name .. ' 완료 — ' .. Story.unlockText(n), true)
+      pendingScenes = { 'ch' .. (n - 1) }
+      if n == Story.LAST then pendingScenes[2] = 'ending' end
+    end
     if not P.noSave then Profile.save() end
   end
   after()
@@ -335,6 +367,14 @@ function P.act(r)
   local a, v = r.act, r.arg
   local s = run
   if not s then return end
+  if pendingScenes and (a == 'new' or a == 'title' or a == 'store' or a == 'endless') then
+    local list = pendingScenes
+    pendingScenes = nil
+    local Scene = require 'ui.scene'
+    local function back() Game = P; P.act(r) end
+    Scene.play(list[1], list[2] and function() Scene.play(list[2], back) end or back)
+    return
+  end
   if a ~= 'reroll' and a ~= 'rerollNo' then confirmReroll = false end -- 다른 걸 하면 새로고침 확인은 닫힌다
   if a == 'opt' or a == 'optClose' then return Settings.act(r) end
   if a == 'hintOk' or a == 'hintOff' then Hints.act(r); Sound.sfx('click'); return end
@@ -530,6 +570,7 @@ function P.update(dt)
   if UI.hoverKey == tipKey then tipT = tipT + dt else tipKey, tipT = UI.hoverKey, 0 end
   if not run then return end
   clock = clock + dt
+  if bubble then bubble.t = bubble.t - dt; if bubble.t <= 0 then bubble = nil end end
   if not eventOpen() then UI.updateToasts(dt) end
   if arena then
     arena:update(dt, curSpeed())
@@ -664,7 +705,7 @@ local function leftColumn(s)
     local im = Tip.portrait('cmd_' .. c.id)
     if im then white(); lg.draw(im, 10, y, 0, 32 / im:getWidth(), 32 / im:getHeight()) end
     G.color(GOLD); lg.rectangle('line', 9.5, y - 0.5, 33, 33)
-    ltxt(G.fit(c.name, 128), 50, y + 7, GOLD)
+    ltxt(G.fit(C.label(c.id), 128), 50, y + 7, GOLD) -- 이름이 있으면 '이름 · 직책'
     UI.hit({ x = 8, y = y - 2, w = 170, h = 36, tip = { 'c' }, key = 'tip:cmd' })
     if c.active then
       local off = s.cmdUsed or s.gold < c.active.cost or #s.queue > 0
@@ -1693,6 +1734,11 @@ function P.draw()
   if battle then
     arena:draw()
     battleHud()
+    if bubble and run.cmd then -- 전투 중: 왼쪽 위에 작은 초상과 말풍선
+      local im = Tip.portrait('cmd_' .. run.cmd)
+      if im then white(); lg.draw(im, 8, FIELD.y + 6, 0, 24 / im:getWidth(), 24 / im:getHeight()) end
+      drawBubble(10, FIELD.y + 40)
+    end
   else
     local m = modalKind(run)
     backdrop(m and 0.5 or 0.35)
@@ -1712,6 +1758,7 @@ function P.draw()
     fightBlock(run)
     drawGhosts()
     drawDrag()
+    if not run.sandbox then drawBubble(12, TOP + 50) end -- 사령관 초상 아래
     if not m then peek = false end
     if m and peek and m ~= 'end' and m ~= 'summary' then
       -- 선택지를 숨기고 판을 보는 중: 설명창은 보이고, 배치·구매는 막힌다(P.act)

@@ -23,7 +23,7 @@ function T.enter()
   local s = Save.hasRun() and Save.loadRun()
   resumeInfo = s and ('R' .. s.round .. (s.daily and ' · 일일 도전' or '')) or nil
   UI.toasts = {}
-  Sound.bgm('peace')
+  Sound.bgm('title') -- 메뉴 화면(도감·상점·출정 준비 …)은 곡을 바꾸지 않아 이 곡이 이어진다
 end
 T.start = T.enter
 

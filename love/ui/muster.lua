@@ -26,6 +26,7 @@ local function has(l, x) for _, v in ipairs(l) do if v == x then return true end
 function M.enter(sd)
   seed = sd
   UI.toasts = {}
+  Sound.bgm('title') -- 메뉴 곡 (이야기 장면에서 넘어오면 장면 곡에서 넘긴다)
   local m = Profile.get()
   if not (m.lastCmd and has(Story.cmds(m), m.lastCmd)) then m.lastCmd = Story.HERO end
   if m.lastTheme and not (Story.feat(m, 'theme') and has(Deck.themes(m), m.lastTheme)) then m.lastTheme = nil end
