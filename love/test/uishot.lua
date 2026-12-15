@@ -9,8 +9,10 @@ M.__index = M
 function M.new()
   local P = require 'ui.prep'
   P.noSave, P.forceHints = true, true
-  require('ui.profile').use(require('core.meta').default(), true) -- 처음 하는 사람의 진행 데이터 (저장하지 않음)
-  P.start(3)
+  local m = require('core.meta').default()
+  m.gacha = false -- 뽑기 원정은 해금한 테마가 없으면 테마 선택을 건너뛴다
+  require('ui.profile').use(m, true) -- 처음 하는 사람의 진행 데이터 (저장하지 않음)
+  P.start(3, R.newRun(m, 3)) -- P.noSave면 P.start가 기본 데이터(뽑기 켬)로 원정을 만드니 미리 만들어 넘긴다
   return setmetatable({ f = 0, files = {}, P = P }, M)
 end
 
@@ -68,8 +70,8 @@ local STEPS = {
     local u = R.unitById(run, s.uid)
     print('놓은 뒤 유닛 아이템:', table.concat(u.items, ','))
     -- 회수기를 그 유닛에
-    local k
-    for i, it in ipairs(run.items) do if it == I.REMOVER then k = i end end
+    run.items[#run.items + 1] = I.REMOVER -- 뽑기 원정이 아니라 회수기를 따로 준다
+    local k = #run.items
     assert(k and not R.equip(run, k, s.uid))
     print('회수 뒤 유닛 아이템 수:', #u.items, '아이템 칸:', table.concat(run.items, ','))
     assert(#u.items == 0)
@@ -143,7 +145,9 @@ local STEPS = {
   end,
   [186] = function(s) -- 물약을 사서 유닛에 쓰기
     local run = s.P.cur()
-    for i, o in ipairs(run.offers) do if o.kind == 'tool' and o.id ~= I.REMOVER then assert(not R.buyOffer(run, i)); break end end
+    local bought
+    for i, o in ipairs(run.offers) do if o.kind == 'tool' and o.id ~= I.REMOVER then assert(not R.buyOffer(run, i)); bought = true; break end end
+    if not bought then for id, it in pairs(I.ITEM) do if it.up then run.items[#run.items + 1] = id; break end end end -- 도구 선반은 뽑기 원정에만 있다
     local k = #run.items
     local p = I.ITEM[run.items[k]]
     assert(p.up, '물약이 아이템 칸에 없음')

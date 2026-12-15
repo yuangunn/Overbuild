@@ -9,7 +9,7 @@ local M = {}
 
 local EAST_RELICS = { 'gourd', 'seal', 'talisman' }
 local pass = { label = '지나친다', desc = '아무것도 하지 않는다.', apply = function() return '그냥 지나쳤다.' end }
-local function gold(n) return function(c) if c.s.gold < n then return '골드 ' .. n .. '이 필요합니다' end end end
+local function gold(n) return function(c) if c.s.gold < n then return '골드가 ' .. n .. ' 필요합니다' end end end
 local function lastLife(c) if c.s.lives <= 1 then return '생명이 하나뿐입니다' end end
 local function hasBoard(c) if not c.best() then return '배치된 유닛이 없습니다' end end
 local function has(list, x) for _, v in ipairs(list) do if v == x then return true end end return false end

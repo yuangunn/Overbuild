@@ -34,11 +34,19 @@ function M.header(title, pills)
   end
 end
 
--- 올린 영역의 설명창 (run 없이 쓸 수 있는 것: 아이템·증강체·특성·공명)
+-- 탭 (도감·상점 공통): 고른 탭은 금색 테두리, 안 고른 탭도 테두리를 그어 상자가 보이게. col = 고른 탭 글자색
+function M.tab(key, x, y, w, h, label, on, act, arg, col)
+  G.color(on and '#30346d' or '#140c1c', on and 1 or 0.7); lg.rectangle('fill', x, y, w, h)
+  G.color(on and M.GOLD or (UI.isHover(key) and '#597dce' or '#30346d')); lg.rectangle('line', x + 0.5, y + 0.5, w - 1, h - 1)
+  G.txt(label, x + w / 2, y + h / 2, 12, on and (col or M.GOLD) or (UI.isHover(key) and M.TXT or M.DIM), 1)
+  UI.hit({ x = x, y = y, w = w, h = h, act = act, arg = arg, key = key })
+end
+
+-- 올린 영역의 설명창 (run 없이 쓸 수 있는 것: 아이템·증강체·특성·공명). 영역에 rows가 있으면 그 행을 그대로
 function M.tips(meta)
   local h = UI.hovered
-  if not (h and h.tip) then return end
-  local rows = Tip.rows(h.tip, nil, meta)
+  if not (h and (h.tip or h.rows)) then return end
+  local rows = h.rows or Tip.rows(h.tip, nil, meta)
   if rows then Tip.place(rows, h.x, h.y, h.w, h.h, VW, VH) end
 end
 

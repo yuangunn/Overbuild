@@ -13,8 +13,10 @@ src, out = sys.argv[1], sys.argv[2]
 arg = sys.argv[3] if len(sys.argv) > 3 else '48'
 bodyh = int(arg[1:]) if arg.startswith('h') else None
 body = 48 if bodyh else int(arg)
-W = int(sys.argv[4]) if len(sys.argv) > 4 else (max(80, round(80 * bodyh / 40)) if bodyh else 80)
 H = int(sys.argv[5]) if len(sys.argv) > 5 else (max(60, round(60 * bodyh / 40)) if bodyh else 60)
+# 폭은 높이에서 4:3으로 구한다: wan_pick.py·sprites.lua가 같은 식으로 칸을 나눈다.
+# 몸 키로 따로 구하면(round(80*h/40)) 홀수 몸 키에서 1px 어긋나 k번째 프레임이 k px 밀려 잘린다
+W = int(sys.argv[4]) if len(sys.argv) > 4 else round(H * 4 / 3)
 files = sorted(glob.glob(src + '/*.png'))
 
 

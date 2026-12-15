@@ -192,7 +192,7 @@ return function(M, U, h)
   local SK = M.SKELETON
   -- 1골드
   unit('elfscout', '엘프 정찰병', '🏹', 1, { 'elf', 'hunter' }, { 480, 48, 0.85, 4, 10, 60 }, '쌍발', '대상에게 화살 두 발, 공격력 130%씩.', S.hits(2, 1.3), 'ranger')
-  unit('tinker', '드워프 견습 기계공', '🔧', 1, { 'dwarf', 'gunner' }, { 520, 42, 0.75, 3, 20, 70 }, '작은 폭탄', '대상 주변 1칸에 공격력 160% 폭발.', S.blast(1, 1.6, { style = 'fire' }), 'sniper')
+  unit('tinker', '드워프 기계공', '🔧', 1, { 'dwarf', 'gunner' }, { 520, 42, 0.75, 3, 20, 70 }, '작은 폭탄', '대상 주변 1칸에 공격력 160% 폭발.', S.blast(1, 1.6, { style = 'fire' }), 'sniper')
   unit('squire', '천상 수습 기사', '🛡️', 1, { 'celestial', 'guard' }, { 700, 42, 0.7, 1, 35, 80, 20 }, '방패 막기', '자신에게 최대 체력 40%, 주변 아군에게 15% 보호막.', S.shield(0.4, 0.15, 1.5), 'shieldbearer')
   unit('whelp', '새끼 용', '🐲', 1, { 'dragon', 'arcane' }, { 500, 45, 0.7, 3, 15, 70 }, '작은 화염구', '대상 주변 1칸에 공격력 200% 화염.', S.blast(1, 2, { color = '#ff9d3c', style = 'fire' }), 'phoenix')
   unit('bonearcher', '해골 궁사', '🏹', 1, { 'undead', 'hunter' }, { 460, 50, 0.8, 4, 10, 70 }, '관통 화살', '대상 쪽 일직선의 적에게 공격력 200%.', S.line(6, 2), 'skelarcher')

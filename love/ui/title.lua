@@ -1,4 +1,4 @@
--- 타이틀: 원정 시작 · 위험도 계약 · 일일 도전 · 도감 · 나만의 영웅 · 샌드박스 · 상점 · 설정 · 나가기.
+-- 타이틀: 원정 시작 · 위험도 계약 · 일일 도전 · 도감 · 나만의 영웅 · 샌드박스 · 상점 · 설정 · 나가기 · 크레딧.
 -- 화면 전환은 전역 Game을 바꿔 끼운다 (main.lua가 Game에 입력·그리기를 넘긴다)
 local lg = love.graphics
 local G = require 'ui.gfx'
@@ -9,6 +9,7 @@ local R = require 'core.run'
 local H = require 'core.data.heat'
 local A = require 'core.data.augments'
 local Save = require 'ui.save'
+local VERSION = require 'version'
 
 local T = {}
 local VW, VH = 960, 540
@@ -52,6 +53,9 @@ function T.act(r)
   elseif a == 'sandbox' then
     Game = require 'ui.prep'
     Game.startSandbox()
+  elseif a == 'credits' then
+    Game = require 'ui.credits'
+    Game.enter(T)
   elseif a == 'quit' then
     love.event.quit()
   end
@@ -96,8 +100,15 @@ function T.draw()
   UI.button('store', x + hw + 8, 334, hw, '상점')
   UI.button('settings', x, 368, hw, '설정')
   UI.button('quit', x + hw + 8, 368, hw, '나가기')
-  G.txt(('최고 %d라운드 · 클리어 %d회 · 원정 %d회%s'):format(m.best, m.wins, m.runs, m.endless > 0 and (' · 무한 원정 최고 ' .. m.endless .. '라운드') or ''), VW / 2, 430, 12, '#8595a1', 1, { bold = false })
-  G.txt(('별조각 %d · 증표 %d · 해금 %d'):format(m.shards, m.tokens, #m.unlocked), VW / 2, 448, 12, '#8595a1', 1, { bold = false })
+  -- 기록: 밝은 그림 위라 어두운 띠를 깔고 쓴다
+  local r1 = ('최고 %d라운드 · 클리어 %d회 · 원정 %d회%s'):format(m.best, m.wins, m.runs, m.endless > 0 and (' · 무한 원정 최고 ' .. m.endless .. '라운드') or '')
+  local r2 = ('별조각 %d · 증표 %d · 해금 %d'):format(m.shards, m.tokens, #m.unlocked)
+  local bw = math.max(G.tw(r1, false), G.tw(r2, false)) + 32
+  G.color('#140c1c', 0.75); lg.rectangle('fill', math.floor(VW / 2 - bw / 2), 418, math.floor(bw), 42)
+  G.txt(r1, VW / 2, 430, 12, '#deeed6', 1, { bold = false })
+  G.txt(r2, VW / 2, 448, 12, '#8595a1', 1, { bold = false })
+  G.txt('v' .. VERSION, 10, VH - 14, 12, '#8595a1', 1, { align = 'left', bold = false })
+  UI.button('credits', VW - 112, VH - 36, 104, '크레딧')
   if Settings.open then Settings.draw() end
   UI.drawToasts(VW - 4, 30)
 end

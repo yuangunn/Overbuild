@@ -10,7 +10,6 @@ io.stdout:setvbuf("no")
 -- love love --motion [rec] [walk]   → 모션 보기 (test/motion.lua: 전투를 돌리지 않고 동작만 되풀이, rec면 찍고 끝낸다, walk면 걷기만)
 local R = require 'core.run'
 local TR = require 'core.data.traits'
-local Demo = require 'test.demo'
 local lg = love.graphics
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local G, Arena, Spr, Sound -- 그래픽·소리가 준비된 뒤(love.load) 불러온다
@@ -46,6 +45,7 @@ local function bgOf(zone)
 end
 
 local function newBattle(seed, round)
+  local Demo = require 'test.demo' -- 전투 보기(개발용)에서만 쓴다. 출시 묶음에는 test/가 없어 맨 위에서 부르면 켜지지 않는다
   local s, res = Demo.build(seed, round, demoOpts)
   local b = R.buildBattle(s)
   local zone = Demo.zoneOf(s)
@@ -300,9 +300,18 @@ function love.keypressed(k)
 end
 
 -- 오류는 콘솔에도 찍는다. 화면 찍기·비교처럼 사람이 없는 실행이면 오류 화면에서 기다리지 않고 끝낸다
+-- 플레이어가 겪은 오류는 저장 폴더의 crash.txt에 버전·시각과 함께 덧붙여 남긴다 (보고받을 때 이 파일을 달라고 하면 된다).
+-- 기본 오류 화면의 글꼴에는 한글이 없어 화면 안내는 영어로 쓴다
 local defaultError = love.errorhandler or love.errhand
 function love.errorhandler(msg)
-  print((debug.traceback('오류: ' .. tostring(msg), 3)))
+  local trace = debug.traceback('오류: ' .. tostring(msg), 3)
+  print(trace)
   if shot or auto then os.exit(1) end
-  return defaultError(msg)
+  local where = 'crash.txt'
+  pcall(function()
+    local log = ('==== %s · v%s · %s\n%s\n\n'):format(os.date('%Y-%m-%d %H:%M:%S'), require('version'), love.system.getOS(), trace)
+    love.filesystem.append('crash.txt', log)
+    where = love.filesystem.getSaveDirectory() .. '/crash.txt'
+  end)
+  return defaultError(('Overbuild v%s stopped because of an error.\nA report was saved to: %s\nPlease send that file (or press Ctrl+C to copy this screen).\n\n%s'):format(require('version'), where, tostring(msg)))
 end

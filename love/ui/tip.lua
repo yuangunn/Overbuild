@@ -149,7 +149,7 @@ function M.rows(key, run, meta)
     for i, n in ipairs(d.tiers) do rows[#rows + 1] = { t = 'p', s = ('(%d) %s'):format(n, d.desc[i]), c = sy and sy.tier >= i and GOOD or DIM } end
     local who = {}
     for _, t in ipairs(U.UNITS) do
-      if not t.custom and (not t.locked or (run and R.includes(run.unlocked, 'u_' .. t.id))) and R.includes(t.traits, v) then who[#who + 1] = t.name end
+      if not t.custom and (not t.locked or (run and R.includes(run.unlocked, 'u_' .. t.id))) and R.includes(t.traits, v) then who[#who + 1] = (t.name:gsub(' ', '\194\160')) end -- 이름 안 띄어쓰기에서는 줄을 바꾸지 않는다
     end
     rows[#rows + 1] = { t = 'p', s = table.concat(who, ' · '), c = TXT }
     return rows
@@ -173,7 +173,7 @@ function M.rows(key, run, meta)
     local L = R.levelOf(run.xp)
     return {
       { t = 'head', icon = 'slot', title = '지휘 레벨 ' .. L.lv, tc = TXT, tag = '경험치 ' .. run.xp, tagc = DIM },
-      { t = 'p', s = ('라운드마다 경험치 %d. %d골드로 %d를 더 사면 배치 칸이 늘고 비싼 유닛이 잘 나옵니다.'):format(R.XP_PER_ROUND, R.BUY_XP, R.BUY_XP) },
+      { t = 'p', s = ('라운드마다 경험치 +%d. %d골드로 경험치 %d를 더 사면 배치 칸이 늘고 비싼 유닛이 잘 나옵니다. 아래는 레벨별 상점 확률(%%)입니다.'):format(R.XP_PER_ROUND, R.BUY_XP, R.BUY_XP) },
       { t = 'odds', lv = L.lv },
     }
   end
@@ -218,7 +218,7 @@ local function rowH(r, w)
   if r.t == 'traits' then return #r.ids > 0 and traitsH(r.ids, w) or 0 end
   if r.t == 'odds' then return 14 * (R.MAX_LV + 1) end
   if r.t == 'recipes' then return 18 * math.ceil(#recipeList(r.id) / 3) end
-  return G.paraH(r.s, w - (r.icon and 18 or 0), 12, { bold = r.bold, lead = 13 })
+  return G.paraH(r.s, w - (r.icon and 18 or 0), 12, { bold = r.bold, lead = 14 })
 end
 function M.size(rows)
   local h = PAD * 2 - 4
@@ -278,15 +278,16 @@ function M.draw(rows, x, y)
     elseif r.t == 'odds' then
       -- 레벨 · 배치 칸 · 골드별 확률 (확장이면 1~5골드)
       local nc = #R.ODDS[1]
-      local x0, step = nc > 3 and 56 or 74, nc > 3 and 27 or 40
+      -- 열은 오른쪽 끝(x0 + j·step)에 맞춘다. '%'를 붙이면 다섯 열이 폭 188에 들어가지 않아 숫자끼리 붙는다
+      local x0, step = 56, nc > 3 and 26 or 40
       G.txt('배치', cx + 28, cy, 12, DIM, 1, { align = 'left', valign = 'top', bold = false })
-      for j = 1, nc do G.txt(j .. (nc > 3 and '골' or '골드'), cx + x0 + (j - 1) * step, cy, 12, DIM, 1, { align = 'left', valign = 'top', bold = false }) end
+      for j = 1, nc do G.txt(j .. (nc > 3 and '골' or '골드'), cx + x0 + j * step, cy, 12, DIM, 1, { align = 'right', valign = 'top', bold = false }) end
       for l = 1, R.MAX_LV do
         local c = l == r.lv and GOOD or DIM
         local yy = cy + 14 * l
         G.txt('Lv' .. l, cx, yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv })
         G.txt((l + 2) .. '칸', cx + 28, yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv })
-        for j = 1, nc do G.txt(R.ODDS[l][j] .. '%', cx + x0 + (j - 1) * step, yy, 12, c, 1, { align = 'left', valign = 'top', bold = l == r.lv }) end
+        for j = 1, nc do G.txt(tostring(R.ODDS[l][j]), cx + x0 + j * step, yy, 12, c, 1, { align = 'right', valign = 'top', bold = l == r.lv }) end
       end
     elseif r.t == 'recipes' then
       for i, e in ipairs(recipeList(r.id)) do
@@ -300,7 +301,7 @@ function M.draw(rows, x, y)
     else
       local ox = 0
       if r.icon then lg.setColor(1, 1, 1); Spr.icon(r.icon, cx + 8, cy + 7, 16); ox = 18 end
-      G.para(r.s, cx + ox, cy, cw - ox, 12, r.c or TXT, 1, { bold = r.bold, lead = 13 })
+      G.para(r.s, cx + ox, cy, cw - ox, 12, r.c or TXT, 1, { bold = r.bold, lead = 14 })
     end
     cy = cy + rh + 4
   end

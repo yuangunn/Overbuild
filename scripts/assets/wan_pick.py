@@ -8,6 +8,7 @@ hit = int(sys.argv[4]) if len(sys.argv) > 4 else 8
 s = Image.open(src).convert('RGBA')
 H = s.height
 W = round(H * 4 / 3)  # 칸은 4:3 (wan_frames.py: 몸 키 비례, 사람 80×60)
+assert s.width % W == 0, f'{src}: 시트 폭 {s.width}이 칸 폭 {W}으로 나뉘지 않는다 (wan_frames.py 칸 폭과 다르면 프레임이 밀려 잘린다)'
 
 
 def clean(f, small=0.08, gap=2):

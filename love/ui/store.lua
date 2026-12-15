@@ -7,6 +7,7 @@ local UI = require 'ui.ui'
 local Spr = require 'ui.sprites'
 local Sound = require 'ui.sound'
 local Profile = require 'ui.profile'
+local Page = require 'ui.page'
 local Meta = require 'core.meta'
 local GA = require 'core.data.gacha'
 local U = require 'core.data.units'
@@ -41,7 +42,7 @@ function S.act(r)
     return
   end
   if rates then rates = false; return end
-  if a == 'close' then
+  if a == 'close' or a == 'back' then
     Sound.sfx('click')
     Game = back or require 'ui.title'
     if Game.enter and Game ~= require 'ui.prep' then Game.enter() end
@@ -77,21 +78,13 @@ local function unitCard(id, x, y, dim)
   txt(G.fit(t.name, 140), x + 50, y + 140, dim and DIM or TXT)
 end
 
+-- 위 띠·탭: 도감·계약·영웅과 같은 틀 (Page.header: 뒤로 단추·제목·오른쪽 알약)
 local function topBar(m)
-  G.color('#140c1c', 0.85); lg.rectangle('fill', 0, 0, VW, 26)
-  ltxt('상점', 10, 13, GOLD)
+  Page.header('상점', { { '증표 ' .. m.tokens, GOLD }, { '별조각 ' .. m.shards, GOLD } })
   local tabs = { { 'gacha', '뽑기' }, { 'exchange', '교환소' }, { 'unlock', '해금' } }
-  for i, tb in ipairs(tabs) do
-    local x = 70 + (i - 1) * 84
-    local on = tab == tb[1]
-    G.color(on and '#30346d' or '#1c2050', on and 1 or 0.7); lg.rectangle('fill', x, 3, 80, 20)
-    txt(tb[2], x + 40, 13, on and GOLD or DIM)
-    UI.hit({ x = x, y = 3, w = 80, h = 20, key = 'tab:' .. tb[1], act = 'tab', arg = tb[1] })
-  end
-  local s = ('별조각 %d   증표 %d'):format(m.shards, m.tokens)
-  G.txt(s, VW - 90, 13, 12, GOLD, 1, { align = 'right' })
-  UI.button('close', VW - 82, 0, 78, '닫기')
+  for i, tb in ipairs(tabs) do Page.tab('tab:' .. tb[1], 24 + (i - 1) * 118, 66, 112, 26, tb[2], tab == tb[1], 'tab', tb[1]) end
 end
+local function note(s) G.txt(s, 24, 108, 12, DIM, 1, { align = 'left', bold = false }) end
 
 local function owned(m)
   local n = 0
@@ -99,75 +92,80 @@ local function owned(m)
   return n
 end
 
+-- 왼쪽 패널 24~624, 오른쪽 644~936 (바깥 여백 양쪽 24)
 local function gachaTab(m)
-  K.panel(24, 48, 600, 380)
-  txt('상시 모집 · 캐릭터 해금', 324, 68, GOLD)
+  note('별조각은 원정이 끝날 때 받습니다.')
+  local PY, PH = 124, 300
+  K.panel(24, PY, 600, PH)
+  txt('상시 모집 · 캐릭터 해금', 324, PY + 28, GOLD)
   local heroes = GA.FEATURED
   for i = 1, min(3, #heroes) do
     local id = heroes[i]
-    local x = 46 + (i - 1) * 190
+    local x = 48 + (i - 1) * 190 -- 세 장(176 + 14 + …)을 패널 가운데(324)에
     local art = Spr.card(id)
-    G.color('#140c1c'); lg.rectangle('fill', x - 2, 84, 176, 164)
+    G.color('#140c1c'); lg.rectangle('fill', x - 2, PY + 46, 176, 164)
     lg.setColor(1, 1, 1)
-    if art then lg.draw(art, x, 86, 0, 2, 2) end
-    txt(U.UNIT[id].name, x + 86, 262, Meta.owns(m, id) and GOOD or TXT)
+    if art then lg.draw(art, x, PY + 48, 0, 2, 2) end
+    txt(U.UNIT[id].name, x + 86, PY + 224, Meta.owns(m, id) and GOOD or TXT)
   end
   G.para('뽑은 캐릭터는 원정 상점에 나오기 시작합니다. 이미 가진 캐릭터가 또 나오면 증표로 바뀌고, 증표로 교환소에서 원하는 캐릭터를 고를 수 있습니다.',
-    48, 292, 552, 12, DIM, 1, { bold = false, lead = 14 })
+    48, PY + 246, 552, 12, DIM, 1, { bold = false, lead = 14 })
   -- 오른쪽: 단추·천장
-  local x = 652
-  K.panel(x - 8, 48, 296, 380)
-  txt(('해금 %d / %d'):format(owned(m), #GA.POOL), x + 140, 76, TXT)
+  local rx, rw = 644, 292
+  local cx, bx, bw = rx + rw / 2, rx + rw / 2 - 126, 252
+  K.panel(rx, PY, rw, PH)
+  txt(('해금 %d / %d'):format(owned(m), #GA.POOL), cx, PY + 28, TXT)
   local left = GA.PITY - m.pity
-  txt(('%s 확정까지 %d회'):format(GA.RARITY[#GA.RARITY].name, left), x + 140, 98, left <= 10 and GOLD or DIM)
-  UI.button('draw1', x + 10, 124, 260, ('1회 뽑기  별조각 %d'):format(GA.COST1), { act = 'draw', arg = 1, off = m.shards < GA.COST1 })
-  UI.button('draw10', x + 10, 164, 260, ('10회 뽑기  별조각 %d'):format(GA.COST10), { act = 'draw', arg = 10, off = m.shards < GA.COST10, red = true })
-  txt(('10회: %s 이상 1개 보장'):format(GA.RARITY[GA.FLOOR10].name), x + 140, 210, DIM, { bold = false })
-  UI.button('rates', x + 10, 234, 260, '확률표 보기', { act = 'rates' })
-  txt(('누적 %d회'):format(m.pulls), x + 140, 300, DIM, { bold = false })
-  G.txt('별조각은 원정이 끝날 때 받습니다', VW / 2, 460, 12, DIM, 1, { bold = false })
+  txt(('%s 확정까지 %d회'):format(GA.RARITY[#GA.RARITY].name, left), cx, PY + 50, left <= 10 and GOLD or DIM)
+  UI.button('draw1', bx, PY + 76, bw, ('1회 뽑기  별조각 %d'):format(GA.COST1), { act = 'draw', arg = 1, off = m.shards < GA.COST1 })
+  UI.button('draw10', bx, PY + 116, bw, ('10회 뽑기  별조각 %d'):format(GA.COST10), { act = 'draw', arg = 10, off = m.shards < GA.COST10, red = true })
+  txt(('10회: %s 이상 1개 보장'):format(GA.RARITY[GA.FLOOR10].name), cx, PY + 162, DIM, { bold = false })
+  UI.button('rates', bx, PY + 186, bw, '확률표 보기', { act = 'rates' })
+  txt(('누적 %d회'):format(m.pulls), cx, PY + 252, DIM, { bold = false })
 end
 
 local function exchangeTab(m)
-  G.txt(('증표로 원하는 캐릭터를 바로 해금합니다 · 보유 증표 %d'):format(m.tokens), VW / 2, 40, 12, DIM, 1, { bold = false })
+  note('증표로 원하는 캐릭터를 바로 해금합니다.')
   local nr = #GA.RARITY
   for r = 1, nr do -- 등급 탭: 이름 (해금 수 / 인원)
     local ids, own = GA.byRarity(r), 0
     for _, id in ipairs(ids) do if Meta.owns(m, id) then own = own + 1 end end
     local w = 120
     local x = VW / 2 - nr * (w + 6) / 2 + (r - 1) * (w + 6)
-    local on = exTier == r
-    G.color(on and '#30346d' or '#1c2050', on and 1 or 0.7); lg.rectangle('fill', x, 54, w, 22)
-    txt(('%s  %d/%d'):format(GA.RARITY[r].name, own, #ids), x + w / 2, 65, on and GA.RARITY[r].color or DIM)
-    UI.hit({ x = x, y = 54, w = w, h = 22, key = 'exTier:' .. r, act = 'exTier', arg = r })
+    Page.tab('exTier:' .. r, x, 122, w, 26, ('%s  %d/%d'):format(GA.RARITY[r].name, own, #ids), exTier == r, 'exTier', r, GA.RARITY[r].color)
   end
   local ids = GA.byRarity(min(exTier, nr))
   local cols = min(8, #ids)
   for i, id in ipairs(ids) do
     local col, row = (i - 1) % 8, floor((i - 1) / 8)
-    local x, y = VW / 2 - cols * 58 + col * 116, 88 + row * 196
+    local x, y = VW / 2 - cols * 58 + col * 116, 156 + row * 186
     local own = Meta.owns(m, id)
     unitCard(id, x + 8, y, not own)
-    if own then txt('해금됨', x + 58, y + 166, GOOD)
+    if own then txt('해금됨', x + 58, y + 150 + 14, GOOD) -- 옆 단추 글(단추 높이 28의 가운데)과 같은 높이
     else
       local price = GA.RARITY[GA.rarity(id)].price
-      UI.button('ex:' .. id, x + 8, y + 154, 100, '증표 ' .. price, { act = 'ex', arg = id, off = m.tokens < price })
+      UI.button('ex:' .. id, x + 8, y + 150, 100, '증표 ' .. price, { act = 'ex', arg = id, off = m.tokens < price })
     end
   end
 end
 
+-- 패널(돌 틀)의 안쪽 선은 바깥에서 11px: 글·단추는 그 안쪽에서 8px 더 띄운다
 local function unlockTab(m)
-  G.txt('영구 혜택 · 별조각으로 한 번 사면 계속 적용', VW / 2, 44, 12, DIM, 1, { bold = false })
+  note('영구 혜택 · 별조각으로 한 번 사면 계속 적용')
+  local W, H, P = 452, 80, 19
   for i, u in ipairs(Meta.SHOP_UNLOCKS) do
     local col, row = (i - 1) % 2, floor((i - 1) / 2)
-    local x, y = VW / 2 - 452 + col * 456, 60 + row * 80
-    K.panel(x, y, 448, 72)
-    ltxt(u.name, x + 14, y + 18, GOLD)
-    G.para(u.desc, x + 14, y + 32, 310, 12, DIM, 1, { bold = false, lead = 13 })
+    local x, y = 24 + col * (W + 8), 124 + row * (H + 8)
+    local bx = x + W - P - 100
+    K.panel(x, y, W, H)
+    local dw = bx - 12 - (x + P + 1)
+    local ty = y + floor((H - 14 - G.paraH(u.desc, dw, 12, { lead = 14 })) / 2) -- 이름 + 설명 묶음을 세로 가운데에
+    ltxt(u.name, x + P + 1, ty + 7, GOLD)
+    G.para(u.desc, x + P + 1, ty + 14, dw, 12, DIM, 1, { bold = false, lead = 14 })
     local has = false
     for _, v in ipairs(m.unlocked) do if v == u.id then has = true end end
-    if has then txt('보유', x + 388, y + 36, GOOD)
-    else UI.button('un:' .. u.id, x + 336, y + 22, 100, '별조각 ' .. u.cost, { act = 'unlock', arg = u.id, off = m.shards < u.cost }) end
+    if has then txt('보유', bx + 50, y + H / 2, GOOD)
+    else UI.button('un:' .. u.id, bx, y + H / 2 - 14, 100, '별조각 ' .. u.cost, { act = 'unlock', arg = u.id, off = m.shards < u.cost }) end
   end
 end
 
@@ -175,12 +173,13 @@ local function ratesModal()
   UI.block()
   G.color('#140c1c', 0.8); lg.rectangle('fill', 0, 0, MW, MH)
   K.panel(110, 30, 420, 300)
-  txt('확률표 · 상시 모집', MW / 2, 50, GOLD)
-  local y = 72
+  txt('확률표 · 상시 모집', MW / 2, 56, GOLD) -- 틀 안쪽 선(30 + 11)에서 띄운다
+  local y = 80
   local nr = #GA.RARITY
   for r = 1, nr do
     local d, ids = GA.RARITY[r], GA.byRarity(r)
-    ltxt(('%s  %.1f%%'):format(d.name, d.rate * 100), 132, y, d.color)
+    ltxt(d.name, 132, y, d.color)
+    G.txt(('%.1f%%'):format(d.rate * 100), 218, y, 12, d.color, 1, { align = 'right' }) -- 퍼센트는 오른쪽 끝을 맞춘 고정 열
     local each = d.rate * 100 / #ids
     local names = {}
     for _, id in ipairs(ids) do names[#names + 1] = U.UNIT[id].name end
@@ -191,10 +190,18 @@ local function ratesModal()
   local tk, pr = {}, {}
   for r = 1, nr do tk[r] = GA.RARITY[r].name .. ' ' .. GA.RARITY[r].token; pr[r] = GA.RARITY[r].price end
   local top, fl = GA.RARITY[nr].name, GA.RARITY[GA.FLOOR10].name
-  G.para(('· 10회 뽑기는 앞 9칸에 %s 이상이 없으면 마지막 칸이 %s 이상입니다.\n· %s 없이 %d회째가 되면 그 뽑기는 %s입니다(천장).\n· 겹치면 증표: %s개. 교환소에서 %s개로 원하는 캐릭터를 해금합니다.\n· 별조각은 게임을 해서만 얻습니다(결제 없음).'):format(
-    fl, fl, top, GA.PITY, top, table.concat(tk, ' · '), table.concat(pr, ' · ')),
-    132, y + 4, 380, 8, DIM, 1, { bold = false, lead = 11 })
-  G.txt('눌러서 닫기', MW / 2, 314, 8, DIM, 1, { bold = false })
+  local notes = { -- 항목마다 '·' 뒤로 들여 써서 이어지는 줄이 새 항목처럼 보이지 않게
+    ('10회 뽑기는 앞 9칸에 %s 이상이 없으면 마지막 칸이 %s 이상입니다.'):format(fl, fl),
+    ('%s 없이 %d회째가 되면 그 뽑기는 %s입니다(천장).'):format(top, GA.PITY, top),
+    ('겹치면 증표: %s개. 교환소에서 %s개로 원하는 캐릭터를 해금합니다.'):format(table.concat(tk, ' · '), table.concat(pr, ' · ')),
+    '별조각은 게임을 해서만 얻습니다(결제 없음).',
+  }
+  y = y + 4
+  for _, s in ipairs(notes) do
+    G.txt('·', 132, y, 8, DIM, 1, { align = 'left', valign = 'top', bold = false })
+    y = y + G.para(s, 140, y, 372, 8, DIM, 1, { bold = false, lead = 11 })
+  end
+  G.txt('눌러서 닫기', MW / 2, 304, 8, DIM, 1, { bold = false })
 end
 
 local function resultModal()
@@ -240,12 +247,13 @@ end
 function S.draw()
   UI.begin()
   local m = Profile.get()
-  G.color('#1c2050'); lg.rectangle('fill', 0, 0, VW, VH)
+  Page.backdrop()
   topBar(m)
-  if tab == 'gacha' then gachaTab(m) elseif tab == 'exchange' then exchangeTab(m) else unlockTab(m) end
+  if result then -- 결과 창 뒤에는 탭 내용을 그리지 않는다 (어둡게 깔아도 글이 비쳐 카드 이름과 겹친다)
+  elseif tab == 'gacha' then gachaTab(m) elseif tab == 'exchange' then exchangeTab(m) else unlockTab(m) end
   if rates then UI.frame(MX, MY, MS); G.minK = 1 / MS; ratesModal(); UI.unframe(); G.minK = 1 end
   if result then resultModal() end
-  UI.drawToasts(VW - 4, 30)
+  UI.drawToasts(VW - 4, 64)
 end
 
 function S.mousemoved(x, y) UI.mx, UI.my = x, y end

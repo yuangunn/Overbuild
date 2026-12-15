@@ -50,7 +50,7 @@ local function resonances(m)
     if f then
       lg.setColor(1, 1, 1); Spr.icon(r.id, x + 22, y + 46, 24)
       G.txt(r.name, x + 40, y + 46, 12, GOLD, 1, { align = 'left' })
-      G.para(r.desc, x + 10, y + 60, w - 20, 12, TXT, 1, { lead = 13, bold = false })
+      G.para(r.desc, x + 10, y + 60, w - 20, 12, TXT, 1, { lead = 14, bold = false })
       UI.hit({ x = x, y = y + 34, w = w, h = h - 34, tip = { 'r', r.id }, key = 'res:' .. r.id })
     else
       G.txt('？？？', x + 12, y + 46, 12, DIM, 1, { align = 'left' })
@@ -76,12 +76,12 @@ local function bonds(m)
       for k = #bd.units, 1, -1 do -- 오른쪽 위에 유닛 머리
         local id = bd.units[k]
         px = px - 34
-        lg.setScissor(px, y + 4, 32, 30)
-        lg.setColor(1, 1, 1); Spr.draw(id, 0, px + 16, y + 4 + Spr.cell(id) * 0.62, Spr.cell(id), Spr.flipFor(id, 0))
+        lg.setScissor(px, y + 4, 32, 30) -- 몸 윗끝(발 - 몸 키)을 칸 위에 맞춰 머리·어깨가 보이게
+        lg.setColor(1, 1, 1); Spr.draw(id, 0, px + 16, y + 5 + Spr.bodyH(id, Spr.cell(id)), Spr.cell(id), Spr.flipFor(id, 0))
         lg.setScissor()
         UI.hit({ x = px, y = y + 4, w = 32, h = 30, tip = { 't', id }, key = 'bu:' .. i .. k })
       end
-      G.para(bd.desc, x + 10, y + 40, w - 20, 12, TXT, 1, { lead = 13, bold = false })
+      G.para(bd.desc, x + 10, y + 40, w - 20, 12, TXT, 1, { lead = 14, bold = false })
     else
       G.txt('？？？', x + 12, y + 30, 12, DIM, 1, { align = 'left' })
       G.txt('아직 발견하지 못했습니다.', x + 12, y + 50, 12, DIM, 1, { align = 'left', bold = false })
@@ -97,20 +97,36 @@ local function evolutions(m)
     if EVOS[u.id] and (not u.locked or has(m.unlocked, 'u_' .. u.id)) then list[#list + 1] = u end
   end
   local rows = math.ceil(#list / 2)
-  local rh = math.min(44, math.floor((540 - 124) / rows))
+  local rh = math.floor((540 - 124) / rows) -- 7줄 59 · 8줄(모두 해금) 52
+  local TW, LH = 316, 14
   for i, u in ipairs(list) do
     local e = EVOS[u.id]
     local col, row = math.floor((i - 1) / rows), (i - 1) % rows
     local x, y = 24 + col * 462, 122 + row * rh
-    lg.setScissor(x, y, 40, rh) -- 72px 유닛 그림의 머리·상반신
-    lg.setColor(1, 1, 1); Spr.draw(u.id, 0, x + 20, y + Spr.cell(u.id) * 0.62, Spr.cell(u.id), Spr.flipFor(u.id, 0))
+    local c = Spr.cell(u.id)
+    lg.setScissor(x, y, 40, rh - 4) -- 72px 유닛 그림의 머리·상반신: 몸 윗끝(발 - 몸 키)을 칸 위 2px에
+    lg.setColor(1, 1, 1); Spr.draw(u.id, 0, x + 20, y + 2 + Spr.bodyH(u.id, c), c, Spr.flipFor(u.id, 0))
     lg.setScissor()
-    G.txt('★3 +', x + 44, y + rh / 2, 12, DIM, 1, { align = 'left' })
-    lg.setColor(1, 1, 1); Spr.icon(e.item, x + 96, y + rh / 2, 24)
-    UI.hit({ x = x + 84, y = y + rh / 2 - 12, w = 24, h = 24, tip = { 'i', e.item }, key = 'ev:' .. u.id })
-    G.txt('→', x + 114, y + rh / 2, 12, DIM, 1, { align = 'left' })
-    G.txt(e.name, x + 132, y + rh / 2 - 7, 12, GOLD, 1, { align = 'left' })
-    G.txt(G.fit(u.name .. ' · ' .. e.desc, 316), x + 132, y + rh / 2 + 8, 12, DIM, 1, { align = 'left', bold = false })
+    -- 글: 진화 이름 + 유닛 이름 한 줄, 설명은 줄을 바꿔 전부. 칸에 다 안 들어가면 마지막 줄을 '…'로 줄이고 올리면 전문
+    local lines = G.wrap(G.font, e.desc, TW)
+    local fit = math.max(1, math.floor((rh - 4) / LH) - 1)
+    if #lines > fit then
+      local cut = {}
+      for k = 1, fit do cut[k] = lines[k] end
+      cut[fit] = G.fit(cut[fit] .. '…', TW, 12, false)
+      lines = cut
+    end
+    local ty = y + math.floor((rh - 4 - (#lines + 1) * LH) / 2) -- 글 묶음을 칸 가운데에
+    local cy = y + (rh - 4) / 2
+    G.txt('★3 +', x + 44, cy, 12, DIM, 1, { align = 'left' })
+    lg.setColor(1, 1, 1); Spr.icon(e.item, x + 96, cy, 24)
+    UI.hit({ x = x + 84, y = cy - 12, w = 24, h = 24, tip = { 'i', e.item }, key = 'ev:' .. u.id })
+    G.txt('→', x + 114, cy, 12, DIM, 1, { align = 'left' })
+    local nw = G.txt(e.name, x + 132, ty + LH / 2, 12, GOLD, 1, { align = 'left' })
+    G.txt(u.name, x + 140 + nw, ty + LH / 2, 12, DIM, 1, { align = 'left', bold = false })
+    for k, l in ipairs(lines) do G.txt(l, x + 132, ty + LH * k + LH / 2, 12, TXT, 1, { align = 'left', bold = false }) end
+    UI.hit({ x = x + 128, y = y, w = TW + 8, h = rh - 4, key = 'evd:' .. u.id,
+      rows = { { t = 'head', icon = e.item, title = e.name, tc = GOLD, tag = u.name .. ' ★3 진화', tagc = DIM }, { t = 'p', s = e.desc } } })
   end
 end
 
@@ -144,8 +160,8 @@ local function hidden(m)
   for _, r in ipairs(I.RELICS) do if has(m.seen, r.id) then nr = nr + 1 end end
   for _, r in ipairs(I.RADIANTS) do if has(m.seen, r.id) then nd = nd + 1 end end
   note('조합으로는 만들 수 없고, 처음 손에 넣기 전까지 정체가 가려져 있습니다. 보물 창고·사건·무한 원정을 잘 살펴보세요.')
-  G.txt(('유물 %d/%d'):format(nr, #I.RELICS), 24, 134, 18, GOLD, 1, { align = 'left' })
-  G.txt('다른 아이템과 합쳐지지 않는 고유 아이템', 120, 134, 12, DIM, 1, { align = 'left', bold = false })
+  local tw = G.txt(('유물 %d/%d'):format(nr, #I.RELICS), 24, 134, 18, GOLD, 1, { align = 'left' })
+  G.txt('다른 아이템과 합쳐지지 않는 고유 아이템', 24 + tw + 12, 134, 12, DIM, 1, { align = 'left', bold = false })
   -- 유물: 3열 (설명은 올리면 설명창)
   local rows = math.ceil(#I.RELICS / 3)
   for i, r in ipairs(I.RELICS) do
@@ -157,8 +173,8 @@ local function hidden(m)
     if got then UI.hit({ x = x, y = y, w = 296, h = 34, tip = { 'i', r.id }, key = 'relic:' .. r.id }) end
   end
   local y = 152 + rows * 38 + 18
-  G.txt(('찬란한 아이템 %d/%d'):format(nd, #I.RADIANTS), 24, y, 18, GOLD, 1, { align = 'left' })
-  G.txt('조합 아이템의 효과가 모두 두 배인 강화판', 200, y, 12, DIM, 1, { align = 'left', bold = false })
+  tw = G.txt(('찬란한 아이템 %d/%d'):format(nd, #I.RADIANTS), 24, y, 18, GOLD, 1, { align = 'left' })
+  G.txt('조합 아이템의 효과가 모두 두 배인 강화판', 24 + tw + 12, y, 12, DIM, 1, { align = 'left', bold = false })
   local per = math.floor((VW - 48) / 38)
   for i, r in ipairs(I.RADIANTS) do
     local x, yy = 24 + ((i - 1) % per) * 38, y + 18 + math.floor((i - 1) / per) * 38
@@ -184,13 +200,7 @@ function C.draw()
     tabs[#tabs + 1] = { 'bond', '인연' }
   end
   Page.header('도감', badges)
-  for i, t in ipairs(tabs) do
-    local x, on = 24 + (i - 1) * 118, tab == t[1]
-    G.color(on and '#30346d' or '#140c1c', on and 1 or 0.7); lg.rectangle('fill', x, 66, 112, 26)
-    G.color(on and GOLD or '#30346d'); lg.rectangle('line', x + 0.5, 66.5, 111, 25)
-    G.txt(t[2], x + 56, 79, 12, on and GOLD or (UI.isHover('tab:' .. t[1]) and TXT or DIM), 1)
-    UI.hit({ x = x, y = 66, w = 112, h = 26, act = 'tab', arg = t[1], key = 'tab:' .. t[1] })
-  end
+  for i, t in ipairs(tabs) do Page.tab('tab:' .. t[1], 24 + (i - 1) * 118, 66, 112, 26, t[2], tab == t[1], 'tab', t[1]) end
   if tab == 'res' then resonances(m) elseif tab == 'evo' then evolutions(m) elseif tab == 'recipe' then recipes(m) elseif tab == 'bond' then bonds(m) else hidden(m) end
   UI.drawToasts(VW - 4, 64)
   Page.tips(m)

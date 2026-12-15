@@ -76,7 +76,7 @@ function P.draw()
     G.color(n > 0 and BAD or (hov and GOLD or '#30346d')); lg.rectangle('line', x + 0.5, y + 0.5, w - 1, rh - 1)
     G.txt('+' .. h.cost .. (h.max > 1 and '/단계' or ''), x + 40, y + rh / 2, 12, n > 0 and GOLD or DIM, 1)
     G.txt(h.name, x + 80, y + 18, 12, n > 0 and TXT or DIM, 1, { align = 'left' })
-    G.para(h.desc(math.max(1, n)), x + 80, y + 30, w - 150, 12, n > 0 and TXT or DIM, 1, { lead = 13 })
+    G.para(h.desc(math.max(1, n)), x + 80, y + 30, w - 150, 12, n > 0 and TXT or DIM, 1, { lead = 14 })
     for k = 1, h.max do
       local px = x + w - 16 - (h.max - k) * 18
       G.color(k <= n and BAD or '#30346d'); lg.rectangle('fill', px - 6, y + rh / 2 - 6, 12, 12)

@@ -87,7 +87,7 @@ function M.drawToasts(x, y0, align)
   align = align or 'right'
   for i, t in ipairs(M.toasts) do
     local a = math.min(1, t.t / 0.12, (t.life - t.t) / 0.3)
-    K.toast(t.text, x, y0 + (i - 1) * 30, a, t.icon, align, align == 'right' and (1 - math.min(1, t.t / 0.12)) * 12 or 0)
+    K.toast(t.text, x, y0 + (i - 1) * 38, a, t.icon, align, align == 'right' and (1 - math.min(1, t.t / 0.12)) * 12 or 0)
   end
 end
 

@@ -1,6 +1,7 @@
 -- 그리기 도구: 색 글자(#rrggbb), 갈무리 글자(테두리·정렬), 방사형 빛 텍스처, 그라데이션 띠.
 -- 캔버스의 radial/linear gradient 대신 미리 만든 텍스처와 꼭짓점 색 메시를 쓴다.
 local lg = love.graphics
+local utf8 = require 'utf8' -- LÖVE에 들어 있는 utf8 (LuaJIT에는 전역 utf8이 없다)
 local floor, max, min, sqrt = math.floor, math.max, math.min, math.sqrt
 
 local M = {}
@@ -58,7 +59,8 @@ function M.txt(s, x, y, px, col, alpha, o)
   local w, h = f:getWidth(s) * k, f:getHeight() * k
   local align = o.align or 'center'
   local X = align == 'center' and x - w / 2 or align == 'right' and x - w or x
-  local Y = (o.valign or 'middle') == 'middle' and y - h / 2 or y
+  -- 가운데 맞춤은 글꼴 상자(높이 16) 가운데가 아니라 획 가운데(윗줄 1~11, 6.5)에 맞춘다. 상자로 맞추면 1.5k만큼 떠 보인다
+  local Y = (o.valign or 'middle') == 'middle' and y - (f:getAscent() + 1) / 2 * k or y
   X, Y = floor(X + 0.5), floor(Y + 0.5)
   lg.setFont(f)
   if o.stroke ~= false then
@@ -79,10 +81,31 @@ local function leadOf(f, k, px, o)
 end
 
 -- 여러 줄 글: 넓이 w 안에서 줄을 바꿔 위에서부터. 돌려주는 값 = 쓴 높이
+-- 줄바꿈: '·' 앞과 글자 뒤 숫자 값(공속 0.85/초, 속도 +20%) 앞에서는 끊지 않고, 마지막 줄에 짧은 한 단어만 남기지 않는다.
+-- 끊지 않을 공백은 줄바꿈 없는 공백(U+00A0, 갈무리에 있고 폭이 같다)으로 바꿔 getWrap에 넘기고, 줄 끝 공백은 지운다
+local NB = '\194\160'
+local function wrap(f, s, wl)
+  s = s:gsub(' ·', NB .. '·')
+  -- 숫자 값은 앞 단어에 붙인다. 값 뒤에 '·'로 다른 말이 이어진 덩어리(+60%·피해)까지 묶으면 너무 길어져 앞줄이 짧게 끊기므로 그때는 두지 않는다
+  s = s:gsub('([^%d%%%s]) ([%+%-]?%d%S*)', function(a, tok) return a .. (tok:find('·', 1, true) and ' ' or NB) .. tok end)
+  local _, lines = f:getWrap(s, wl)
+  local last = lines[#lines]
+  if #lines >= 2 and not last:find(' ', 1, true) and not last:find(NB, 1, true) and utf8.len(last) <= 4 then
+    local i = s:match('.*() ') -- 마지막 공백을 묶어 앞줄 끝 단어를 함께 내린다
+    if i then
+      local _, l2 = f:getWrap(s:sub(1, i - 1) .. NB .. s:sub(i + 1), wl)
+      if #l2 == #lines then lines = l2 end
+    end
+  end
+  for i, l in ipairs(lines) do lines[i] = l:gsub(NB, ' '):gsub('%s+$', '') end
+  return lines
+end
+M.wrap = wrap
+
 function M.para(s, x, y, w, px, col, alpha, o)
   o = o or {}
   local f, k = face(o.bold or false, px)
-  local _, lines = f:getWrap(s, w / k)
+  local lines = wrap(f, s, w / k)
   local lh = leadOf(f, k, px, o)
   for i, line in ipairs(lines) do
     local ax = o.align == 'center' and x + w / 2 or x
@@ -95,16 +118,25 @@ end
 function M.paraH(s, w, px, o)
   o = o or {}
   local f, k = face(o.bold or false, px)
-  local _, lines = f:getWrap(s, w / k)
-  return #lines * leadOf(f, k, px, o)
+  return #wrap(f, s, w / k) * leadOf(f, k, px, o)
 end
 
--- 넓이 w(12픽셀 보통 글꼴 기준)에 들어가게 뒤를 잘라 '…'를 붙인다
-function M.fit(s, w)
-  if M.tw(s) <= w then return s end
+-- 글꼴(갈무리: 한글 2,350자·라틴)에 없는 글자를 뺀다. 입력·불러온 이름이 빈칸으로 그려지지 않게. 돌려주는 값 = 남은 글, 뺀 글자 수
+function M.keepGlyphs(s)
+  local out, dropped = {}, 0
+  for ch in s:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
+    if M.font:hasGlyphs(ch) and M.bold:hasGlyphs(ch) then out[#out + 1] = ch else dropped = dropped + 1 end
+  end
+  return table.concat(out), dropped
+end
+
+-- 넓이 w에 들어가게 뒤를 잘라 '…'를 붙인다. 그릴 때와 같은 크기(px, 기본 12)·굵기(bold, 기본 굵게)로 잰다
+function M.fit(s, w, px, bold)
+  if bold == nil then bold = true end
+  if M.tw(s, bold, px) <= w then return s end
   local out = ''
   for ch in s:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
-    if M.tw(out .. ch .. '…') > w then break end
+    if M.tw(out .. ch .. '…', bold, px) > w then break end
     out = out .. ch
   end
   return out .. '…'

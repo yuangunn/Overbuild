@@ -75,7 +75,9 @@ local STEPS = {
   [500] = function(s) s:shot('sandbox_hero') end,
   [522] = function(s) go(s, 'title'); s.cur.act({ act = 'daily' }); s.cur = require 'ui.prep' end,
   [550] = function(s) s:shot('daily') end,
-  [560] = function(s)
+  [552] = function(s) s.cur = require 'ui.credits'; s.cur.enter(); for _ = 1, 5 do s.cur.act({ act = 'dawn' }) end end, -- 숨은 Platino까지
+  [570] = function(s) s:shot('credits') end,
+  [580] = function(s)
     love.keyboard.setTextInput(false)
     for _, f in ipairs(s.files) do print(f) end
     love.event.quit(0)

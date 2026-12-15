@@ -598,7 +598,7 @@ end
 local function synList(s, y, bottom)
   local syn = R.synergies(s)
   if #syn == 0 then
-    G.para('유닛을 놓으면 시너지가 켜집니다. 같은 특성 2명·4명.', 12, y, 160, 12, DIM, 1, { lead = 13 })
+    G.para('유닛을 놓으면 시너지가 켜집니다. 같은 특성 2명·4명.', 12, y, 160, 12, DIM, 1, { lead = 14 })
     return
   end
   bottom = bottom or BENCH_FEET + 10
@@ -615,7 +615,7 @@ local function synList(s, y, bottom)
     local on = sy.tier > 0
     local col = on and d.color or '#5a5a6a'
     local up = synUp[sy.id]
-    if up then lg.setBlendMode('add'); G.color(d.color, 0.35 * (1 - up / 0.8)); lg.rectangle('fill', 6, y - 2, 170, rh - 2); lg.setBlendMode('alpha') end
+    if up then lg.setBlendMode('add'); G.color(d.color, 0.35 * (1 - up / 0.8)); lg.rectangle('fill', 6, y - 2, 200, rh - 2); lg.setBlendMode('alpha') end -- 단계 막대(4단계면 x 201까지)를 덮게
     local nxt = d.tiers[min(#d.tiers, sy.tier + 1)]
     local cnt = (sy.crest and '+' or '') .. sy.count .. '/' .. nxt
     local bs = rh >= 28 and 26 or 20 -- 줄이 좁으면(샌드박스) 작은 배지에 이름·개수 한 줄
@@ -637,7 +637,7 @@ local function synList(s, y, bottom)
       G.color('#140c1c'); lg.rectangle('fill', bx - 1, by, 14, 8)
       G.color(sy.count >= v and col or '#30346d'); lg.rectangle('fill', bx, by + 1, 12, 6)
     end
-    UI.hit({ x = 8, y = y - 2, w = 170, h = rh - 2, tip = { 's', sy.id }, key = 'syn:' .. sy.id })
+    UI.hit({ x = 8, y = y - 2, w = 198, h = rh - 2, tip = { 's', sy.id }, key = 'syn:' .. sy.id })
     y = y + rh
   end
 end
@@ -757,17 +757,18 @@ local function board(s)
       UI.hit({ x = x, y = y, w = PW, h = PH, tip = { 'e', o.i }, key = 'enemy:' .. o.i, act = s.sandbox and 'ecell' or nil, arg = sp.cell })
     end
   end
-  -- 판 사이: 다음 적 · 웨이브 설명 · 빈 칸
+  -- 판 사이: 다음 적 · 웨이브 설명 · 빈 칸 (고르기 창이 떠 있으면 그리지 않는다: 금색 글이 어두운 막 너머로 비쳐 창 글과 섞인다)
   local cy = BY + 8
-  if #s.wave.spawns == 0 and s.sandbox then
-    G.para('적 칸을 눌러 적을 놓거나 위의 \'적 불러오기\'', MID_X, cy, MID_W, 12, DIM, 1, { align = 'center', lead = 13 })
+  if modalKind(s) and not peek then
+  elseif #s.wave.spawns == 0 and s.sandbox then
+    G.para('적 칸을 눌러 적을 놓거나 위의 \'적 불러오기\'', MID_X, cy, MID_W, 12, DIM, 1, { align = 'center', lead = 14 })
   elseif shopPeek(s) then
-    G.para('아이템끼리 겹치면 조합', MID_X, cy + 10, MID_W, 12, GOLD, 1, { align = 'center', lead = 13, bold = true }) -- 위의 '상인에게 돌아가기' 단추 아래
+    G.para('아이템끼리 겹치면 조합', MID_X, cy + 10, MID_W, 12, GOLD, 1, { align = 'center', lead = 14, bold = true }) -- 위의 '상인에게 돌아가기' 단추 아래
   elseif #s.wave.spawns == 0 then
-    G.para('전투 없는 방 — 준비를 마치면 다음으로', MID_X, cy, MID_W, 12, GOLD, 1, { align = 'center', lead = 13, bold = true })
+    G.para('전투 없는 방 — 준비를 마치면 다음으로', MID_X, cy, MID_W, 12, GOLD, 1, { align = 'center', lead = 14, bold = true })
   else
     txt('다음 적 · ' .. #s.wave.spawns .. '명', EX + 3 * PW / 2, BY - 7, '#ff9d3c')
-    if s.wave.hint then G.para(s.wave.hint, MID_X, cy, MID_W, 12, GOLD, 1, { align = 'center', lead = 13 }) end
+    if s.wave.hint then G.para(s.wave.hint, MID_X, cy, MID_W, 12, GOLD, 1, { align = 'center', lead = 14 }) end
   end
   if not s.sandbox then -- 배치 수 (빈 칸이 있으면 금색)
     local bt = ('배치 %d/%d'):format(n, slots)
@@ -941,12 +942,12 @@ local function shopRow(s)
     { off = s.gold < R.rerollCost(s) and not free })
   if confirmReroll then -- 찜한 유닛이 상점에 있다: 한 번 더 누르면 진행
     UI.block()
-    local by = SHOP_Y + 6
-    G.color('#140c1c'); lg.rectangle('fill', lx - 4, by - 4, lw + 8, 112)
-    G.color(GOLD); lg.rectangle('line', lx - 3.5, by - 3.5, lw + 7, 111)
-    G.para('찜한 유닛이 상점에 있습니다. 새로고침할까요?', lx + 4, by + 4, lw - 8, 12, TXT, 1, { lead = 13 })
-    UI.button('reroll', lx, by + 44, lw, '그래도 새로고침  D', { red = true })
-    UI.button('rerollNo', lx, by + 72, lw, '취소')
+    local by = SHOP_Y + 14 -- 위의 찜 목록(SHOP_Y-16~+10)을 덮지 않게
+    G.color('#140c1c'); lg.rectangle('fill', lx - 4, by - 4, lw + 8, 110)
+    G.color(GOLD); lg.rectangle('line', lx - 3.5, by - 3.5, lw + 7, 109)
+    G.para('찜한 유닛이 상점에 있습니다. 새로고침할까요?', lx + 4, by + 4, lw - 8, 12, TXT, 1, { lead = 14 })
+    UI.button('reroll', lx, by + 38, lw, '그래도 새로고침  D', { red = true })
+    UI.button('rerollNo', lx, by + 74, lw, '취소') -- 단추 사이 8 (경험치·새로고침 단추와 같게)
   end
 end
 
@@ -978,23 +979,23 @@ local PAL_Y = 318 -- 팔레트 위쪽 끝
 -- 위 띠: 샌드박스 · 적 강도(라운드 배율) · 그 라운드 적 불러오기 · 아군/적 수 | 설정 · 나가기
 local function sandTop(s)
   G.grad('top', 0, 0, VW, TOP + 16, '#140c1c', 0.92)
-  local x, cy = 8, 13
+  local x, cy = 8, 16 -- 단추(높이 28)를 y=2에 두고 글을 단추 가운데 줄에
   white(); Spr.icon('train', x + 8, cy, 16)
   x = x + 18
   x = x + ltxt('샌드박스', x, cy, GOLD) + 16
   x = x + ltxt('적 강도', x, cy, DIM, false) + 6
-  UI.button('sRoundDown', x, -1, 26, '◀', { act = 'sRound', arg = -1 })
+  UI.button('sRoundDown', x, 2, 26, '◀', { act = 'sRound', arg = -1 })
   x = x + 30
   x = x + ltxt(s.round .. 'R', x, cy, TXT) + 4
   x = x + G.txt(('×%.1f'):format(EN.enemyMult(s.round)), x, cy, 12, DIM, 1, { align = 'left', bold = false }) + 4
-  UI.button('sRoundUp', x, -1, 26, '▶', { act = 'sRound', arg = 1 })
+  UI.button('sRoundUp', x, 2, 26, '▶', { act = 'sRound', arg = 1 })
   x = x + 34
   local lbl = s.round .. '라운드 적 불러오기'
   local w = G.tw(lbl, true) + 28
-  UI.button('sWave', x, -1, w, lbl)
+  UI.button('sWave', x, 2, w, lbl)
   x = x + w + 12
   G.txt(('아군 %d · 적 %d'):format(#R.boardOf(s), #s.wave.spawns), x, cy, 12, DIM, 1, { align = 'left', bold = false })
-  UI.button('title', VW - 88, -1, 84, '나가기')
+  UI.button('title', VW - 88, 2, 84, '나가기')
   local stw = G.tw('설정')
   G.txt('설정', VW - 98, cy, 12, UI.isHover('settings') and GOLD or DIM, 1, { align = 'right', bold = false })
   UI.hit({ x = VW - 102 - stw, y = 2, w = stw + 8, h = TOP - 4, act = 'settings', key = 'settings' })
@@ -1114,9 +1115,9 @@ recipeModal = function()
   UI.block()
   G.color('#140c1c', 0.75); lg.rectangle('fill', 0, 0, MW, MH)
   UI.hit({ x = 0, y = 0, w = MW, h = MH, act = 'recipe', key = 'recipeBg' }) -- 바깥을 누르면 닫힘
-  local n, cs = #I.ITEMS, 28
+  local n, cs = #I.ITEMS, 26
   local w = (n + 1) * cs
-  local x0, y0 = floor(MW / 2 - w / 2), 50
+  local x0, y0 = floor(MW / 2 - w / 2), floor((MH - (w + 66)) / 2) + 36 -- 창(높이 w+66)을 세로 가운데에
   K.panel(x0 - 14, y0 - 36, w + 28, w + 66)
   txt('조합표 · 기본 둘을 한 유닛에 → 조합', MW / 2, y0 - 14, GOLD)
   UI.hit({ x = x0 - 14, y = y0 - 36, w = w + 28, h = w + 66, key = 'recipePanel' }) -- 판 안을 눌러도 닫히지 않게
@@ -1171,6 +1172,8 @@ local function drawDrag()
         elseif made then msg, col = '조합 → ' .. I.ITEM[made].name, GOLD
         else msg, col = '장착', TXT end
       end
+      local mw = G.tw(msg, true) + 12 -- 유닛 그림 위에 겹치므로 어두운 바탕을 깐다
+      G.color('#140c1c', 0.85); lg.rectangle('fill', UI.mx - mw / 2, UI.my - 34, mw, 17)
       G.txt(msg, UI.mx, UI.my - 26, 12, col, 1)
     end
   end
@@ -1218,8 +1221,8 @@ local function modalTitle(title, sub)
 end
 local function cardText(x, y, title, tc, desc, top)
   if top then G.txt(top, x + CW / 2, y + 18, SM, DIM, 1, { bold = false }) end
-  G.txt(G.fit(title, CW - 24), x + CW / 2, y + 96, 12, tc or TXT, 1)
-  if desc then G.para(desc, x + 14, y + 108, CW - 28, SM, TXT, 1, { align = 'center', lead = 8 }) end
+  G.txt(G.fit(title, CW - 32), x + CW / 2, y + 98, 12, tc or TXT, 1)
+  if desc then G.para(desc, x + 18, y + 110, CW - 36, SM, TXT, 1, { align = 'center', lead = 10 }) end
 end
 
 local function augModal(s)
@@ -1247,13 +1250,18 @@ local function augModal(s)
     white(al)
     K.card(a.rarity, x, y, (hov or #now > 0) and RAR_C[a.rarity], al)
     if #now > 0 then lg.setBlendMode('add'); G.color(GOLD, (0.15 + 0.1 * sin(clock * 5)) * al); lg.rectangle('fill', x + 6, y + 6, CW - 12, CH - 12); lg.setBlendMode('alpha') end
-    for k, tr in ipairs(a.fit or {}) do white(al); Spr.icon(tr, k == 1 and x + 22 or x + CW - 22, y + 20, 16) end
-    white(al); Spr.icon(id, x + CW / 2, y + 50, 64) -- 64px 그림 1:1 (틀 1.5배 → 화소 3칸)
-    G.txt(a.name, x + CW / 2, y + 86, 12, RAR_C[a.rarity], al)
-    G.para(a.desc, x + 14, y + 98, CW - 28, SM, TXT, al, { align = 'center', lead = 8 })
+    for k, tr in ipairs(a.fit or {}) do white(al); Spr.icon(tr, k == 1 and x + 32 or x + CW - 32, y + 24, 16) end -- 모서리 장식 안쪽
+    white(al); Spr.icon(id, x + CW / 2, y + 56, 64) -- 64px 그림 1:1 (틀 1.5배 → 화소 3칸)
+    G.txt(G.fit(a.name, CW - 32), x + CW / 2, y + 98, 12, RAR_C[a.rarity], al)
+    G.para(a.desc, x + 18, y + 110, CW - 36, SM, TXT, al, { align = 'center', lead = 10 })
     -- 테마 고르기: 카드 아래에 이 원정의 출신 넷 (두 줄)
-    for k, o in ipairs(theme and theme[id] or {}) do
-      local ox, oy = x + 10 + ((k - 1) % 2) * 70, y + CH + 11 + floor((k - 1) / 2) * 18
+    local os = theme and theme[id] or {}
+    local cw = { 0, 0 } -- 열마다 가장 긴 칸 (아이콘 16 + 이름)
+    for k, o in ipairs(os) do local c = (k - 1) % 2 + 1; cw[c] = max(cw[c], 19 + G.tw(T.TRAITS[o].name, true, SM)) end
+    local ox0 = x + CW / 2 - (cw[1] + 12 + cw[2]) / 2
+    for k, o in ipairs(os) do
+      local c = (k - 1) % 2
+      local ox, oy = ox0 + 8 + c * (cw[1] + 12), y + CH + 11 + floor((k - 1) / 2) * 18
       white(al); Spr.icon(o, ox, oy, 16)
       G.txt(T.TRAITS[o].name, ox + 11, oy, SM, T.TRAITS[o].color, al, { align = 'left' })
     end
@@ -1261,14 +1269,14 @@ local function augModal(s)
     local hy = y + CH + 4
     for _, r in ipairs(now) do
       white(al); Spr.icon(r.id, x + 10, hy + 7, 16)
-      G.txt(G.fit('공명 발동! ' .. r.name, CW - 22), x + 20, hy + 7, 12, GOLD, al, { align = 'left' })
+      G.txt(G.fit('공명 발동! ' .. r.name, CW - 22, SM), x + 20, hy + 7, SM, GOLD, al, { align = 'left' })
       hy = hy + 16
     end
     for _, l in ipairs(later) do
       if hy > y + CH + 36 then break end
       local known = R.includes(meta.found, l.r.id)
       white(al); Spr.icon(l.o, x + 10, hy + 7, 16)
-      G.txt(G.fit(A.AUG[l.o].name .. ' → ' .. (known and l.r.name or '？？？'), CW - 22), x + 20, hy + 7, 12, DIM, al, { align = 'left', bold = false })
+      G.txt(G.fit(A.AUG[l.o].name .. ' → ' .. (known and l.r.name or '？？？'), CW - 22, SM, false), x + 20, hy + 7, SM, DIM, al, { align = 'left', bold = false })
       hy = hy + 16
     end
     cardHit(key, x, y, 'pickAug', id, { 'a', id })
@@ -1290,9 +1298,9 @@ local function cmdModal(s)
     K.card(c.active and 2 or 1, x, y, UI.isHover(key) and GOLD, al)
     local im = Tip.portrait('cmd_' .. id)
     if im then white(al); lg.draw(im, x + CW / 2 - 32, y + 24) end
-    G.txt(c.active and ('능력 · 라운드마다 ' .. c.active.cost .. '골드') or '패시브', x + CW / 2, y + 16, SM, DIM, al, { bold = false })
+    G.txt(c.active and ('능력 · 라운드마다 ' .. c.active.cost .. '골드') or '패시브', x + CW / 2, y + 18, SM, DIM, al, { bold = false })
     G.txt(c.name, x + CW / 2, y + 98, 12, GOLD, al)
-    G.para(c.desc, x + 14, y + 110, CW - 28, SM, TXT, al, { align = 'center', lead = 8 })
+    G.para(c.desc, x + 18, y + 110, CW - 36, SM, TXT, al, { align = 'center', lead = 10 })
     cardHit(key, x, y, 'pickCmd', id)
   end
 end
@@ -1316,11 +1324,11 @@ local function pathModal(s)
     y = y + dy
     white(al)
     K.card(k.r, x, y, UI.isHover(key) and RAR_C[k.r], al)
-    G.txt(R.includes(R.PEACE, d.kind) and '전투 없음' or '전투', x + CW / 2, y + 18, SM, DIM, al, { bold = false })
+    G.txt(R.includes(R.PEACE, d.kind) and '전투 없음' or '전투 있음', x + CW / 2, y + 18, SM, DIM, al, { bold = false })
     white(al); Spr.icon(k.ic, x + CW / 2, y + 56, 64)
     G.txt(k.name, x + CW / 2, y + 98, 12, GOLD, al)
-    G.para(k.desc, x + 14, y + 110, CW - 28, SM, TXT, al, { align = 'center', lead = 8 })
-    if d.bonus then G.para('보너스: ' .. R.bonusText(d.bonus), x + 14, y + CH - 40, CW - 28, SM, GOOD, al, { align = 'center', lead = 8, bold = true }) end
+    G.para(k.desc, x + 18, y + 110, CW - 36, SM, TXT, al, { align = 'center', lead = 10 })
+    if d.bonus then G.para('보너스: ' .. R.bonusText(d.bonus), x + 18, y + CH - 40, CW - 36, SM, GOOD, al, { align = 'center', lead = 10, bold = true }) end
     cardHit(key, x, y, 'pickPath', i)
   end
 end
@@ -1342,7 +1350,7 @@ local function rewardBody(s, r, x, y, al)
       G.txt(T.TRAITS[tr].name, tx + 18, y + 108, SM, T.TRAITS[tr].color, al, { align = 'left' })
       tx = tx + ws[k] + 8
     end
-    G.para(t.skillName .. ' — ' .. t.skillDesc, x + 14, y + 120, CW - 28, SM, full and DIM or TXT, al, { align = 'center', lead = 8 })
+    G.para(t.skillName .. ' — ' .. t.skillDesc, x + 18, y + 120, CW - 36, SM, full and DIM or TXT, al, { align = 'center', lead = 10 })
     if full then G.txt('가득 차면 골드로 바뀜', x + CW / 2, y + CH - 16, 12, BAD, al) end
     return { 't', r.tpl, r.star }
   elseif r.kind == 'gold' then
@@ -1360,8 +1368,8 @@ local function rewardBody(s, r, x, y, al)
     end
     local names, descs = {}, {}
     for _, id in ipairs(r.ids) do names[#names + 1] = I.ITEM[id].name; if not I.ITEM[id].tool then descs[#descs + 1] = I.ITEM[id].desc end end
-    G.txt(G.fit(table.concat(names, ' + '), CW - 20), x + CW / 2, y + 96, 12, TXT, al)
-    G.para(table.concat(descs, ' / '), x + 14, y + 108, CW - 28, SM, TXT, al, { align = 'center', lead = 8 })
+    G.txt(G.fit(table.concat(names, ' + '), CW - 32), x + CW / 2, y + 98, 12, TXT, al)
+    G.para(table.concat(descs, ' / '), x + 18, y + 110, CW - 36, SM, TXT, al, { align = 'center', lead = 10 })
     return n == 1 and { 'i', r.ids[1] } or nil
   elseif r.kind == 'train' then
     G.txt('단련', x + CW / 2, y + 18, SM, DIM, al, { bold = false })
@@ -1404,16 +1412,17 @@ local function roomModal(s)
     for i, o in ipairs(s.offers or {}) do local t = o.kind == 'tool' and tools or cards; t[#t + 1] = i end
     local pos = cardRow(#cards, 70, 8)
     -- 도구 선반 (물약·회수기): 카드 아래 작은 칸
-    local tw = 150
-    local tx0 = floor(MW / 2 - (#tools * tw + (#tools - 1) * 6) / 2)
+    local tw = 176
+    local tx0 = floor(MW / 2 - (#tools * tw + (#tools - 1) * 8) / 2)
     for k, i in ipairs(tools) do
-      local o, x, y = s.offers[i], tx0 + (k - 1) * (tw + 6), 268
+      local o, x, y = s.offers[i], tx0 + (k - 1) * (tw + 8), 268
       local key = 'buyOffer:' .. i
       local al = o.sold and 0.4 or 1
-      K.panel(x, y, tw, 30, UI.isHover(key) and not o.sold)
-      white(al); Spr.icon(o.id, x + 16, y + 15, 16)
-      G.txt(G.fit(I.ITEM[o.id].name, tw - 70), x + 28, y + 15, 12, TXT, al, { align = 'left' })
-      G.txt(o.sold and '판매됨' or (o.price .. '골드'), x + tw - 8, y + 15, 12, o.sold and DIM or s.gold < o.price and BAD or GOLD, 1, { align = 'right' })
+      K.tooltip(x, y, tw, 30) -- 높이 30 칸에 모서리 24 돌 틀을 쓰면 글자가 틀에 닿는다
+      if UI.isHover(key) and not o.sold then lg.setBlendMode('add'); G.color('#ffffff', 0.1); lg.rectangle('fill', x + 4, y + 4, tw - 8, 22); lg.setBlendMode('alpha') end
+      white(al); Spr.icon(o.id, x + 20, y + 15, 16)
+      G.txt(G.fit(I.ITEM[o.id].name, tw - 96), x + 32, y + 15, 12, TXT, al, { align = 'left' })
+      G.txt(o.sold and '판매됨' or (o.price .. '골드'), x + tw - 12, y + 15, 12, o.sold and DIM or s.gold < o.price and BAD or GOLD, 1, { align = 'right' })
       UI.hit({ x = x, y = y, w = tw, h = 30, act = not o.sold and 'buyOffer' or nil, arg = i, key = key, tip = { 'i', o.id } })
     end
     for k, i in ipairs(cards) do
@@ -1427,8 +1436,8 @@ local function roomModal(s)
       local name, desc = (o.kind == 'aug' and A.AUG[o.id] or I.ITEM[o.id]).name, (o.kind == 'aug' and A.AUG[o.id] or I.ITEM[o.id]).desc
       G.txt(o.kind == 'aug' and '증강체' or I.ITEM[o.id].from and '조합 아이템' or '아이템', x + CW / 2, y + 18, SM, DIM, al, { bold = false })
       white(al); Spr.icon(o.id, x + CW / 2, y + 56, 64)
-      G.txt(G.fit(name, CW - 24), x + CW / 2, y + 96, 12, TXT, al)
-      G.para(desc, x + 14, y + 108, CW - 28, SM, TXT, al, { align = 'center', lead = 8 })
+      G.txt(G.fit(name, CW - 32), x + CW / 2, y + 98, 12, TXT, al)
+      G.para(desc, x + 18, y + 110, CW - 36, SM, TXT, al, { align = 'center', lead = 10 })
       G.txt(o.sold and '판매됨' or (o.price .. '골드'), x + CW / 2, y + CH - 16, 12, o.sold and DIM or s.gold < o.price and BAD or GOLD, 1)
       UI.hit({ x = x, y = y, w = CW, h = CH, act = not o.sold and 'buyOffer' or nil, arg = i, key = key, tip = { o.kind == 'aug' and 'a' or 'i', o.id } })
     end
@@ -1444,8 +1453,8 @@ local function roomModal(s)
       white(al)
       K.card(1, x, y, not full and UI.isHover(key) and RAR_C[1], al)
       white(al); Spr.icon(r.id == 'life' and 'heart' or r.id == 'train' and 'train' or 'xp', x + CW / 2, y + 56, 64)
-      G.txt(r.name, x + CW / 2, y + 96, 12, GOLD, al)
-      G.para(r.desc .. (full and ' (생명이 가득함)' or ''), x + 14, y + 108, CW - 28, SM, TXT, al, { align = 'center', lead = 8 })
+      G.txt(r.name, x + CW / 2, y + 98, 12, GOLD, al)
+      G.para(r.desc .. (full and ' (생명이 가득함)' or ''), x + 18, y + 110, CW - 36, SM, TXT, al, { align = 'center', lead = 10 })
       UI.hit({ x = x, y = y, w = CW, h = CH, act = 'rest', arg = r.id, key = key })
     end
   else
@@ -1464,8 +1473,8 @@ local function roomModal(s)
       local key = 'eventPick:' .. i
       UI.button(key, 14, y, 160, c.label, { off = no ~= nil, act = 'eventPick', arg = i, red = not no and c.label ~= '지나친다' })
       local d = no or c.desc
-      local two = G.paraH(d, 440, SM, { lead = 9 }) > 9
-      G.para(d, 184, y + (two and 1 or 7), 440, SM, no and BAD or TXT, 1, { lead = 9 })
+      local two = G.paraH(d, 440, SM, { lead = 10 }) > 10
+      G.para(d, 184, y + (two and 1 or 7), 440, SM, no and BAD or TXT, 1, { lead = 10 })
     end
   end
 end
@@ -1477,10 +1486,10 @@ local COUNT = {
 }
 local function summaryModal(s)
   local sm = s.last
-  modalTitle(sm.win and '승리!' or '패배…')
   local sub = ('%s · %.1f초'):format(sm.label, sm.time) .. ((sm.win or s.sandbox) and '' or ' · 생명 -1 · 다음 증강체 등급 ↑, 골드 +2')
     .. ((sm.growth or 0) ~= 0 and (' · 성장 +%d%%'):format(floor(sm.growth * 100 + 0.5)) or '')
-  G.txt(G.fit(sub, 600), MW / 2, 56, SM, DIM, 1, { bold = false })
+    .. ' · 최대 일격 ' .. Arena.fmt(sm.maxHit) -- 표 밖에 따로 두면 판 위에 떠서 안 읽힌다
+  modalTitle(sm.win and '승리!' or '패배…', G.fit(sub, 600, SM, false))
   local top = 1
   for _, d in ipairs(sm.dmg) do top = max(top, d.v) end
   local x0, y0 = 120, 70
@@ -1488,9 +1497,9 @@ local function summaryModal(s)
   for i, d in ipairs(sm.dmg) do
     if i > 8 then break end
     local y = y0 + (i - 1) * 21
-    white(); Spr.draw(d.id, 0, x0 + 10, y + 20, sprSize(d.id) * 4 / 9, Spr.flipFor(d.id, 0)) -- 표 한 줄에 맞게 줄인다
+    white(); Spr.draw(d.id, 0, x0 + 10, y + 20, sprSize(d.id) * 0.3, Spr.flipFor(d.id, 0)) -- 표 한 줄(21)에 들어가게 줄인다
     local nm = d.name .. (d.star > 0 and (' ' .. stars(d.star)) or '') .. (d.n > 1 and (' ×' .. d.n) or '')
-    G.txt(G.fit(nm, 120), x0 + 26, y + 10, 12, i == 1 and sm.win and GOLD or TXT, 1, { align = 'left' })
+    G.txt(G.fit(nm, 124), x0 + 26, y + 10, 12, i == 1 and sm.win and GOLD or TXT, 1, { align = 'left' })
     local bw = 180
     G.color('#30346d'); lg.rectangle('fill', x0 + 156, y + 5, bw, 10)
     G.color(i == 1 and sm.win and GOLD or SKY); lg.rectangle('fill', x0 + 156, y + 5, floor(bw * d.v / top + 0.5), 10)
@@ -1508,16 +1517,15 @@ local function summaryModal(s)
     if c[1] then white(); Spr.icon(c[1], cx + 8, y + 8, 16); cx = cx + 18 end
     cx = cx + ltxt(label, cx, y + 8, SKY) + 12
   end
-  if sm.loot > 0 then txt('보물 고블린 +' .. sm.loot .. ' 골드', MW / 2, y + 26, GOLD) end
-  G.txt('최대 일격 ' .. Arena.fmt(sm.maxHit), MW / 2, y + 42, SM, DIM, 1, { bold = false })
+  if sm.loot > 0 then ltxt('보물 고블린 +' .. sm.loot .. ' 골드', 110, #list > 0 and y + 26 or y + 8, GOLD) end
   UI.button('continue', MW / 2 - 70, 318, 140, s.sandbox and '다시 배치  Space' or '계속  Space')
 end
 
 local function endModal(s)
   local win = s.over == 'win'
   local art = image(win and 'assets/art/victory.png' or 'assets/art/defeat.png')
-  if art then white(0.5); lg.draw(art, 0, 0, 0, MW / art:getWidth(), MH / art:getHeight()) end
-  G.color('#140c1c', 0.55); lg.rectangle('fill', 0, 0, MW, MH)
+  if art then white(); lg.draw(art, 0, 0, 0, MW / art:getWidth(), MH / art:getHeight()) end -- 불투명하게 (반투명이면 밑의 준비 화면이 비친다)
+  G.color('#140c1c', art and 0.65 or 0.55); lg.rectangle('fill', 0, 0, MW, MH)
   modalTitle(s.endless and '무한 원정 끝' or win and '원정 성공!' or '원정 실패')
   txt(s.endless and (s.round .. '라운드까지 버텼습니다 · 무한 원정 최고 ' .. meta.endless .. '라운드') or win and '심연의 군주가 쓰러졌습니다.' or (s.round .. '라운드에서 쓰러졌습니다.'), MW / 2, 66, TXT)
   local stat = ('승리 %d · 정예 %d · 최대 일격 %s'):format(s.stats.won, s.stats.elite, Arena.fmt(s.stats.bestHit))
@@ -1541,14 +1549,16 @@ local function endModal(s)
   end
   local dy = (rows - 1) * step - (rows - 1) * (big and 0 or 6) -- 줄이 늘어난 만큼 아래를 민다
   if s.seed then G.txt('시드 ' .. R.seedCode(s.seed), MW / 2, 152 + dy, SM, DIM, 1, { bold = false }) end
-  white(); Spr.icon('shard', MW / 2 - 70, 176 + dy, 32)
   local heat = H.heatOf(s.heat)
-  ltxt('+' .. earned .. ' 별조각', MW / 2 - 48, 176 + dy, GOLD)
+  local st = '+' .. earned .. ' 별조각'
+  local sx = MW / 2 - (32 + 6 + G.tw(st, true)) / 2 -- 아이콘 32 + 6 + 글을 한 묶음으로 가운데
+  white(); Spr.icon('shard', sx + 16, 176 + dy, 32)
+  ltxt(st, sx + 38, 176 + dy, GOLD)
   G.txt((heat > 0 and ('위험도 %d ×%.1f · '):format(heat, H.shardMult(heat)) or '') .. '보유 ' .. meta.shards, MW / 2, 196 + dy, SM, DIM, 1, { bold = false })
   local y = 230 + dy
   if win and not s.endless then
     UI.button('endless', MW / 2 - 90, y, 180, '무한 원정 계속', { red = true })
-    G.para('이 빌드 그대로 16라운드부터. 적은 라운드마다 ×1.3 이상 강해지고 60초 안에 다 쓰러뜨려야 이깁니다.', MW / 2 - 200, y + 32, 400, SM, DIM, 1, { align = 'center', lead = 9 })
+    G.para('이 빌드 그대로 16라운드부터. 적은 라운드마다 ×1.3 이상 강해지고 60초 안에 다 쓰러뜨려야 이깁니다.', MW / 2 - 200, y + 32, 400, SM, DIM, 1, { align = 'center', lead = 10 })
     y = y + 70
   end
   if s.daily then -- 일일 도전: 결과 글을 클립보드로 (친구와 견주기)
@@ -1585,7 +1595,7 @@ local function drawBondCut(c)
     local tx = cx + n * 31 + 30
     G.txt(c.isNew and '숨은 인연 발견' or '인연', tx, y - 40, 12, '#ff9d3c', a * p, { align = 'left', bold = false })
     G.txt(bd.name, tx, y - 16, 24, GOLD, a * p, { align = 'left' })
-    G.para(bd.desc, tx, y + 6, 300, 12, TXT, a * p, { lead = 13 })
+    G.para(bd.desc, tx, y + 6, 300, 12, TXT, a * p, { lead = 14 })
   end
 end
 
@@ -1613,7 +1623,7 @@ local function drawCut(c)
     white(a * p); Spr.icon(r.id, cx, y, 64)
     G.txt(c.isNew and '새 공명 발견' or '공명 발동', cx + 48, y - 40, 12, SKY, a * p, { align = 'left', bold = false })
     G.txt(r.name, cx + 48, y - 16, 24, GOLD, a * p, { align = 'left' })
-    G.para(r.desc, cx + 48, y + 6, 300, 12, TXT, a * p, { lead = 13 })
+    G.para(r.desc, cx + 48, y + 6, 300, 12, TXT, a * p, { lead = 14 })
   end
 end
 
@@ -1625,7 +1635,7 @@ local function battleHud()
   local ot = b:overtime()
   local clockT = ('%.1f%s초'):format(b.t, b.limit ~= 0 and (' / ' .. b.limit) or '') .. (ot > 1 and (' · 격노 ×%.1f'):format(ot) or '')
   G.txt(clockT, VW - 8, 6, 12, (ot > 1 or (b.limit ~= 0 and b.limit - b.t < 10)) and BAD or DIM, 1, { align = 'right', valign = 'top', bold = false })
-  if s.wave.hint then G.txt(G.fit(s.wave.hint, VW - 140), 8, 22, 12, DIM, 1, { align = 'left', valign = 'top', bold = false }) end
+  if s.wave.hint then G.txt(G.fit(s.wave.hint, VW - 140, 12, false), 8, 22, 12, DIM, 1, { align = 'left', valign = 'top', bold = false }) end
   for _, f in ipairs(b.fighters) do
     if f.boss and f.alive then
       local bw, bx, by = 300, VW / 2 - 150, FIELD.y + 6

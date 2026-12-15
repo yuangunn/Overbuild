@@ -39,8 +39,11 @@ local function tile(im, sx, sy, sw, sh, dx, dy, dw, dh)
 end
 
 -- 9분할: 모서리 c픽셀은 그대로, 변은 원본 변 가운데 e픽셀 띠를, 가운데는 원본 가운데 조각을 반복
-function M.nine(name, x, y, w, h, c, e)
-  x, y, w, h = floor(x), floor(y), floor(w), floor(h)
+-- plain이면 변 띠를 가운데(장식) 대신 모서리 바로 옆 민 조각에서 가져온다
+function M.nine(name, x, y, w, h, c, e, plain)
+  local x2, y2 = floor(x + w + 0.5), floor(y + h + 0.5) -- 끝을 따로 반올림해야 소수 폭에서 조각 사이가 벌어지지 않는다
+  x, y = floor(x + 0.5), floor(y + 0.5)
+  w, h = x2 - x, y2 - y
   local im = M.img(name)
   if not im then
     G.color('#140c1c', 0.92); lg.rectangle('fill', x, y, w, h)
@@ -52,6 +55,7 @@ function M.nine(name, x, y, w, h, c, e)
   c = c or floor(min(iw, ih) / 4)
   e = e or 8
   local mx, my = floor(iw / 2 - e / 2), floor(ih / 2 - e / 2)
+  if plain then mx, my = c, c end
   lg.draw(im, q(im, 0, 0, c, c), x, y)
   lg.draw(im, q(im, iw - c, 0, c, c), x + w - c, y)
   lg.draw(im, q(im, 0, ih - c, c, c), x, y + h - c)
@@ -70,15 +74,16 @@ function M.three(name, x, y, w, c)
   if not im then return false end
   local iw, ih = im:getDimensions()
   c = c or floor(ih / 2)
-  w = max(w, 2 * c)
-  x, y = floor(x), floor(y)
+  local x2 = floor(x + w + 0.5) -- 끝을 따로 반올림 (소수 폭이면 가운데 띠와 오른쪽 끝 사이에 틈이 생긴다)
+  x, y = floor(x + 0.5), floor(y + 0.5)
+  w = max(x2 - x, 2 * c)
   lg.draw(im, q(im, 0, 0, c, ih), x, y)
   lg.draw(im, q(im, iw - c, 0, c, ih), x + w - c, y)
   tile(im, floor(iw / 2 - 4), 0, 8, ih, x + c, y, w - 2 * c, ih)
   return true, ih
 end
 
-function M.panel(x, y, w, h, wood) M.nine(wood and 'panel_wood' or 'panel', x, y, w, h, 24) end
+function M.panel(x, y, w, h, wood) M.nine(wood and 'panel_wood' or 'panel', x, y, w, h, 24, 16, true) end -- 돌 틀 변 가운데 금 장식을 반복하면 사슬처럼 보인다
 function M.tooltip(x, y, w, h) M.nine('tooltip', x, y, w, h, 12, 6) end
 
 -- 버튼: state = nil·'hover'·'down'·'off'. 높이는 틀 그림 높이(28)
@@ -143,7 +148,7 @@ end
 function M.banner(text, x, y, w)
   lg.setColor(1, 1, 1)
   local ok, h = M.three('banner', x - w / 2, y, w, 40)
-  G.txt(text, x, y + (h or 32) / 2 - 2, 24, '#dad45e', 1, { stroke = '#442434' })
+  G.txt(text, x, y + 23, 24, '#dad45e', 1, { stroke = '#442434' }) -- 빨간 바탕(그림 10~36줄)의 가운데
 end
 
 function M.slot(x, y)

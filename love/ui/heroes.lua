@@ -121,6 +121,8 @@ function H.act(r)
   elseif a == 'hImport' then -- 클립보드의 공유 코드를 새 영웅으로
     local n = Hero.fromCode(love.system.getClipboardText(), function(x) return love.data.decode('string', 'base64', x) end)
     if not n then UI.toast('클립보드에 영웅 코드(OBH1.…)가 없습니다'); return end
+    n.name = G.keepGlyphs(n.name) -- 글꼴에 없는 글자는 빼고 받는다
+    if n.name == '' then n.name = '이름 없음' end
     local list = heroes()
     list[#list + 1] = n
     editing, sheet, scroll = n.id, n.spr[1], 0
@@ -181,7 +183,9 @@ end
 function H.textinput(t)
   local h = cur()
   if not focus or not h then return end
-  local name = h.name .. t
+  local ok, dropped = G.keepGlyphs(t)
+  if dropped > 0 then UI.toast('이 글자는 쓸 수 없습니다 (글꼴에 없음)') end
+  local name = h.name .. ok
   if utf8.len(name) and utf8.len(name) <= 12 then h.name = name; commit(h) end
   comp = ''
 end
@@ -239,28 +243,31 @@ local function editor(h)
   local t = U.UNIT[h.id]
   local x0, y, W = 208, 70, 412
   -- 미리보기
-  G.color('#140c1c', 0.75); lg.rectangle('fill', x0, y, W, 136)
-  lg.setColor(1, 1, 1); Spr.drawCell(h.spr[1], h.spr[2], h.spr[3], x0 + 12, y + 14, 4)
-  local tx = x0 + 88
-  G.txt(G.fit(h.name, W - 96), tx, y + 14, 18, GOLD, 1, { align = 'left' })
-  local cx = tx
-  for _, tr in ipairs(h.traits) do
-    local d = T.TRAITS[tr]
-    lg.setColor(1, 1, 1); Spr.icon(tr, cx + 8, y + 38, 16)
-    cx = cx + 20 + G.txt(d.name, cx + 18, y + 38, 12, d.color, 1, { align = 'left' }) + 6
-  end
-  if #h.traits == 0 then G.txt('특성 없음', tx, y + 38, 12, DIM, 1, { align = 'left', bold = false }) end
-  G.txt(('체력 %s · 공격 %s · 공속 %.2f · 사거리 %d'):format(fmt(h.hp), fmt(h.atk), h.as, h.range), tx, y + 57, 12, DIM, 1, { align = 'left', bold = false })
-  local gw = G.txt(('방어 %d · 치명 %d%% · '):format(h.armor, floor(h.crit * 100 + 0.5)), tx, y + 74, 12, DIM, 1, { align = 'left', bold = false })
-  if t then
-    local gx, grade = Hero.powerGrade(t)
-    G.txt(('전투력 %s (3골드 평균의 %s배)'):format(grade, gx < 10 and ('%.1f'):format(gx) or tostring(floor(gx + 0.5))), tx + gw, y + 74, 12, GOLD, 1, { align = 'left' })
-  end
   local src = srcOf(h.skill)
   local p = Hero.PASSIVES[h.passive]
   local sd = src and (src.skillName .. ' (마나 ' .. floor(h.mana) .. ') — ' .. Hero.skillDesc(src)) or '스킬 없음 (기본 공격만)'
-  G.para(sd .. ((h.passive ~= 'none' and p) and ('  ·  ' .. p.name .. ': ' .. p.desc) or ''), x0 + 12, y + 92, W - 24, 12, TXT, 1, { lead = 13, bold = false })
-  y = y + 144
+  sd = sd .. ((h.passive ~= 'none' and p) and ('  ·  ' .. p.name .. ': ' .. p.desc) or '')
+  local bh = math.max(140, 94 + G.paraH(sd, W - 24, 12, { lead = 14 }) + 6) -- 스킬 설명이 길면 상자를 늘린다
+  G.color('#140c1c', 0.75); lg.rectangle('fill', x0, y, W, bh)
+  lg.setColor(1, 1, 1); Spr.drawCell(h.spr[1], h.spr[2], h.spr[3], x0 + 12, y + 14, 4)
+  local tx = x0 + 88
+  G.txt(G.fit(h.name, W - 96, 18), tx, y + 14, 18, GOLD, 1, { align = 'left' })
+  local cx = tx
+  for _, tr in ipairs(h.traits) do
+    local d = T.TRAITS[tr]
+    lg.setColor(1, 1, 1); Spr.icon(tr, cx + 8, y + 36, 16)
+    cx = cx + 20 + G.txt(d.name, cx + 18, y + 36, 12, d.color, 1, { align = 'left' }) + 6
+  end
+  if #h.traits == 0 then G.txt('특성 없음', tx, y + 36, 12, DIM, 1, { align = 'left', bold = false }) end
+  -- 능력치 두 줄 + 전투력 한 줄 (전투력을 방어·치명 뒤에 이으면 상자 오른끝을 넘는다)
+  G.txt(('체력 %s · 공격 %s · 공속 %.2f · 사거리 %d'):format(fmt(h.hp), fmt(h.atk), h.as, h.range), tx, y + 54, 12, DIM, 1, { align = 'left', bold = false })
+  G.txt(('방어 %d · 치명 %d%%'):format(h.armor, floor(h.crit * 100 + 0.5)), tx, y + 68, 12, DIM, 1, { align = 'left', bold = false })
+  if t then
+    local gx, grade = Hero.powerGrade(t)
+    G.txt(G.fit(('전투력 %s (3골드 평균의 %s배)'):format(grade, gx < 10 and ('%.1f'):format(gx) or tostring(floor(gx + 0.5))), x0 + W - 12 - tx), tx, y + 82, 12, GOLD, 1, { align = 'left' })
+  end
+  G.para(sd, x0 + 12, y + 94, W - 24, 12, TXT, 1, { lead = 14, bold = false })
+  y = y + bh + 8
   -- 이름
   G.txt('이름', x0, y + 14, 12, DIM, 1, { align = 'left' })
   local fx, fw = x0 + 56, 220
@@ -292,7 +299,7 @@ local function editor(h)
     local bx, bw = cx3 + 60, 84
     BAR[k] = { bx, bw }
     local pp = (h[k] - lim[1]) / (lim[2] - lim[1])
-    G.color('#140c1c'); lg.rectangle('fill', bx, yy + 4, bw, 8)
+    G.color('#30346d'); lg.rectangle('fill', bx, yy + 4, bw, 8) -- 빈 부분이 배경과 구분되게
     G.color('#597dce'); lg.rectangle('fill', bx, yy + 4, floor(bw * pp + 0.5), 8)
     G.color(GOLD); lg.rectangle('fill', bx + floor(bw * pp + 0.5) - 2, yy, 4, 16)
     G.txt(st[3](h[k]), bx + bw + 6, yy + 8, 12, TXT, 1, { align = 'left' })
@@ -310,7 +317,7 @@ local function editor(h)
   picker('스킬', 'hSkill', src and (src.skillName .. ' — ' .. src.name) or '없음')
   picker('패시브', 'hPassive', p and p.name or '없음')
   UI.button('hUse', x0, y + 4, 160, '샌드박스에서 쓰기', { red = true })
-  UI.button('hDup', x0 + 168, y + 4, 64, '복제')
+  UI.button('hDup', x0 + 166, y + 4, 66, '복제')
   UI.button('hCode', x0 + 238, y + 4, 92, '코드 복사')
   UI.button('hDel', x0 + 336, y + 4, W - 336, delArm == h.id and '한 번 더 누르면 삭제' or '삭제', { red = delArm == h.id })
 end
@@ -318,7 +325,7 @@ end
 local function sprites(h)
   local x0, y = 636, 70
   G.txt('외형', x0, y + 8, 12, GOLD, 1, { align = 'left' })
-  G.txt('DawnLike · 휠로 넘기기', x0 + 34, y + 8, 12, DIM, 1, { align = 'left', bold = false })
+  G.txt('휠로 넘기기', x0 + 34, y + 8, 12, DIM, 1, { align = 'left', bold = false })
   y = y + 22
   local cx = x0
   for _, s in ipairs(SHEETS) do
@@ -338,7 +345,7 @@ local function sprites(h)
     local x, yy = x0 + (k % cols) * cs, y + floor(k / cols) * cs
     local on = h.spr[1] == sheet and h.spr[2] == c[1] and h.spr[3] == c[2]
     local key = 'hSpr:' .. c[1] .. ':' .. c[2]
-    G.color(on and '#30346d' or '#140c1c', on and 1 or 0.7); lg.rectangle('fill', x, yy, cs - 4, cs - 4)
+    G.color(on and '#30346d' or '#4e4a4e', on and 1 or 0.55); lg.rectangle('fill', x, yy, cs - 4, cs - 4) -- 어두운 외형이 묻히지 않게 회색 바탕
     G.color(on and GOLD or (UI.isHover(key) and '#597dce' or '#30346d')); lg.rectangle('line', x + 0.5, yy + 0.5, cs - 5, cs - 5)
     lg.setColor(1, 1, 1); Spr.drawCell(sheet, c[1], c[2], x + 1, yy + 1, 2)
     UI.hit({ x = x, y = yy, w = cs - 4, h = cs - 4, act = 'hSpr', arg = c, key = key })
