@@ -7,6 +7,7 @@ local Sound = require 'ui.sound'
 local Page = require 'ui.page'
 local Profile = require 'ui.profile'
 local Spr = require 'ui.sprites'
+local LORE = require 'core.data.lore' -- 유닛 한 줄 소개
 local Tip = require 'ui.tip'
 local U = require 'core.data.units'
 local C = require 'core.data.commanders'
@@ -86,7 +87,7 @@ local function card(t, x, y, on)
     G.color('#597dce'); lg.rectangle('line', x + 2.5, y + 2.5, CW - 5, CH - 5)
   end
   UI.hit({ x = x, y = y, w = CW, h = CH, act = 'card', arg = t.id, key = key,
-    rows = Tip.unitRows(t, 1, { { t = 'p', s = on and '눌러서 덱에서 빼기' or '눌러서 덱에 넣기', c = DIM } }) })
+    rows = Tip.unitRows(t, 1, { { t = 'p', s = LORE[t.id] or '', c = '#c2b8a3' }, { t = 'p', s = on and '눌러서 덱에서 빼기' or '눌러서 덱에 넣기', c = DIM } }) })
 end
 
 function M.draw()

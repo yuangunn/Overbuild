@@ -121,6 +121,14 @@ local STEPS = {
     print('찜 확인 뒤 새로고침:', key() ~= before)
     run.want = {}
   end,
+  [152] = function(s) -- 사면 성급이 오르는 카드: 골렘 ★3(★2 둘 + ★1 둘), 명궁 ★2(★1 둘)
+    local run = s.P.cur()
+    for _, u in ipairs(R.benchOf(run)) do R.sell(run, u.id) end
+    for _, st in ipairs({ 2, 2, 1, 1 }) do R.addUnit(run, 'golem', st) end
+    for _ = 1, 2 do R.addUnit(run, 'archer', 1) end
+    run.shop[1], run.shop[2], run.gold = 'golem', 'archer', 50
+    s:shot('starup')
+  end,
   [153] = function(s) s.P.act({ act = 'recipe' }) end,
   [160] = function(s) s:shot('recipe') end,
   [162] = function(s) -- 떠돌이 상인 (물약 선반) — 갈림길에서 상인을 고른 것처럼

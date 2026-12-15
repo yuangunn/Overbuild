@@ -11,6 +11,11 @@ local I = require 'core.data.items'
 local U = require 'core.data.units'
 local EVOS = require 'core.data.evolutions'
 local BD = require('core.extra').on and require 'core.data.bonds' or nil
+local LORE = BD and require 'core.data.lore' or nil -- 유닛 한 줄 소개 (확장)
+local Tip = require 'ui.tip'
+local Deck = require 'core.deck'
+local Meta = require 'core.meta'
+local Story = require 'core.story'
 
 local C = {}
 local VW = Page.VW
@@ -19,11 +24,13 @@ local tab = 'res'
 
 local function has(list, id) for _, v in ipairs(list) do if v == id then return true end end return false end
 
-function C.enter() tab = 'res'; UI.toasts = {} end
+local selU -- 유닛 탭에서 고른 유닛
+function C.enter() tab = 'res'; selU = nil; UI.toasts = {} end
 
 function C.act(r)
   if r.act == 'back' then return Page.toTitle() end
   if r.act == 'tab' then tab = r.arg; Sound.sfx('click') end
+  if r.act == 'unit' then selU = r.arg; Sound.sfx('click') end
 end
 
 function C.update(dt) UI.updateToasts(dt); Sound.update(dt) end
@@ -86,6 +93,47 @@ local function bonds(m)
       G.txt('？？？', x + 12, y + 30, 12, DIM, 1, { align = 'left' })
       G.txt('아직 발견하지 못했습니다.', x + 12, y + 50, 12, DIM, 1, { align = 'left', bold = false })
     end
+  end
+end
+
+-- 유닛 (확장): 왼쪽 격자에서 고르면 오른쪽에 능력과 한 줄 소개. 아직 만나지 못한 유닛은 그림자로
+local function owns(m, t) return Deck.ownsBase(m, t) or (t.theme ~= nil and Meta.owns(m, t.id)) end
+local function units(m)
+  note('문 너머에서 리안을 따라온 이들. 아직 만나지 못한 유닛은 그림자로 보입니다.')
+  local list = {}
+  for _, t in ipairs(U.UNITS) do if not t.custom then list[#list + 1] = t end end
+  local n = 0
+  for i, t in ipairs(list) do
+    local x, y = 24 + ((i - 1) % 10) * 46, 124 + math.floor((i - 1) / 10) * 40
+    local own = owns(m, t)
+    if own then n = n + 1 end
+    local key = 'unit:' .. t.id
+    local on = selU == t.id
+    G.color(on and '#30346d' or '#140c1c', on and 1 or 0.7); lg.rectangle('fill', x, y, 44, 38)
+    G.color(on and GOLD or (UI.isHover(key) and '#597dce' or '#30346d')); lg.rectangle('line', x + 0.5, y + 0.5, 43, 37)
+    lg.setScissor(x + 1, y + 1, 42, 36)
+    if own then lg.setColor(1, 1, 1) else G.color('#30346d', 0.9) end
+    Spr.draw(t.id, 0, x + 22, y + 36, 40, false, 1, 1, not own)
+    lg.setScissor()
+    UI.hit({ x = x, y = y, w = 44, h = 38, act = 'unit', arg = t.id, key = key })
+  end
+  local px, py = 536, 124
+  G.txt(('모은 유닛 %d/%d'):format(n, #list), px, 108, 12, GOLD, 1, { align = 'left' })
+  local t = selU and U.UNIT[selU]
+  if not t then
+    G.txt('왼쪽에서 유닛을 고르세요.', px + 200, py + 180, 12, DIM, 1, { bold = false })
+    return
+  end
+  if owns(m, t) then
+    local rows = Tip.unitRows(t, 1)
+    local _, h = Tip.size(rows)
+    Tip.draw(rows, px, py)
+    G.para(LORE[t.id] or '', px + 4, py + h + 14, 396, 12, TXT, 1, { lead = 16, bold = false })
+  else
+    G.txt(t.name, px, py + 10, 18, DIM, 1, { align = 'left' })
+    local at = Story.CARD_AT[t.id]
+    local how = t.theme and '별조각 뽑기로 만날 수 있습니다.' or (at and Story.on(m) and (Story.CHAPTERS[at].name .. '을 끝내면 합류합니다.')) or '아직 만나지 못했습니다.'
+    G.txt(how, px, py + 38, 12, DIM, 1, { align = 'left', bold = false })
   end
 end
 
@@ -198,10 +246,11 @@ function C.draw()
   if BD then
     table.insert(badges, 1, { ('인연 %d/%d'):format(#(m.bonds or {}), #BD.BONDS), '#ff9d3c' })
     tabs[#tabs + 1] = { 'bond', '인연' }
+    tabs[#tabs + 1] = { 'units', '유닛' }
   end
   Page.header('도감', badges)
   for i, t in ipairs(tabs) do Page.tab('tab:' .. t[1], 24 + (i - 1) * 118, 66, 112, 26, t[2], tab == t[1], 'tab', t[1]) end
-  if tab == 'res' then resonances(m) elseif tab == 'evo' then evolutions(m) elseif tab == 'recipe' then recipes(m) elseif tab == 'bond' then bonds(m) else hidden(m) end
+  if tab == 'res' then resonances(m) elseif tab == 'evo' then evolutions(m) elseif tab == 'recipe' then recipes(m) elseif tab == 'bond' then bonds(m) elseif tab == 'units' then units(m) else hidden(m) end
   UI.drawToasts(VW - 4, 64)
   Page.tips(m)
 end

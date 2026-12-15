@@ -1,0 +1,17 @@
+{
+ "cmd_rian": {
+  "face": [
+   533,
+   455,
+   175,
+   165
+  ],
+  "desc": "a young apprentice summoner with short black hair, a dark blue hooded travel cloak with silver trim, a small brass key pendant on the chest",
+  "expr": {
+   "smile": "gentle warm smile, soft happy eyes",
+   "serious": "angry determined glare, deeply furrowed brows slanted down, tight frown",
+   "sad": "sad teary expression, eyebrows tilted up in the middle, downcast eyes, small frown",
+   "surprised": "surprised expression, wide open eyes, small open mouth"
+  }
+ }
+}

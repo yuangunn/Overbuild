@@ -39,6 +39,7 @@ local STEPS = {
     s.cur.act({ act = 'tab', arg = 'bond' })
   end,
   [196] = function(s) s:shot('codex_bond') end,
+  [197] = function(s) s.cur.act({ act = 'tab', arg = 'units' }); s.cur.act({ act = 'unit', arg = 'dwarfguard' }); s:shot('codex_units') end,
   [198] = function(s)
     s.cur = require 'ui.prep'; s.cur.startSandbox() -- 진행 데이터는 Profile.use(…, true)라 저장되지 않는다
     local P = s.cur
@@ -132,7 +133,29 @@ local STEPS = {
   [890] = function(s) s:shot('echo_prep') end,
   [892] = function(s) s.cur.act({ act = 'fight' }) end,
   [990] = function(s) s:shot('echo_fight') end,
-  [1000] = function(s)
+  [992] = function(s) -- 마지막 장: 위험도 4 클리어로 8장을 끝내면 8장 장면 → 결말 → 타이틀
+    local m = Profile.get()
+    m.chapter = 8 -- 끝낸 장 수 8 = 8장 진행 중
+    local R, Deck = require 'core.run', require 'core.deck'
+    local r = R.newRun(m, 11, { cmd = 'rian', deck = Deck.default(m) })
+    r.over, r.round, r.heat, r.queue = 'win', 15, { tough = 3, income = 1 }, {}
+    local P = require 'ui.prep'
+    Game = P; P.start(nil, r); P.settleRun()
+    assert(m.chapter == require('core.story').LAST, '8장이 끝나지 않음: ' .. m.chapter)
+    P.act({ act = 'title' })
+    assert(Game == require 'ui.scene', '8장 장면이 나오지 않음')
+    s.cur = Game
+  end,
+  [994] = function(s) s:shot('scene_ch8') end,
+  [996] = function(s) Game.act({ act = 'skipScene' }); assert(Game == require 'ui.scene', '결말이 이어지지 않음'); s.cur = Game end,
+  [1010] = function(s) s:shot('scene_ending') end,
+  [1012] = function(s)
+    Game.act({ act = 'skipScene' })
+    assert(Game == require 'ui.title', '결말 뒤 타이틀로 가지 않음')
+    s.cur = Game
+    print('결말 흐름: 8장 클리어 → 8장 장면 → 결말 → 타이틀')
+  end,
+  [1020] = function(s)
     love.keyboard.setTextInput(false)
     for _, f in ipairs(s.files) do print(f) end
     love.event.quit(0)

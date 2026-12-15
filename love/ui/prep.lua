@@ -70,7 +70,8 @@ local press, drag
 local showSummary, earned = false, 0
 local hallOut -- 원정 끝에 전당에 남긴 결과 (core/hall.lua settle)
 local picking               -- { key, t, apply }
-local cuts = {}             -- 공명 컷인 차례 { r, isNew, t }
+local cuts = {}             -- 공명·인연 컷인 차례 { r | bond, isNew, t, dur, talk }
+local TALK0, TALK = 0.7, 2.0 -- 인연 대화: 첫 줄이 나오는 때, 한 줄 길이(초)
 local anims, ghosts, synUp = {}, {}, {}
 local tokPos = {}           -- 유닛 id → 지난 프레임 화면 위치 (승급 연출)
 local clock = 0
@@ -252,7 +253,8 @@ local function bondCheck()
       meta.bonds = meta.bonds or {}
       local isNew = not R.includes(meta.bonds, bd.id)
       if isNew then meta.bonds[#meta.bonds + 1] = bd.id; if not P.noSave then Profile.save() end end
-      cuts[#cuts + 1] = { bond = bd, isNew = isNew, t = 0 }
+      local talk = isNew and bd.talk or nil -- 처음 찾은 인연: 두 유닛의 짧은 대화
+      cuts[#cuts + 1] = { bond = bd, isNew = isNew, t = 0, talk = talk, dur = talk and TALK0 + TALK * #talk + 0.6 or 3.4 }
       Sound.sfx('augment')
     end
   end
@@ -605,7 +607,7 @@ function P.update(dt)
   end
   if cuts[1] then
     cuts[1].t = cuts[1].t + dt
-    if cuts[1].t > 3.4 then table.remove(cuts, 1) end
+    if cuts[1].t > (cuts[1].dur or 3.4) then table.remove(cuts, 1) end
   end
   for id, a in pairs(anims) do a.t = a.t + dt; if a.t > 0.5 then anims[id] = nil end end
   for i = #ghosts, 1, -1 do ghosts[i].t = ghosts[i].t + dt; if ghosts[i].t > 0.32 then table.remove(ghosts, i) end end
@@ -957,9 +959,17 @@ local function shopCard(s, id, i, x, y)
   local key = 'buy:' .. i
   local hov = UI.isHover(key)
   local poor = s.gold < t.cost or not R.canAdd(s, id)
-  local own = 0
-  for _, u in ipairs(s.units) do if u.tpl == id and u.star == 1 then own = own + 1 end end
+  local own, own2 = 0, 0
+  for _, u in ipairs(s.units) do if u.tpl == id then if u.star == 1 then own = own + 1 elseif u.star == 2 then own2 = own2 + 1 end end end
+  local up = own >= 2 and (own2 >= 2 and 3 or 2) or nil -- 사면 ★2가 된다 (★2가 이미 둘이면 이어서 ★3)
+  local upC = up == 3 and GOLD or GOOD
   local dy = hov and not poor and -2 or 0
+  local pulse = 0.7 + 0.3 * sin(clock * 4 + i)
+  if up and not poor then -- 바깥으로 번지는 빛 (카드 뒤): 넓은 판부터 겹쳐 가장자리일수록 밝다
+    lg.setBlendMode('add')
+    for k = 9, 1, -1 do G.color(upC, 0.1 * pulse); lg.rectangle('fill', x - k * 2, y + dy - k * 2, 100 + k * 4, 128 + k * 4, 4 + k, 4 + k) end
+    lg.setBlendMode('alpha')
+  end
   K.shopCard(t.cost, x, y + dy)
   white(poor and 0.5 or 1)
   local art = Spr.card(id)
@@ -975,8 +985,20 @@ local function shopCard(s, id, i, x, y)
   for k, tr in ipairs(t.traits) do white(poor and 0.5 or 1); Spr.icon(tr, x + 50 + (k - 1.5) * 18, y + dy + 113, 16) end
   white(); Spr.icon('coin', x + 13, y + dy + 13, 16)
   ltxt(tostring(t.cost), x + 22, y + dy + 13, s.gold < t.cost and BAD or GOLD)
-  if own > 0 then txt(own >= 2 and '★2!' or own .. '/3', x + 89, y + dy + 13, own >= 2 and GOOD or SKY, { align = 'right' }) end
-  if own >= 2 and not poor then lg.setBlendMode('add'); G.color(GOOD, 0.12 + 0.08 * sin(clock * 5)); lg.rectangle('fill', x + 4, y + dy + 4, 92, 120); lg.setBlendMode('alpha') end
+  if own > 0 then txt(up and ('★' .. up .. '!') or own .. '/3', x + 89, y + dy + 13, up and upC or SKY, { align = 'right' }) end
+  if up and not poor then -- 카드 안: 옅은 맥박 + 비스듬히 지나가는 빛줄기 (1.8초마다)
+    lg.setBlendMode('add'); G.color(upC, 0.08 * pulse); lg.rectangle('fill', x + 4, y + dy + 4, 92, 120)
+    local ph = (clock / 1.8 + i * 0.13) % 1
+    if ph < 0.55 then
+      local k = ph / 0.55
+      local bx, top, bot = x - 30 + k * 160, y + dy + 4, y + dy + 124
+      lg.setScissor(x + 4, top, 92, 120)
+      G.color('#ffffff', 0.4 * sin(k * math.pi)); lg.polygon('fill', bx, top, bx + 18, top, bx - 22, bot, bx - 40, bot)
+      lg.setScissor()
+    end
+    lg.setBlendMode('alpha')
+    G.color(upC, 0.6 + 0.4 * pulse); lg.setLineWidth(2); lg.rectangle('line', x + 1, y + dy + 1, 98, 126, 3, 3); lg.setLineWidth(1)
+  end
   if wants(s, id) then -- 찜한 유닛: 금색 테두리 + 위 가운데 '찜'
     G.color(GOLD, 0.7 + 0.3 * sin(clock * 5)); lg.setLineWidth(2); lg.rectangle('line', x + 2, y + dy + 2, 96, 124); lg.setLineWidth(1)
     G.color('#140c1c', 0.85); lg.rectangle('fill', x + 38, y + dy + 5, 24, 14)
@@ -1689,7 +1711,7 @@ end
 -- 공명 컷인: 두 증강체가 가운데서 부딪쳐 공명이 깨어난다
 local function drawBondCut(c)
   local t, bd = c.t, c.bond
-  local a = min(1, t / 0.15, (3.4 - t) / 0.3)
+  local a = min(1, t / 0.15, ((c.dur or 3.4) - t) / 0.3)
   local y = VH / 2
   G.color('#140c1c', 0.6 * a); lg.rectangle('fill', 0, 0, VW, VH)
   G.gradRect(0, y - 80, VW, 160, true, { { 0, '#0b0614', 0 }, { 0.15, '#0b0614', a }, { 0.85, '#0b0614', a }, { 1, '#0b0614', 0 } })
@@ -1702,6 +1724,23 @@ local function drawBondCut(c)
     local sx = k <= n / 2 and -80 or VW + 80
     if n % 2 == 1 and k == (n + 1) / 2 then sx = tx end -- 셋이면 가운데는 제자리에서 나타난다
     white(a * (sx == tx and e or 1)); Spr.draw(id, frameOf(k), sx + (tx - sx) * e, y + 40, sprSize(id), Spr.flipFor(id, 0))
+  end
+  -- 대화: 한 줄씩 말한 유닛 머리 위 말풍선
+  for k, l in ipairs(c.talk or {}) do
+    local t0 = TALK0 + TALK * (k - 1)
+    if t >= t0 and t < t0 + TALK then
+      local ba = a * min(1, (t - t0) / 0.15, (t0 + TALK - t) / 0.15)
+      local ui
+      for i, id in ipairs(bd.units) do if id == l[1] then ui = i end end
+      local ux = cx + ((ui or 1) - (n + 1) / 2) * 62
+      local w = G.tw(l[2], false) + 20
+      local bx = max(8, min(VW - 8 - w, ux - w / 2))
+      local by = y - 74
+      G.color('#deeed6', 0.95 * ba); lg.rectangle('fill', bx, by, w, 22)
+      lg.polygon('fill', ux - 6, by + 22, ux + 6, by + 22, ux, by + 30)
+      G.color('#442434', ba); lg.rectangle('line', bx + 0.5, by + 0.5, w - 1, 21)
+      G.txt(l[2], bx + 10, by + 11, 12, '#442434', ba, { align = 'left', stroke = false, bold = false })
+    end
   end
   if t > 0.4 then
     local p = min(1, (t - 0.4) / 0.25)
