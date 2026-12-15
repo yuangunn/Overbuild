@@ -17,7 +17,7 @@ end
 -- tokens = 겹친 캐릭터가 바뀐 증표(교환소), pity = 맨 위 등급 없이 뽑은 횟수, gems = 유료 재화(결제는 아직 없음, 무료 별조각과 따로 센다)
 function M.default()
   return { shards = G.FIRST_SHARDS, unlocked = {}, best = 0, runs = 0, wins = 0, found = {}, speed = 1, endless = 0, heat = {}, heatBest = 0, daily = nil, seen = {},
-    gacha = true, tokens = 0, pity = 0, pulls = 0, gems = 0 }
+    gacha = true, tokens = 0, pity = 0, pulls = 0, gems = 0, chapter = require('core.extra').on and 0 or nil }
 end
 
 M.UNLOCKS = {
@@ -89,6 +89,9 @@ function M.clean(m)
   d.heat = heat
   for _, k in ipairs({ 'tokens', 'pity', 'pulls', 'gems', 'shards' }) do if type(d[k]) ~= 'number' or d[k] < 0 then d[k] = 0 end end
   d.gacha = d.gacha ~= false
+  if require('core.extra').on then -- 끝낸 장 수 (이야기, core/story.lua). 없던 저장은 서장부터
+    d.chapter = (type(d.chapter) == 'number' and d.chapter >= 0) and floor(d.chapter) or 0
+  end
   if d.decks ~= nil then -- 사령관별 덱 (LÖVE판 확장). 없으면 만들지 않는다. 덱이 규칙에 어긋나면 원정 때 처음 덱을 쓴다(core/deck.lua)
     local dk = {}
     for k, v in pairs(type(d.decks) == 'table' and d.decks or {}) do

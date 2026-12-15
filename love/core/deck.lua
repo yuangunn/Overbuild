@@ -2,6 +2,7 @@
 -- 원정에는 덱에 든 유닛만 나온다(상점·전리품·사건). 테마 유닛은 덱에 넣지 않고, 그 테마를 다 모았으면 원정을 시작할 때 골라 더한다.
 -- 가격별 최소가 있는 까닭: 종류가 적으면 같은 유닛이 자주 나와 ★3이 너무 빨라진다 (봇 검사: love/test/decks.lua)
 local U = require 'core.data.units'
+local Story = require 'core.story'
 
 local M = {}
 
@@ -12,7 +13,9 @@ local function has(list, x) for _, v in ipairs(list or {}) do if v == x then ret
 
 -- 덱에 넣을 수 있는 기본 유닛 (테마·나만의 영웅 제외)
 function M.ownsBase(meta, t)
-  return not t.theme and not t.custom and (not t.locked or has(meta.unlocked, 'u_' .. t.id))
+  if t.theme or t.custom then return false end
+  if Story.on(meta) then return Story.owns(meta, t.id) end -- 이야기: 장마다 열린다
+  return not t.locked or has(meta.unlocked, 'u_' .. t.id)
 end
 function M.owned(meta)
   local out = {}

@@ -14,6 +14,7 @@ local C = require 'core.data.commanders'
 local A = require 'core.data.augments'
 local T = require 'core.data.traits'
 local Deck = require 'core.deck'
+local Story = require 'core.story'
 
 local M = {}
 local VW, VH = Page.VW, Page.VH
@@ -26,8 +27,8 @@ function M.enter(sd)
   seed = sd
   UI.toasts = {}
   local m = Profile.get()
-  if not (m.lastCmd and C.CMD[m.lastCmd]) then m.lastCmd = C.COMMANDERS[1].id end
-  if m.lastTheme and not has(Deck.themes(m), m.lastTheme) then m.lastTheme = nil end
+  if not (m.lastCmd and has(Story.cmds(m), m.lastCmd)) then m.lastCmd = Story.HERO end
+  if m.lastTheme and not (Story.feat(m, 'theme') and has(Deck.themes(m), m.lastTheme)) then m.lastTheme = nil end
 end
 
 function M.act(r)
@@ -41,7 +42,9 @@ function M.act(r)
     Game = require 'ui.deckedit'
     Game.enter(m.lastCmd, seed)
   elseif a == 'go' then
-    local s = R.newRun(m, seed, { cmd = m.lastCmd, deck = Deck.of(m, m.lastCmd), theme = m.lastTheme })
+    local ch = Story.current(m)
+    local s = R.newRun(m, seed, { cmd = m.lastCmd, deck = Deck.of(m, m.lastCmd), theme = m.lastTheme,
+      easy = ch and ch.easy, noAug = not Story.feat(m, 'augment'), noShopRoom = not Story.feat(m, 'shoproom') })
     Game = require 'ui.prep'
     Game.start(nil, s)
   end
@@ -49,23 +52,37 @@ end
 
 function M.update(dt) UI.updateToasts(dt); Sound.update(dt) end
 
-local CW, CH, CG = 100, 136, 8 -- 사령관 카드
+local CW, CH, CG = 96, 136, 6 -- 사령관 카드 (주인공 + 동료 8)
 local function commanders(m)
-  local n = #C.COMMANDERS
+  local list = { C.CMD[Story.HERO] } -- 주인공, 그다음 장 순서대로 동료
+  for _, ch in ipairs(Story.CHAPTERS) do if ch.cmd then list[#list + 1] = C.CMD[ch.cmd] end end
+  local own = Story.cmds(m)
+  local n = #list
   local x0 = math.floor(VW / 2 - (n * CW + (n - 1) * CG) / 2)
-  for i, c in ipairs(C.COMMANDERS) do
+  for i, c in ipairs(list) do
     local x, y = x0 + (i - 1) * (CW + CG), 70
     local key = 'cmd:' .. c.id
+    if not has(own, c.id) then -- 아직 합류하지 않은 동료: 몇 장에서 합류하는지만
+      local at
+      for k, ch in ipairs(Story.CHAPTERS) do if ch.cmd == c.id then at = ch.name end end
+      G.color('#140c1c', 0.6); lg.rectangle('fill', x, y, CW, CH)
+      G.color('#30346d'); lg.rectangle('line', x + 0.5, y + 0.5, CW - 1, CH - 1)
+      G.txt('?', x + CW / 2, y + 44, 24, '#30346d', 1)
+      G.txt(at .. ' 합류', x + CW / 2, y + 112, 12, DIM, 1, { bold = false })
+      goto continue
+    end
     local on = m.lastCmd == c.id
     G.color(on and '#30346d' or '#140c1c', on and 1 or 0.75); lg.rectangle('fill', x, y, CW, CH)
     G.color(on and GOLD or (UI.isHover(key) and '#597dce' or '#30346d')); lg.setLineWidth(on and 2 or 1)
     lg.rectangle('line', x + 0.5, y + 0.5, CW - 1, CH - 1); lg.setLineWidth(1)
     local im = Tip.portrait('cmd_' .. c.id)
     if im then lg.setColor(1, 1, 1); lg.draw(im, x + CW / 2 - 32, y + 10, 0, 64 / im:getWidth(), 64 / im:getHeight()) end
-    G.txt(G.fit(c.name, CW - 8), x + CW / 2, y + 92, 12, on and GOLD or TXT, 1)
-    G.txt(c.active and '능력' or '패시브', x + CW / 2, y + 112, 12, DIM, 1, { bold = false })
+    if not im then G.txt('리안', x + CW / 2, y + 42, 24, '#30346d', 1) end -- 초상 그리기 전
+    G.txt(G.fit(c.person or c.name, CW - 8), x + CW / 2, y + 92, 12, on and GOLD or TXT, 1)
+    G.txt(G.fit(c.person and c.name or (c.active and '능력' or '패시브'), CW - 8, 12, false), x + CW / 2, y + 112, 12, DIM, 1, { bold = false })
     UI.hit({ x = x, y = y, w = CW, h = CH, act = 'cmd', arg = c.id, key = key,
-      rows = { { t = 'head', portrait = 'cmd_' .. c.id, title = c.name, tc = TXT, tag = c.active and '능력' or '패시브', tagc = DIM }, { t = 'p', s = c.desc } } })
+      rows = { { t = 'head', portrait = 'cmd_' .. c.id, title = C.label(c.id), tc = TXT, tag = c.active and '능력' or '패시브', tagc = DIM }, { t = 'p', s = c.desc } } })
+    ::continue::
   end
 end
 
@@ -74,8 +91,9 @@ local function deckPanel(m)
   local c = C.CMD[m.lastCmd]
   local deck = Deck.of(m, m.lastCmd)
   local mine = m.decks and m.decks[m.lastCmd] and not Deck.check(m, m.decks[m.lastCmd])
-  G.txt(c.name .. '의 덱', x0, y0, 12, GOLD, 1, { align = 'left' })
-  G.txt(mine and ('%d종'):format(#deck) or ('처음 덱 · %d종'):format(#deck), x0 + G.tw(c.name .. '의 덱', true) + 10, y0, 12, DIM, 1, { align = 'left', bold = false })
+  local title = (c.person or c.name) .. '의 덱'
+  G.txt(title, x0, y0, 12, GOLD, 1, { align = 'left' })
+  G.txt(mine and ('%d종'):format(#deck) or ('처음 덱 · %d종'):format(#deck), x0 + G.tw(title, true) + 10, y0, 12, DIM, 1, { align = 'left', bold = false })
   local byCost = { {}, {}, {}, {}, {} }
   for _, id in ipairs(deck) do local t = U.UNIT[id]; local l = byCost[t.cost]; l[#l + 1] = t end
   for cost = 1, 5 do
@@ -95,6 +113,10 @@ end
 local function themePanel(m)
   local x0, y0, w = 640, 226, 268
   G.txt('테마', x0, y0, 12, GOLD, 1, { align = 'left' })
+  if not Story.feat(m, 'theme') then
+    G.para(Story.CHAPTERS[Story.featAt('theme')].name .. '을 끝내면 열립니다. 테마 유닛을 모두 모은 테마를 원정에 더할 수 있습니다.', x0, y0 + 18, w, 12, DIM, 1, { bold = false, lead = 14 })
+    return
+  end
   local done, got, need = Deck.themes(m)
   local y = y0 + 16
   local function chip(key, label, icon, on, arg)
@@ -127,10 +149,13 @@ function M.draw()
   local m = Profile.get()
   Page.backdrop()
   Page.header('출정 준비', seed and { { '시드 ' .. R.seedCode(seed), DIM } } or nil)
+  local ch = Story.current(m)
+  if ch then G.txt(ch.name .. ' · ' .. ch.goal, VW - 16, 22, 12, GOLD, 1, { align = 'right' }) end
   commanders(m)
   deckPanel(m)
   themePanel(m)
-  UI.button('edit', 52, VH - 44, 140, '덱 편집')
+  local deckOk = Story.feat(m, 'deck')
+  UI.button('edit', 52, VH - 44, 140, deckOk and '덱 편집' or ('덱 편집 · ' .. Story.CHAPTERS[Story.featAt('deck')].name), { off = not deckOk })
   UI.frame(VW - 252, VH - 56, 1.5)
   UI.button('go', 0, 0, 160, '출발', { red = true })
   UI.unframe()

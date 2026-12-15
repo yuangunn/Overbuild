@@ -221,6 +221,12 @@ local function evoNote(s, u, was)
   local e = evoOf(u)
   if e and not was then push(s.notes, '진화! ' .. UNIT[u.tpl].name .. ' — ' .. e.name) end
 end
+-- 유닛 하나가 낄 수 있는 아이템 수. 리안(확장 주인공)은 처음 네 번째를 낀 유닛 하나만 4개 (그 유닛이 없어지면 다시 정한다)
+function M.itemCap(s, u)
+  if s.cmd ~= 'rian' then return 3 end
+  if s.rianUnit and s.rianUnit ~= u.id and some(s.units, function(x) return x.id == s.rianUnit end) then return 3 end
+  return 4
+end
 function M.sellValue(u) return UNIT[u.tpl].cost * 3 ^ (u.star - 1) end
 -- 테마 유닛은 그 테마의 문(프리즘 증강체)을 고른 원정에서만 나온다
 -- 뽑기 원정(s.gacha)은 뽑기 캐릭터(core/data/gacha.lua)도 해금해야 나온다
@@ -288,6 +294,7 @@ function M.newRun(meta, seed, opts)
   local deck = EXTRA and opts and opts.deck
   if deck then
     s.deck, s.theme = {}, opts.theme
+    s.easy, s.noAug, s.noShopRoom = opts.easy, opts.noAug, opts.noShopRoom -- 이야기 초반(core/story.lua): 적 강도 배율·증강체 없음·상인 방 없음
     for _, id in ipairs(deck) do s.deck[id] = true end
     if s.theme then for _, t in ipairs(UNITS) do if t.theme == s.theme then s.deck[t.id] = true end end end
   elseif EXTRA then push(s.queue, 'theme') end -- 사령관 다음에 테마(문 + 출신 4개)를 고른다
@@ -359,6 +366,7 @@ end
 local TIERS = { 1, 2, 3 }
 M.OWNED_BIAS = 0.3
 M.ENEMY_SCALE = 0.82
+M.NOTHEME_SCALE = 0.8 -- 덱 원정에 테마가 없으면 적을 더 낮춘다 (봇: 처음 덱 46.5% → 64.5%, 테마가 있으면 약 80%. love/test/decks.lua)
 M.THEME_SLOT = 0.5
 if EXTRA then -- 확장: 1~5골드, 레벨 9까지 (docs/EXPANSION.md 2절)
   M.ODDS = { { 75, 25, 0, 0, 0 }, { 75, 25, 0, 0, 0 }, { 55, 35, 10, 0, 0 }, { 40, 40, 18, 2, 0 }, { 30, 38, 25, 7, 0 },
@@ -539,7 +547,9 @@ function M.equip(s, idx, unitId)
   local items = copy(u.items)
   push(items, s.items[idx])
   local nx = I.combine(items)
-  if #nx > 3 then return '아이템은 유닛당 3개까지' end
+  local cap = M.itemCap(s, u)
+  if #nx > cap then return '아이템은 유닛당 ' .. cap .. '개까지' end
+  if #nx == 4 and s.cmd == 'rian' then s.rianUnit = u.id end -- 리안: 처음 네 번째를 낀 유닛
   local made = find(nx, function(i) return not includes(u.items, i) and ITEM[i].from and not ITEM[i].tier end)
   local was = evoOf(u) ~= nil
   table.remove(s.items, idx)
@@ -665,7 +675,7 @@ function M.buildBattle(s)
     local t = M.tplOf(sp.tpl)
     if t then
       local em = sp.mult * M.heatMult(s)
-      if EXTRA then em = em * M.ENEMY_SCALE end -- 확장: 특성이 흩어져 단계를 높이기 어려운 만큼 적을 낮춘다
+      if EXTRA then em = em * M.ENEMY_SCALE * (s.easy or 1) * ((s.deck and not s.theme) and M.NOTHEME_SCALE or 1) end -- 확장: 특성이 흩어져 단계를 높이기 어려운 만큼 적을 낮춘다
       local f = b:add(t, sp.star or 1, 1, x, y, em)
       if sp.aff then EN.applyAffix(f, sp.aff) end
       if sp.armor then f.armor = f.armor + sp.armor end
@@ -744,7 +754,7 @@ function M.endBattle(s, b)
   if s.over then return sum end
   s.after = true
   local room = s.room
-  if M.isAugRound(s.round) or (not win and kind == 'boss') then queueAug(s) end
+  if not s.noAug and (M.isAugRound(s.round) or (not win and kind == 'boss')) then queueAug(s) end
   if win and room and room.kind == 'elite' then queueAug(s, 'goldaug') end -- 정예 조우 보상
   if win and room and room.bonus then giveBonus(s, room.bonus) end
   if win then push(s.queue, 'reward'); rollRewards(s, kind ~= 'normal' and not (room and room.kind == 'elite')) end
@@ -777,7 +787,7 @@ queuePath = function(s)
   local r = nextRound(s)
   if s.sandbox or M.isFixed(s, r) then return end
   local w = { { 'fight', 3 }, { 'treasure', 1 }, { 'event', 1.6 } }
-  if r >= 3 then push(w, { 'elite', 1 }); push(w, { 'shop', 1 }) end
+  if r >= 3 then push(w, { 'elite', 1 }); if not s.noShopRoom then push(w, { 'shop', 1 }) end end
   if r >= 4 then push(w, { 'rest', s.lives < s.maxLives and 1.6 or 0.8 }) end
   local kinds = {}
   while #kinds < 3 do

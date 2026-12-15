@@ -10,6 +10,7 @@ local H = require 'core.data.heat'
 local A = require 'core.data.augments'
 local Save = require 'ui.save'
 local VERSION = require 'version'
+local Story = require 'core.story'
 
 local T = {}
 local VW, VH = 960, 540
@@ -31,6 +32,8 @@ function T.act(r)
   if a == 'opt' or a == 'optClose' then return Settings.act(r) end
   Sound.sfx('click')
   if a == 'settings' then Settings.open = true; return end
+  local feat = { pact = 'pact', daily = 'daily', store = 'store', sandbox = 'sandbox', heroes = 'heroes' }
+  if feat[a] and not Story.feat(Profile.get(), feat[a]) then return end -- 이야기에서 아직 열리지 않은 메뉴
   if (a == 'run' or a == 'daily') and not Save.discardOk(a) then UI.toast(Save.DISCARD_MSG); return end
   if a == 'resume' then
     require('ui.heroes').register() -- 나만의 영웅이 든 원정
@@ -75,6 +78,10 @@ function T.draw()
   G.txt('오버빌드', VW / 2, 92, 48, '#dad45e', 1, { stroke = '#442434' })
   G.txt('먼치킨 오토배틀러', VW / 2, 134, 12, '#deeed6', 1, { bold = false })
   local m = Profile.get()
+  local ch = Story.current(m)
+  if ch then G.txt(ch.name .. ' · ' .. ch.goal, VW / 2, 152, 12, '#dad45e', 1) end
+  -- 아직 열리지 않은 메뉴: 꺼진 단추에 몇 장에서 열리는지
+  local function lockOf(f) return not Story.feat(m, f) and (' · ' .. Story.CHAPTERS[Story.featAt(f)].name) or nil end
   local heat = H.heatOf(m.heat)
   local today = os.date('%Y-%m-%d')
   local d = m.daily and m.daily.date == today and m.daily
@@ -87,17 +94,17 @@ function T.draw()
   if saved then -- 이어할 원정이 있으면 새 원정은 작은 단추로
     local hw0 = (w - 8) / 2
     UI.button('run', x, 220, hw0, '새 원정')
-    UI.button('pact', x + hw0 + 8, 220, hw0, '위험도 계약 · ' .. heat)
+    UI.button('pact', x + hw0 + 8, 220, hw0, lockOf('pact') and ('위험도 계약' .. lockOf('pact')) or ('위험도 계약 · ' .. heat), { off = lockOf('pact') ~= nil })
   else
-    UI.button('pact', x, 220, w, pactLabel)
+    UI.button('pact', x, 220, w, lockOf('pact') and ('위험도 계약' .. lockOf('pact')) or pactLabel, { off = lockOf('pact') ~= nil })
   end
-  UI.button('daily', x, 254, w, '일일 도전 · ' .. today:sub(6):gsub('-', '/') .. (d and (d.win and ('  클리어 (생명 ' .. d.lives .. ')') or ('  ' .. d.round .. '라운드')) or ''))
+  UI.button('daily', x, 254, w, lockOf('daily') and ('일일 도전' .. lockOf('daily')) or ('일일 도전 · ' .. today:sub(6):gsub('-', '/') .. (d and (d.win and ('  클리어 (생명 ' .. d.lives .. ')') or ('  ' .. d.round .. '라운드')) or '')), { off = lockOf('daily') ~= nil })
   local hw = (w - 8) / 2
   local nres = #A.RESONANCES
   UI.button('codex', x, 300, hw, ('도감 · 공명 %d/%d'):format(#m.found, nres))
-  UI.button('heroes', x + hw + 8, 300, hw, '나만의 영웅 ' .. #(m.heroes or {}))
-  UI.button('sandbox', x, 334, hw, '샌드박스')
-  UI.button('store', x + hw + 8, 334, hw, '상점')
+  UI.button('heroes', x + hw + 8, 300, hw, lockOf('heroes') and ('나만의 영웅' .. lockOf('heroes')) or ('나만의 영웅 ' .. #(m.heroes or {})), { off = lockOf('heroes') ~= nil })
+  UI.button('sandbox', x, 334, hw, '샌드박스' .. (lockOf('sandbox') or ''), { off = lockOf('sandbox') ~= nil })
+  UI.button('store', x + hw + 8, 334, hw, '상점' .. (lockOf('store') or ''), { off = lockOf('store') ~= nil })
   UI.button('settings', x, 368, hw, '설정')
   UI.button('quit', x + hw + 8, 368, hw, '나가기')
   -- 기록: 밝은 그림 위라 어두운 띠를 깔고 쓴다

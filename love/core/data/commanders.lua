@@ -14,4 +14,14 @@ M.COMMANDERS = {
 M.CMD = {}
 for _, c in ipairs(M.COMMANDERS) do M.CMD[c.id] = c end
 
+-- 확장(이야기, docs/CAMPAIGN.md): 사령관마다 이름(person)을 붙이고, 주인공 리안을 더한다.
+-- 리안은 출정 준비에서만 고른다(COMMANDERS 목록에 넣지 않아 일일 도전·웹판 비교의 사령관 셋 뽑기는 그대로다)
+if require('core.extra').on then
+  local PERSON = { smith = '브론가', merchant = '피노', seer = '셀렌', drill = '하스크', twin = '루와 린', lord = '에드릭', recruiter = '모건', resonator = '이스카' }
+  for id, n in pairs(PERSON) do M.CMD[id].person = n end
+  M.CMD.rian = { id = 'rian', person = '리안', name = '문지기의 제자', desc = '처음으로 네 번째 아이템을 낀 유닛 하나는 아이템을 4개까지 낄 수 있다.' }
+end
+-- 화면에 쓰는 이름: 이름이 있으면 '이름 · 직책'
+function M.label(id) local c = M.CMD[id]; return c.person and (c.person .. ' · ' .. c.name) or c.name end
+
 return M

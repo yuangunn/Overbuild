@@ -20,6 +20,7 @@ local T = require 'core.data.traits'
 local EN = require 'core.data.enemies'
 local C = require 'core.data.commanders'
 local H = require 'core.data.heat'
+local Story = require 'core.story'
 local EV = require 'core.data.events'
 local floor, min, max, sin = math.floor, math.min, math.max, math.sin
 
@@ -101,6 +102,9 @@ local function ltxt(s, x, y, col, bold) return G.txt(s, x, y, 12, col or TXT, 1,
 
 -- ── 창 종류 (app.ts modal과 같은 순서)
 local shopPeek -- 아래 modalKind 뒤에 정의 (상인 창에서 '가방·판 보기' 중)
+-- 배속은 이야기에서 열린 것만 (2배속 서장, 4배속 5장). 예전 저장에 남은 배속이 잠겨 있으면 1배속
+local function canSpeed(v) return v == 1 or Story.feat(meta, v == 2 and 'speed2' or 'speed4') end
+local function curSpeed() return canSpeed(meta.speed) and meta.speed or 1 end
 local function modalKind(s)
   if battle or not s then return nil end
   if showSummary and s.last then return 'summary' end
@@ -134,7 +138,9 @@ function P.start(seed, s)
     Game.enter(seed)
     return
   end
-  meta = meta or (P.noSave and Meta.default() or Profile.get())
+  if not meta then
+    if P.noSave then meta = Meta.default(); meta.chapter = nil else meta = Profile.get() end -- 자동 진행·검사는 이야기 잠금 없이
+  end
   run = s or R.newRun(meta, seed)
   battle, arena, sel, showSummary, picking, cuts = nil, nil, {}, false, nil, {}
   anims, ghosts, synUp = {}, {}, {}
@@ -259,6 +265,8 @@ local function finishBattle()
   showSummary = true
   if run.over then
     earned = Meta.settle(meta, run)
+    local done, n = Story.advance(meta, run, H.heatOf(run.heat)) -- 이번 장의 목표를 이뤘으면 다음 장으로
+    if done then UI.toast(done.name .. ' 완료 — ' .. Story.unlockText(n), true) end
     if not P.noSave then Profile.save() end
   end
   after()
@@ -331,7 +339,7 @@ function P.act(r)
   if a == 'opt' or a == 'optClose' then return Settings.act(r) end
   if a == 'hintOk' or a == 'hintOff' then Hints.act(r); Sound.sfx('click'); return end
   if a == 'settings' then Settings.open = true; Sound.sfx('click'); return end
-  if a == 'speed' then meta.speed = v; Sound.sfx('click'); return end
+  if a == 'speed' then if canSpeed(v) then meta.speed = v end; Sound.sfx('click'); return end
   if a == 'skip' then if arena then arena:skip() end return end
   if battle then return end
   if a == 'peek' then peek = true; Sound.sfx('click'); return end
@@ -496,8 +504,8 @@ function P.keypressed(k)
   end
   if Settings.open then return end
   if battle then
-    if k == 's' then P.act({ act = 'skip' })
-    elseif k == '1' or k == '2' or k == '4' then meta.speed = tonumber(k) end
+    if k == 's' and Story.feat(meta, 'skip') then P.act({ act = 'skip' })
+    elseif (k == '1' or k == '2' or k == '4') and canSpeed(tonumber(k)) then meta.speed = tonumber(k) end
     return
   end
   if #cuts > 0 then table.remove(cuts, 1); return end
@@ -524,7 +532,7 @@ function P.update(dt)
   clock = clock + dt
   if not eventOpen() then UI.updateToasts(dt) end
   if arena then
-    arena:update(dt, meta.speed)
+    arena:update(dt, curSpeed())
     if arena.finished then finishBattle() end
   end
   if picking then
@@ -673,7 +681,7 @@ local function leftColumn(s)
   for _, id in ipairs(s.augments) do list[#list + 1] = { id, { 'a', id }, 'aug:' .. id } end
   for _, r in ipairs(R.activeRes(s)) do list[#list + 1] = { r.id, { 'r', r.id }, 'res:' .. r.id, true } end
   if #list == 0 then
-    txt('증강체는 ' .. R.AUG_ROUNDS[1] .. '라운드 뒤에', 12, y + 8, DIM, { bold = false, align = 'left' }); y = y + 22
+    txt(s.noAug and '증강체는 1장을 끝내면 열립니다' or ('증강체는 ' .. R.AUG_ROUNDS[1] .. '라운드 뒤에'), 12, y + 8, DIM, { bold = false, align = 'left' }); y = y + 22
   else
     for i, e in ipairs(list) do
       local ix, iy = 10 + ((i - 1) % 6) * 28, y + floor((i - 1) / 6) * 28
@@ -966,12 +974,13 @@ local function fightBlock(s)
   end
   -- 배속
   for i, v in ipairs({ 1, 2, 4 }) do
-    local on = meta.speed == v
+    local on = curSpeed() == v
     local bx = VW - 8 - (4 - i) * 34
     local key = 'speed:' .. v
-    G.color(on and GOLD or '#30346d', on and 0.9 or 0.8); lg.rectangle('fill', bx, SHOP_Y + 14, 32, 15)
-    txt(v .. 'x', bx + 16, SHOP_Y + 21, on and '#140c1c' or (UI.isHover(key) and TXT or DIM), { stroke = false })
-    UI.hit({ x = bx, y = SHOP_Y + 14, w = 32, h = 15, act = 'speed', arg = v, key = key })
+    local ok = canSpeed(v) -- 잠긴 배속은 흐리게, 누를 수 없게
+    G.color(on and GOLD or '#30346d', on and 0.9 or (ok and 0.8 or 0.3)); lg.rectangle('fill', bx, SHOP_Y + 14, 32, 15)
+    G.txt(v .. 'x', bx + 16, SHOP_Y + 21, 12, on and '#140c1c' or (UI.isHover(key) and TXT or DIM), ok and 1 or 0.35, { stroke = false })
+    if ok then UI.hit({ x = bx, y = SHOP_Y + 14, w = 32, h = 15, act = 'speed', arg = v, key = key }) end
   end
   local n = #R.boardOf(s)
   UI.frame(x, SHOP_Y + 60, 1.5)
@@ -1174,7 +1183,8 @@ local function drawDrag()
           for _, w in ipairs(u.items) do if w == v then had = true end end
           if not had and I.ITEM[v].from then made = v end
         end
-        if #nx > 3 then msg, col = '아이템은 3개까지', BAD
+        local cap = R.itemCap(run, u)
+        if #nx > cap then msg, col = '아이템은 ' .. cap .. '개까지', BAD
         elseif made then msg, col = '조합 → ' .. I.ITEM[made].name, GOLD
         else msg, col = '장착', TXT end
       end
@@ -1562,7 +1572,7 @@ local function endModal(s)
   ltxt(st, sx + 38, 176 + dy, GOLD)
   G.txt((heat > 0 and ('위험도 %d ×%.1f · '):format(heat, H.shardMult(heat)) or '') .. '보유 ' .. meta.shards, MW / 2, 196 + dy, SM, DIM, 1, { bold = false })
   local y = 230 + dy
-  if win and not s.endless then
+  if win and not s.endless and Story.feat(meta, 'endless') then
     UI.button('endless', MW / 2 - 90, y, 180, '무한 원정 계속', { red = true })
     G.para('이 빌드 그대로 16라운드부터. 적은 라운드마다 ×1.3 이상 강해지고 60초 안에 다 쓰러뜨려야 이깁니다.', MW / 2 - 200, y + 32, 400, SM, DIM, 1, { align = 'center', lead = 10 })
     y = y + 70
@@ -1573,7 +1583,7 @@ local function endModal(s)
   end
   UI.button('new', MW / 2 - 70, y, 140, '한 판 더!', { red = not win or s.endless ~= nil })
   if not P.noSave then -- 자동 진행은 타이틀·상점으로 나가지 않는다
-    UI.button('store', MW / 2 - 70 - 112, y, 104, '상점')
+    UI.button('store', MW / 2 - 70 - 112, y, 104, '상점', { off = not Story.feat(meta, 'store') })
     UI.button('title', MW / 2 + 78, y, 104, '타이틀')
   end
 end
@@ -1664,14 +1674,15 @@ local function battleHud()
   x = x + 6
   for _, id in ipairs(s.augments) do white(); Spr.icon(id, x + 8, cy, 16); x = x + 18 end
   for i, v in ipairs({ 1, 2, 4 }) do
-    local on = meta.speed == v
+    local on = curSpeed() == v
     local bx = VW - 236 + (i - 1) * 32
     local key = 'speed:' .. v
-    G.color(on and GOLD or '#30346d', 0.9); lg.rectangle('fill', bx, cy - 8, 30, 16)
-    G.txt(v .. 'x', bx + 15, cy, 12, on and '#140c1c' or (UI.isHover(key) and TXT or DIM), 1, { stroke = false })
-    UI.hit({ x = bx, y = cy - 8, w = 30, h = 16, act = 'speed', arg = v, key = key })
+    local ok = canSpeed(v)
+    G.color(on and GOLD or '#30346d', ok and 0.9 or 0.3); lg.rectangle('fill', bx, cy - 8, 30, 16)
+    G.txt(v .. 'x', bx + 15, cy, 12, on and '#140c1c' or (UI.isHover(key) and TXT or DIM), ok and 1 or 0.35, { stroke = false })
+    if ok then UI.hit({ x = bx, y = cy - 8, w = 30, h = 16, act = 'speed', arg = v, key = key }) end
   end
-  UI.button('skip', VW - 136, y + 1, 130, '결과 바로 보기 S')
+  if Story.feat(meta, 'skip') then UI.button('skip', VW - 136, y + 1, 130, '결과 바로 보기 S') end
 end
 
 -- ───────────────────────── 그리기

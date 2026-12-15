@@ -77,11 +77,13 @@ local STEPS = {
   [550] = function(s) s:shot('daily') end,
   [552] = function(s) s.cur = require 'ui.credits'; s.cur.enter(); for _ = 1, 5 do s.cur.act({ act = 'dawn' }) end end, -- 숨은 Platino까지
   [570] = function(s) s:shot('credits') end,
-  [572] = function(s) go(s, 'muster'); s.cur.act({ act = 'cmd', arg = 'smith' }) end, -- 출정 준비 (확장)
-  [590] = function(s) s:shot('muster') end,
-  [592] = function(s) s.cur.act({ act = 'edit' }); s.cur = require 'ui.deckedit'; s.cur.act({ act = 'tab', arg = 2 }); s.cur.act({ act = 'card', arg = s.cur and require('core.deck').owned(require('ui.profile').get())[14].id }) end,
-  [610] = function(s) s:shot('deckedit') end,
-  [612] = function(s) s.cur.act({ act = 'done' }); s.cur = require 'ui.muster'; s.cur.act({ act = 'go' }); s.cur = require 'ui.prep' end,
+  [572] = function(s) require('ui.profile').get().chapter = 0; go(s, 'muster') end, -- 출정 준비: 서장 (주인공만, 덱 편집·테마 잠김)
+  [585] = function(s) s:shot('muster0') end,
+  [587] = function(s) require('ui.profile').get().chapter = 9; go(s, 'muster'); s.cur.act({ act = 'cmd', arg = 'smith' }) end, -- 모두 열림
+  [600] = function(s) s:shot('muster') end,
+  [602] = function(s) s.cur.act({ act = 'edit' }); s.cur = require 'ui.deckedit'; s.cur.act({ act = 'tab', arg = 2 }); s.cur.act({ act = 'card', arg = s.cur and require('core.deck').owned(require('ui.profile').get())[14].id }) end,
+  [615] = function(s) s:shot('deckedit') end,
+  [617] = function(s) s.cur.act({ act = 'done' }); s.cur = require 'ui.muster'; s.cur.act({ act = 'go' }); s.cur = require 'ui.prep' end,
   [640] = function(s) s:shot('muster_go') end,
   [650] = function(s)
     love.keyboard.setTextInput(false)
