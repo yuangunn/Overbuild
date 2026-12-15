@@ -7,7 +7,7 @@ local UI = require 'ui.ui'
 local Sound = require 'ui.sound'
 local Profile = require 'ui.profile'
 
-local S = { open = false }
+local S = { open = false, mobile = love.system.getOS() == 'Android' or love.system.getOS() == 'iOS' }
 local VW, VH = 640, 360 -- 창은 640×360으로 짜고 1.5배로 화면(960×540) 전체에 놓는다
 local MX, MY, MS = 0, 0, 1.5 -- 640×360으로 짠 창을 1.5배로 화면 전체에
 local TXT, DIM, GOLD = '#deeed6', '#8595a1', '#dad45e'
@@ -34,6 +34,7 @@ function S.apply(window)
   local o = S.opt()
   Sound.bgmVol, Sound.sfxVol, Sound.set = o.bgm, o.sfx, o.set
   if not window then return end
+  if S.mobile then love.window.setFullscreen(true); return end -- 휴대폰: 늘 전체 화면 (창 크기·수직 동기화는 기기가 정한다)
   love.window.setVSync(o.vsync and 1 or 0) -- 끄면 화면 주사율보다 빨리 그린다 (끊김이 덜하지만 GPU를 더 쓴다)
   if o.full then
     love.window.setFullscreen(true, 'desktop')
@@ -106,10 +107,12 @@ end
 
 function S.panel()
   local o = S.opt()
-  K.panel(160, 10, 320, 340)
-  UI.hit({ x = 160, y = 10, w = 320, h = 340, key = 'optPanel' })
-  G.txt('설정', VW / 2, 38, 24, GOLD, 1)
-  local y = 58
+  local h = S.mobile and 244 or 340 -- 휴대폰은 창 크기·전체 화면·수직 동기화 세 줄(96)이 없다
+  local top = 10 + (340 - h) / 2
+  K.panel(160, top, 320, h)
+  UI.hit({ x = 160, y = top, w = 320, h = h, key = 'optPanel' })
+  G.txt('설정', VW / 2, top + 28, 24, GOLD, 1)
+  local y = top + 48
   volume(y, 'bgm', '배경음악'); y = y + 32
   volume(y, 'sfx', '효과음'); y = y + 34
   local function row(label, key, list, cur)
@@ -118,13 +121,15 @@ function S.panel()
     y = y + 32
   end
   row('효과음 종류', 'set', { { 'mix', '섞기' }, { 'retro', '레트로' }, { 'real', '실사' } }, o.set)
-  local mx = maxScale()
-  row('창 크기', 'scale', { { 0, '맞춤', off = o.full }, { 1, '1배', off = o.full }, { 2, '2배', off = o.full or mx < 2 } }, not o.full and o.scale)
-  row('전체 화면', 'full', { { true, '켬' }, { false, '끔' } }, o.full) -- 켜고 끄는 줄은 모두 켬·끔 순서
-  row('수직 동기화', 'vsync', { { true, '켬' }, { false, '끔' } }, o.vsync)
+  if not S.mobile then
+    local mx = maxScale()
+    row('창 크기', 'scale', { { 0, '맞춤', off = o.full }, { 1, '1배', off = o.full }, { 2, '2배', off = o.full or mx < 2 } }, not o.full and o.scale)
+    row('전체 화면', 'full', { { true, '켬' }, { false, '끔' } }, o.full) -- 켜고 끄는 줄은 모두 켬·끔 순서
+    row('수직 동기화', 'vsync', { { true, '켬' }, { false, '끔' } }, o.vsync)
+  end
   row('처음 안내', 'hints', { { true, '켬' }, { false, '끔' } }, o.hints)
   local ww, wh = love.window.getMode() -- 인자 목록 가운데에 두면 첫 값만 넘어간다
-  G.txt(('창 %d×%d · Esc 설정 · F11 전체 화면 · v%s'):format(ww, wh, require('version')), VW / 2, y + 4, 8, DIM, 1, { bold = false })
+  G.txt(S.mobile and ('v%s'):format(require('version')) or ('창 %d×%d · Esc 설정 · F11 전체 화면 · v%s'):format(ww, wh, require('version')), VW / 2, y + 4, 8, DIM, 1, { bold = false })
   UI.button('optClose', VW / 2 - 50, y + 16, 100, '닫기')
 end
 

@@ -775,7 +775,8 @@ function P:background()
     -- 배경 그림(게임 화면 1:1)을 전장 가운데에 맞추고 진영 칸은 선으로
     local k = 1
     lg.draw(self.bg, W / 2 * s - self.bg:getWidth() * k / 2, H / 2 * s - self.bg:getHeight() * k / 2, 0, k, k)
-    for side = 0, 1 do
+    if B.HEX then self:hexGrid() end
+    for side = 0, B.HEX and -1 or 1 do
       color(side == 1 and '#d04648' or '#597dce', 0.35)
       for c2 = 0, 2 do
         for row = 0, 3 do
@@ -788,12 +789,33 @@ function P:background()
     end
   else
     lg.draw(M.zoneFloor(self.zoneI), -PAD_X / 2 * s, -PAD_Y / 2 * s, 0, s / 32, s / 32)
+    if B.HEX then self:hexGrid() end
   end
   if z.crack ~= '' and self.zoneI >= 2 then
     lg.setBlendMode('add')
     color(z.crack, (0.25 + 0.15 * sin(self.clock * (self.zoneI == 3 and 3 or 1.5))) * 0x33 / 255)
     G.radial(G.glow, W / 2 * s, H * 0.6 * s, W * 0.5 * s)
     lg.setBlendMode('alpha')
+  end
+end
+
+-- 확장: 육각 칸. 진영 배치 칸은 진영 색 테두리와 옅은 바닥, 가운데 칸은 흐린 테두리만
+local HEXV = {}
+for i = 0, 5 do local a = math.pi / 6 + i * math.pi / 3; HEXV[#HEXV + 1] = { cos(a), sin(a) } end
+function P:hexGrid()
+  local s = self.s
+  local r = s / math.sqrt(3) - 2 -- 꼭짓점까지 (이웃 칸과 2px 띄운다)
+  lg.setLineStyle('rough')
+  for _, id in ipairs(B.HIDS) do
+    local h = B.HX[id]
+    local z = B.hexZone(id)
+    local cx, cy = h.x * s, h.y * s
+    local v = {}
+    for _, d in ipairs(HEXV) do v[#v + 1] = round(cx + d[1] * r); v[#v + 1] = round(cy + d[2] * r) end
+    local col = z == 0 and '#597dce' or z == 1 and '#d04648' or '#deeed6'
+    if z then color(col, 0.08); lg.polygon('fill', v) end
+    color(col, z and 0.5 or 0.2)
+    lg.polygon('line', v)
   end
 end
 

@@ -406,7 +406,7 @@ end
 
 local TIERS = { 1, 2, 3 }
 M.OWNED_BIAS = 0.3
-M.ENEMY_SCALE = 0.82
+M.ENEMY_SCALE = 0.78 -- 확장: 0.82에서. 육각 칸 전투로 클리어율이 약 4%p 내려간 만큼 (docs/EXPANSION.md)
 M.NOTHEME_SCALE = 0.8 -- 덱 원정에 테마가 없으면 적을 더 낮춘다 (봇: 처음 덱 46.5% → 64.5%, 테마가 있으면 약 80%. love/test/decks.lua)
 M.THEME_SLOT = 0.5
 if EXTRA then -- 확장: 1~5골드, 레벨 9까지 (docs/EXPANSION.md 2절)

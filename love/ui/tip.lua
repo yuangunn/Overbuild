@@ -10,6 +10,7 @@ local U = require 'core.data.units'
 local A = require 'core.data.augments'
 local I = require 'core.data.items'
 local T = require 'core.data.traits'
+local WISH = (love.system.getOS() == 'Android' or love.system.getOS() == 'iOS') and '두 손가락으로 누르기' or '오른쪽 클릭' -- 찜 하는 법
 local EN = require 'core.data.enemies'
 local C = require 'core.data.commanders'
 local H = require 'core.data.heat'
@@ -71,7 +72,7 @@ function M.rows(key, run, meta)
     end
     -- 낀 아이템은 이름만 (설명까지 쓰면 셋이면 창이 화면을 넘는다 — 자세한 건 아이템 칸에 올려서)
     for _, it in ipairs(u.items) do extra[#extra + 1] = { t = 'p', s = I.ITEM[it].name, icon = it, c = '#dad45e' } end
-    extra[#extra + 1] = { t = 'p', s = ('판매 %d골드 · 눌러서 고르기 · 끌어서 옮기기 · 오른쪽 클릭: 찜'):format(R.sellValue(u)), c = DIM }
+    extra[#extra + 1] = { t = 'p', s = ('판매 %d골드 · 눌러서 고르기 · 끌어서 옮기기 · %s: 찜'):format(R.sellValue(u), WISH), c = DIM }
     return unitRows(U.UNIT[u.tpl], u.star, extra, R.evoOf(u) ~= nil)
   end
   if k == 'n' then -- 샌드박스 팔레트: 아군·적 틀
@@ -97,7 +98,7 @@ function M.rows(key, run, meta)
     if key[3] then rows = unitRows(U.UNIT[v], key[3], { { t = 'p', s = '눌러서 영입', c = DIM } }) -- 전리품 영입 카드: { 't', 틀, 성급 }
     else
       local full = run and not R.canAdd(run, v)
-      rows = unitRows(U.UNIT[v], 1, { { t = 'p', s = (full and '자리가 없습니다 — 대기석 유닛을 상점으로 끌어 판매' or '눌러서 구매') .. ' · 오른쪽 클릭: 찜', c = full and BAD or DIM } })
+      rows = unitRows(U.UNIT[v], 1, { { t = 'p', s = (full and '자리가 없습니다 — 대기석 유닛을 상점으로 끌어 판매' or '눌러서 구매') .. ' · ' .. WISH .. ': 찜', c = full and BAD or DIM } })
     end
     if Spr.card(v, true) then table.insert(rows, 1, { t = 'art', id = v }) end -- 상점·영입: 맨 위에 카드 일러스트 배너
     return rows

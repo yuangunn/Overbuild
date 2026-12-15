@@ -41,6 +41,11 @@ local TOP = 26
 local PW, PH = 84, 64                 -- 판 칸 (가로·세로)
 local BX, BY = 214, 46                -- 아군 칸 왼쪽 위 (3열 × 4행)
 local EX = 600                        -- 적 칸 (전투 화면처럼 오른쪽)
+-- 육각 판 (전투 칸과 같은 모양, core/battle.lua): 칸 너비 HW, 줄 간격 HR, 육각 높이 HH. 예전 네모 판(3×PW · 4×PH) 자리 가운데에 놓는다.
+-- 아군은 홀수 줄이 반 칸 오른쪽(전열 쪽), 적은 짝수 줄이 반 칸 오른쪽 (전투 칸에서 좌우 대칭)
+local HW, HR = 72, 58
+local HH = HR * 4 / 3
+local HBY = BY + (4 * PH - (3 * HR + HH)) / 2
 local MID_X, MID_W = BX + 3 * PW + 6, EX - BX - 3 * PW - 12 -- 판 사이: 웨이브 설명
 local BENCH_X, BENCH_FEET, BENCH_STEP = 216, 384, 72 -- 대기석 발판 8개 (발밑 y)
 local SHOP_Y = 408                    -- 상점 카드 (100×128)
@@ -768,7 +773,26 @@ local function itemHits()
   itemTips = {}
 end
 
-local function unitToken(u, x, y, w, h, side, dragging)
+-- 칸 번호 → 육각 가운데
+local function cellCenter(cell, side)
+  local c, r = floor(cell / R.ROWS), cell % R.ROWS
+  local shift = (side == 0) == (r % 2 == 1) and HW / 2 or 0
+  return (side == 0 and BX or EX) + c * HW + HW / 2 + shift, HBY + HH / 2 + r * HR
+end
+-- 누르는 영역: 육각 가운데 띠 (줄마다 반 칸 어긋나 벽돌처럼 빈틈없이 맞물린다)
+local function cellBox(cell, side)
+  local cx, cy = cellCenter(cell, side)
+  return cx - HW / 2, cy - HR / 2, HW, HR
+end
+-- 유닛을 그릴 상자 (발밑 = 가운데보다 조금 아래)
+local function tokenBox(cx, cy) return cx - HW / 2, cy - 36, HW, HR end
+local function hexPts(cx, cy, inset)
+  local w, h = HW / 2 - inset, HH / 2 - inset
+  return { cx, cy - h, cx + w, cy - h / 2, cx + w, cy + h / 2, cx, cy + h, cx - w, cy + h / 2, cx - w, cy - h / 2 }
+end
+
+-- hex = { 가운데 x, y }: 판 위 유닛이면 고른 표시·폭주 경고를 육각으로
+local function unitToken(u, x, y, w, h, side, dragging, hex)
   local t = U.UNIT[u.tpl]
   local cx, feet = x + w / 2, y + h - 5
   local col = G.STAR_C[u.star]
@@ -777,7 +801,10 @@ local function unitToken(u, x, y, w, h, side, dragging)
   if a and a.k == 'appear' then sc = max(0.2, min(1, 1 + 2.7 * (a.t / 0.25 - 1) ^ 3 + 1.7 * (a.t / 0.25 - 1) ^ 2)) end
   if a and a.k == 'merge' then sc = 1 + 0.25 * max(0, 1 - a.t / 0.35) end
   local isSel = sel.unit == u.id
-  if isSel then G.color(GOLD, 0.25 + 0.15 * sin(clock * 8)); lg.rectangle('fill', x + 2, y + 2, w - 4, h - 4) end
+  if isSel then
+    G.color(GOLD, 0.25 + 0.15 * sin(clock * 8))
+    if hex then lg.polygon('fill', hexPts(hex[1], hex[2], 3)) else lg.rectangle('fill', x + 2, y + 2, w - 4, h - 4) end
+  end
   if u.star == 3 then lg.setBlendMode('add'); G.color(col, 0.22 + 0.08 * sin(clock * 3)); G.radial(G.glow, cx, feet - 2, 20); lg.setBlendMode('alpha') end
   G.color(col, 0.22); lg.ellipse('fill', cx, feet, 15, 5)
   G.color(col, dragging and 0.4 or 0.9); lg.setLineWidth(u.star >= 2 and 2 or 1); lg.ellipse('line', cx, feet, 15, 5); lg.setLineWidth(1)
@@ -793,7 +820,11 @@ local function unitToken(u, x, y, w, h, side, dragging)
   if u.star >= 2 then G.pips(u.star, x + 6, y + 6, col, 1, dragging and 0.4 or 1) end
   local ov = R.overOf(u)
   if ov > 0 and run and not run.sandbox then -- 오버빌드: 오른쪽 위 꺾쇠, 폭주 확률이 높으면 붉게 깜박인다
-    if R.overRisk(run, ov) >= 0.36 then lg.setBlendMode('add'); G.color('#ff4040', 0.12 + 0.1 * sin(clock * 6)); lg.rectangle('fill', x + 3, y + 3, w - 6, h - 6); lg.setBlendMode('alpha') end
+    if R.overRisk(run, ov) >= 0.36 then
+      lg.setBlendMode('add'); G.color('#ff4040', 0.12 + 0.1 * sin(clock * 6))
+      if hex then lg.polygon('fill', hexPts(hex[1], hex[2], 4)) else lg.rectangle('fill', x + 3, y + 3, w - 6, h - 6) end
+      lg.setBlendMode('alpha')
+    end
     overIcon(x + w - 10, y + 14, ov, dragging and 0.4 or 1)
   end
   for k, it in ipairs(u.items) do -- 낀 아이템: 올리면 그 아이템 설명창 (누르기·끌기는 유닛 그대로)
@@ -824,31 +855,36 @@ local function board(s)
   local dragItem = drag and drag[1] == 'item'
   local slots, n = R.slotsOf(s), #R.boardOf(s)
   -- 아군 칸: 바닥에 옅은 칸 선 (끌 때 진하게)
+  lg.setLineStyle('rough')
   for cell = 0, 11 do
-    local c, r = floor(cell / R.ROWS), cell % R.ROWS
-    local x, y = BX + c * PW, BY + r * PH
+    local cx, cy = cellCenter(cell, 0)
     local hov = (dragUnit or sel.unit) and UI.isHover('cell:' .. cell)
-    G.color('#597dce', hov and 0.35 or (dragUnit and 0.16 or 0.07)); lg.rectangle('fill', x + 1, y + 1, PW - 2, PH - 2)
-    G.color('#597dce', dragUnit and 0.6 or 0.35); lg.rectangle('line', x + 1.5, y + 1.5, PW - 3, PH - 3)
-    UI.hit({ x = x, y = y, w = PW, h = PH, act = 'cell', arg = cell, drop = 'cell', key = 'cell:' .. cell })
+    G.color('#597dce', hov and 0.35 or (dragUnit and 0.16 or 0.07)); lg.polygon('fill', hexPts(cx, cy, 1.5))
+    G.color('#597dce', dragUnit and 0.6 or 0.35); lg.polygon('line', hexPts(cx, cy, 1.5))
+    local x, y, w, h = cellBox(cell, 0)
+    UI.hit({ x = x, y = y, w = w, h = h, act = 'cell', arg = cell, drop = 'cell', key = 'cell:' .. cell })
   end
-  for _, u in ipairs(s.units) do
-    if u.pos ~= nil then
-      local c, r = floor(u.pos / R.ROWS), u.pos % R.ROWS
-      local x, y = BX + c * PW, BY + r * PH
-      unitToken(u, x, y, PW, PH, 0, drag and drag[2] == u.id and dragUnit)
-      if dragItem then G.color(GOLD, 0.6 + 0.3 * sin(clock * 6)); lg.rectangle('line', x + 2.5, y + 2.5, PW - 5, PH - 5) end
-      UI.hit({ x = x, y = y, w = PW, h = PH, act = 'unit', arg = u.id, drop = 'unit', tip = { 'u', u.id }, drag = { 'unit', u.id }, key = 'unit:' .. u.id })
-      itemHits()
-    end
+  -- 아래 줄이 위 줄 유닛 머리를 덮도록 줄 차례로 그린다
+  local onBoard = {}
+  for _, u in ipairs(s.units) do if u.pos ~= nil then onBoard[#onBoard + 1] = u end end
+  table.sort(onBoard, function(a, b) return a.pos % R.ROWS < b.pos % R.ROWS or (a.pos % R.ROWS == b.pos % R.ROWS and a.pos < b.pos) end)
+  for _, u in ipairs(onBoard) do
+    local cx, cy = cellCenter(u.pos, 0)
+    local x, y, w, h = tokenBox(cx, cy)
+    unitToken(u, x, y, w, h, 0, drag and drag[2] == u.id and dragUnit, { cx, cy })
+    if dragItem then G.color(GOLD, 0.6 + 0.3 * sin(clock * 6)); lg.polygon('line', hexPts(cx, cy, 3)) end
+    local bx, by, bw, bh = cellBox(u.pos, 0)
+    UI.hit({ x = bx, y = by, w = bw, h = bh, act = 'unit', arg = u.id, drop = 'unit', tip = { 'u', u.id }, drag = { 'unit', u.id }, key = 'unit:' .. u.id })
+    itemHits()
   end
   -- 적 칸 (이번 적 미리 보기)
   for cell = 0, 11 do
-    local c, r = floor(cell / R.ROWS), cell % R.ROWS
+    local cx, cy = cellCenter(cell, 1)
     local hov = s.sandbox and brush and UI.isHover('ecell:' .. cell)
-    G.color('#d04648', hov and 0.3 or 0.05); lg.rectangle('fill', EX + c * PW + 1, BY + r * PH + 1, PW - 2, PH - 2)
-    G.color('#d04648', s.sandbox and brush and 0.6 or 0.3); lg.rectangle('line', EX + c * PW + 1.5, BY + r * PH + 1.5, PW - 3, PH - 3)
-    if s.sandbox then UI.hit({ x = EX + c * PW, y = BY + r * PH, w = PW, h = PH, act = 'ecell', arg = cell, key = 'ecell:' .. cell }) end
+    G.color('#d04648', hov and 0.3 or 0.05); lg.polygon('fill', hexPts(cx, cy, 1.5))
+    G.color('#d04648', s.sandbox and brush and 0.6 or 0.3); lg.polygon('line', hexPts(cx, cy, 1.5))
+    local x, y, w, h = cellBox(cell, 1)
+    if s.sandbox then UI.hit({ x = x, y = y, w = w, h = h, act = 'ecell', arg = cell, key = 'ecell:' .. cell }) end
   end
   local order = {}
   for i, sp in ipairs(s.wave.spawns) do order[#order + 1] = { i = i, sp = sp } end
@@ -857,9 +893,9 @@ local function board(s)
     local sp = o.sp
     local t = R.tplOf(sp.tpl)
     if t then
-      local c, r = floor(sp.cell / R.ROWS), sp.cell % R.ROWS
-      local x, y = EX + c * PW, BY + r * PH
-      local cx, feet = x + PW / 2, y + PH - 5
+      local hx, hy = cellCenter(sp.cell, 1)
+      local x, y, w, h = tokenBox(hx, hy)
+      local cx, feet = hx, y + h - 5
       local aff = sp.aff and EN.AFFIX[sp.aff]
       if aff or t.flee then lg.setBlendMode('add'); G.color(aff and aff.color or GOLD, 0.35); G.radial(G.glow, cx, feet - 24, 30); lg.setBlendMode('alpha') end
       G.color('#000000', 0.4); lg.ellipse('fill', cx, feet, 16, 5)
@@ -867,8 +903,9 @@ local function board(s)
       white()
       Spr.draw(t.id, floor(clock * 2.2 + o.i * 0.37) % 2, cx, feet, sprSize(t.id), Spr.flipFor(t.id, 1))
       if s.wave.echo then G.color('#4a1a78', 0.35); Spr.draw(t.id, floor(clock * 2.2 + o.i * 0.37) % 2, cx, feet, sprSize(t.id), Spr.flipFor(t.id, 1), 1, 1, true) end -- 심연에 물든 기록
-      if (sp.star or 1) > 1 then G.pips(sp.star, x + PW - 6, y + 6, G.STAR_C[sp.star], -1) end
-      UI.hit({ x = x, y = y, w = PW, h = PH, tip = { 'e', o.i }, key = 'enemy:' .. o.i, act = s.sandbox and 'ecell' or nil, arg = sp.cell })
+      if (sp.star or 1) > 1 then G.pips(sp.star, x + w - 6, y + 6, G.STAR_C[sp.star], -1) end
+      local bx, by, bw, bh = cellBox(sp.cell, 1)
+      UI.hit({ x = bx, y = by, w = bw, h = bh, tip = { 'e', o.i }, key = 'enemy:' .. o.i, act = s.sandbox and 'ecell' or nil, arg = sp.cell })
     end
   end
   -- 판 사이: 다음 적 · 웨이브 설명 · 빈 칸 (고르기 창이 떠 있으면 그리지 않는다: 금색 글이 어두운 막 너머로 비쳐 창 글과 섞인다)

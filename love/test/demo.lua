@@ -12,6 +12,12 @@ local M = {}
 local ALL = {}
 for i, u in ipairs(Meta.UNLOCKS) do ALL[i] = u.id end
 
+M.SUMMON = { -- id, 별, 칸(열*4+줄), 아이템
+  { 'paladin', 2, 9, { 'helm' } }, { 'necromancer', 2, 6, { 'wellspring', 'crystal' } }, { 'bonepriest', 2, 4, { 'wellspring' } },
+  { 'spiderqueen', 2, 7, { 'wellspring' } }, { 'beastmaster', 2, 5, { 'crystal' } }, { 'pharaoh', 2, 1, { 'wellspring', 'crystal' } },
+  { 'krakenlord', 2, 2, { 'wellspring' } }, { 'sprout', 2, 0, {} },
+}
+
 function M.zoneOf(s)
   local boss = s.wave.kind == 'boss'
   for _, sp in ipairs(s.wave.spawns) do if EN.ENEMIES[sp.tpl] and EN.ENEMIES[sp.tpl].boss then boss = true end end
@@ -53,6 +59,11 @@ function M.build(seed, round, opts)
   for i, u in ipairs(team) do s.units[i] = { id = i, tpl = u.tpl.id, star = u.star, items = u.items, pos = cells[i], bonus = 0 } end
   s.nextId = n + 1
   s.bonusSlots = max(0, n - (R.levelOf(s.xp).lv + 2))
+  if opts.team and opts.team[1] == 'summon' then -- 소환 난사: 소환사 6명·강령술사·성기사 + 마나 폭주·끝없는 샘·마나 수정 (love/test/crowd.lua)
+    s.units = {}
+    for i, u in ipairs(M.SUMMON) do s.units[i] = { id = i, tpl = u[1], star = u[2], pos = u[3], items = u[4], bonus = 0 } end
+    s.nextId, s.augments, s.bonusSlots = #M.SUMMON + 1, { 'manasurge' }, 8
+  end
   local res = {}
   for _, x in ipairs(R.activeRes(s)) do res[#res + 1] = { id = x.id, name = x.name, ids = { x.pair[1], x.pair[2], x.id } } end
   return s, res

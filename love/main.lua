@@ -272,8 +272,33 @@ end
 
 local function toView(x, y) return (x - view.x) / view.k, (y - view.y) / view.k end
 function love.mousemoved(x, y) if Game and not auto then Game.mousemoved(toView(x, y)) end end
-function love.mousepressed(x, y, b) if Game and not auto then local vx, vy = toView(x, y); Game.mousepressed(vx, vy, b) end end
-function love.mousereleased(x, y, b) if Game and not auto then local vx, vy = toView(x, y); Game.mousereleased(vx, vy, b) end end
+-- 휴대폰(터치): 0.5초 넘게 제자리에서 누르면 설명창만 보고, 손을 떼도 누른 것으로 치지 않는다.
+-- 손을 떼면 그 자리를 마우스가 올라간 곳으로 치지 않는다 (설명창이 남아 판을 가리지 않게)
+local touch -- { 누른 시각, 가상 x, y, cancel = 두 손가락으로 찜을 했다 }
+function love.mousepressed(x, y, b, istouch)
+  if Game and not auto then
+    local vx, vy = toView(x, y)
+    touch = istouch and { love.timer.getTime(), vx, vy } or nil
+    Game.mousepressed(vx, vy, b)
+  end
+end
+function love.mousereleased(x, y, b, istouch)
+  if Game and not auto then
+    local vx, vy = toView(x, y)
+    local t = touch
+    if istouch and t and (t.cancel or (love.timer.getTime() - t[1] >= 0.5 and (vx - t[2]) ^ 2 + (vy - t[3]) ^ 2 <= 16)) then vx, vy = -1000, -1000 end
+    Game.mousereleased(vx, vy, b)
+    if istouch then touch = nil; Game.mousemoved(-1000, -1000) end
+  end
+end
+-- 휴대폰: 두 손가락으로 누르면 첫 손가락 자리를 오른쪽 클릭 (찜). 첫 손가락을 뗄 때는 누른 것으로 치지 않는다
+function love.touchpressed()
+  local ids = love.touch.getTouches()
+  if #ids == 2 and touch and Game and not auto then
+    touch.cancel = true
+    Game.mousepressed(touch[2], touch[3], 2)
+  end
+end
 
 function love.textinput(t) if Game and Game.textinput and not auto then Game.textinput(t) end end
 function love.textedited(t) if Game and Game.textedited and not auto then Game.textedited(t) end end

@@ -1,6 +1,7 @@
 -- 전투 시뮬레이션: src/core/battle.ts를 그대로 옮긴 것. 같은 시드·같은 편성이면 TS판과 결과가 비트 단위로 같다 (love/test/parity.lua).
 -- 진영(side)은 0·1 그대로, 배열은 1부터. 계산 순서도 TS와 같게 둔다 (a += b + c 는 a + (b + c)).
 local R = require 'core.rng'
+local EXTRA = require('core.extra').on -- LÖVE판 확장: 육각 칸 전투·소환 보충과 강화 (웹판 비교 검사는 끈다)
 local hypot = R.hypot
 local min, max, floor, abs, huge = math.min, math.max, math.floor, math.abs, math.huge
 
@@ -8,6 +9,48 @@ local M = {}
 M.W, M.H, M.STEP, M.ROWS = 9, 4, 1 / 60, 4
 M.STAR_MULT = { 1, 1.8, 3.24 }
 local MAX_T, OVERTIME_T, START_T, CAP = 60, 30, 0.5, 36
+local SUMMON_CAP = 10 -- 확장: 한 진영에 함께 있을 수 있는 소환물 수
+
+-- ── 확장: 육각 칸
+-- 뾰족한 위 육각형, 홀수 줄이 반 칸 오른쪽(odd-r). 이웃 칸 중심 거리 1, 줄 간격 √3/2.
+-- 줄 0~3, 짝수 줄 0~8열·홀수 줄 0~7열이라 가운데(x=4.6)를 기준으로 좌우가 똑같다.
+-- 배치 칸 번호(열*4+줄, 진영마다 3열)는 웹판과 같고, 아군 열 c는 칸 열 c, 적 열 c(0=전열)는 6+c-(줄%2).
+local HEX = EXTRA
+local HX, HN, HD, IDS = {}, {}, {}, {} -- 칸 id → {x, y, c, r} / 이웃 id들 / {id → 걸음 수} / id 목록(차례가 정해진)
+local function hid(c, r) return r * 9 + c + 1 end
+if HEX then
+  local S3 = math.sqrt(3) / 2
+  M.W, M.H = 9.2, 1.2 + 3 * S3
+  for r = 0, 3 do
+    for c = 0, r % 2 == 1 and 7 or 8 do
+      local id = hid(c, r)
+      HX[id] = { x = 0.6 + c + 0.5 * (r % 2), y = 0.6 + r * S3, c = c, r = r }
+      IDS[#IDS + 1] = id
+    end
+  end
+  for _, a in ipairs(IDS) do
+    local ha = HX[a]
+    local qa = ha.c - (ha.r - ha.r % 2) / 2
+    HN[a], HD[a] = {}, {}
+    for _, b in ipairs(IDS) do
+      local hb = HX[b]
+      local dq, dr = hb.c - (hb.r - hb.r % 2) / 2 - qa, hb.r - ha.r
+      local d = (abs(dq) + abs(dr) + abs(dq + dr)) / 2
+      HD[a][b] = d
+      if d == 1 then HN[a][#HN[a] + 1] = b end
+    end
+  end
+end
+M.HEX, M.HX, M.HIDS = HEX, HX, IDS
+-- 사거리(칸): 1.5는 2칸 (창)
+local function reachOf(f) return max(1, floor(f.range + 0.5)) end
+-- 두 유닛 사이 걸음 수 (확장 칸 전투에서만)
+function M.hexDist(a, b) return HD[a.cell][b.cell] end
+-- 칸 id가 어느 진영 배치 칸인가: 0 아군 · 1 적 · nil 가운데
+function M.hexZone(id)
+  local h = HX[id]
+  if h.c <= 2 then return 0 elseif h.c >= 6 - h.r % 2 then return 1 end
+end
 local W, H = M.W, M.H
 
 local function clamp(v, a, b) return max(a, min(b, v)) end
@@ -38,6 +81,11 @@ end
 -- 칸 번호 → 좌표. 플레이어 col 0 = 후열(왼쪽), 적 col 0 = 전열. (run.ts cellXY)
 function M.cellXY(cell, side)
   local c = floor(cell / M.ROWS)
+  if HEX then
+    local r = cell % M.ROWS
+    local h = HX[hid(side == 0 and c or 6 + c - r % 2, r)]
+    return h.x, h.y
+  end
   return side == 0 and 0.7 + c or 6.3 + c, 0.5 + cell % M.ROWS
 end
 
@@ -69,7 +117,7 @@ M.Battle = Battle
 function M.new(mods, seed, slots)
   return setmetatable({
     t = 0, fighters = {}, fx = {}, keepFx = false, counts = {}, maxHit = 0, done = false, win = false,
-    mods = mods, slots = slots or 8, limit = 0, q = {}, rng = R.mkRng(seed), uid = 1, seen = {},
+    mods = mods, slots = slots or 8, limit = 0, q = {}, rng = R.mkRng(seed), uid = 1, seen = {}, occ = {},
   }, Battle)
 end
 
@@ -80,7 +128,36 @@ function Battle:add(tpl, star, side, x, y, mult)
   f.uid = self.uid
   self.uid = self.uid + 1
   self.fighters[#self.fighters + 1] = f
+  if HEX then -- 놓인 자리에서 가장 가까운 빈 칸에 선다
+    self:occupy(f, self:freeCell(x, y, f))
+    f.x, f.y = HX[f.cell].x, HX[f.cell].y
+  end
   return f
+end
+
+-- ── 확장: 칸 차지
+-- occ[id] = 그 칸에 선(또는 걸어 들어가는) 유닛. 죽은 유닛이 남아 있어도 빈 칸으로 친다
+function Battle:occupy(f, id)
+  if f.cell and self.occ[f.cell] == f then self.occ[f.cell] = nil end
+  f.cell = id
+  self.occ[id] = f
+end
+function Battle:isFree(id, f)
+  local o = self.occ[id]
+  return not o or not o.alive or o == f
+end
+-- (x, y)에서 가장 가까운 빈 칸 (f 자신이 선 칸은 빈 칸으로 친다). 없으면 nil
+function Battle:freeCell(x, y, f)
+  local best, bd
+  for _, id in ipairs(IDS) do
+    if self:isFree(id, f) then
+      local h = HX[id]
+      local dx, dy = h.x - x, h.y - y
+      local d = dx * dx + dy * dy -- ^2는 LuaJIT가 번역 전후로 pow·곱셈을 오가 마지막 자리가 달라진다 (같은 시드가 다른 전투가 된다)
+      if not bd or d < bd then best, bd = id, d end
+    end
+  end
+  return best
 end
 
 function Battle:start()
@@ -114,7 +191,7 @@ function Battle:step(dt)
     local f = self.fighters[i]
     if f.alive then self:tick(f, dt) end
   end
-  self:separate()
+  if HEX then self:settle(dt) else self:separate() end
   local a0, a1 = false, false
   for _, f in ipairs(self.fighters) do
     if f.alive then if f.side == 0 then a0 = true else a1 = true end end
@@ -139,6 +216,7 @@ function Battle:tick(f, dt)
   if f.cd > 0 then f.cd = f.cd - dt end
   if f.maxMana > 0 and f.mana >= f.maxMana then self:cast(f); return end
   if f.tpl.flee then self:flee(f, dt); return end
+  if HEX then return self:hexTick(f, dt) end
   local need = not (f.target and f.target.alive)
   if not need then
     f.retarget = f.retarget - dt
@@ -181,6 +259,18 @@ function Battle:flee(f, dt)
   end
   local e = self:nearest(f.x, f.y, 1 - f.side)
   if not e then return end
+  if HEX then -- 확장: 가장 가까운 적에게서 더 먼 이웃 빈 칸으로 한 칸씩
+    if f.mv then return end
+    local best, bd = nil, dist(e, HX[f.cell].x, HX[f.cell].y)
+    for _, n in ipairs(HN[f.cell]) do
+      if self:isFree(n, f) then
+        local d = dist(e, HX[n].x, HX[n].y)
+        if d > bd then best, bd = n, d end
+      end
+    end
+    if best then self:occupy(f, best); f.mv = 'walk' end
+    return
+  end
   local d = max(0.01, dist(e, f.x, f.y))
   local sp = f.speed * (f.slowT > 0 and 0.6 or 1) * dt
   f.x = f.x + ((f.x - e.x) / d) * sp
@@ -222,7 +312,11 @@ function Battle:recast(f, info)
   local tag = info.echo and '↻ ' or info.ring and '↺ ' or ''
   self:emit({ k = 'cast', uid = f.uid, copy = tag ~= '' })
   self:emit({ k = 'text', x = f.x, y = f.y - f.size * 0.95, text = tag .. f.tpl.skillName, color = tag ~= '' and '#ffd166' or '#c9b6ff' })
+  local prev = self.caster
+  self.caster, f.st.cn = f, 0 -- 확장: 이번 시전에서 부른 소환물 수 (summon이 센다)
   f.tpl.skill(self, f)
+  self.caster = prev
+  if f.st.cn > 0 and not f.st.mq then f.st.mq = f.st.cn end -- 처음 부른 수가 이 시전자의 소환물 정원
   f.st.casts = (f.st.casts or 0) + 1
   call(self.mods[f.side], 'onCast', self, f, info)
   call(f.own, 'onCast', self, f, info)
@@ -314,16 +408,49 @@ function Battle:heal(f, v)
 end
 
 function Battle:summon(side, tpl, x, y, stats)
-  if #self:alive(side) >= CAP then return nil end
+  local o, mine
+  if EXTRA then
+    -- 확장: 빈 칸이 있어야 부르고, 진영 소환물은 SUMMON_CAP까지. 시전자는 처음 부른 수(정원)만큼만 거느리고,
+    -- 정원이 차 있거나 부를 수 없으면 그 힘으로 거느린 소환물(없으면 진영의 소환물)을 강화한다
+    o = self.caster
+    if o and o.side ~= side then o = nil end
+    mine = {}
+    local all, n = {}, 0
+    for _, g in ipairs(self.fighters) do
+      if g.alive and g.side == side and g.summoned then
+        all[#all + 1] = g
+        if o and g.master == o then mine[#mine + 1] = g end
+      end
+    end
+    local full = #all >= SUMMON_CAP or (o and o.st.mq and #mine >= o.st.mq)
+    local cell = not full and self:freeCell(x, y)
+    if not cell then
+      if o then self:empower(o, #mine > 0 and mine or all) end
+      return nil
+    end
+  elseif #self:alive(side) >= CAP then return nil end
   local sx = clamp(x + (self:r() - 0.5) * 0.4, 0.3, W - 0.3)
   local sy = clamp(y + (self:r() - 0.5) * 0.4, 0.3, H - 0.3)
   local f = self:add(tpl, 1, side, sx, sy)
+  if o then f.master = o; o.st.cn = (o.st.cn or 0) + 1 end
   if stats then for k, v in pairs(stats) do f[k] = v end end
   f.hp = f.maxHp
   f.summoned = true
   f.cd = 0.3
   self:emit({ k = 'spawn', uid = f.uid })
   return f
+end
+
+-- 확장: 소환물 하나를 강화 (돌아가며). 체력을 채우고 체력·공격 +25%, 네 번까지는 몸집도 조금 커진다
+function Battle:empower(o, list)
+  if #list == 0 then return end
+  o.st.ei = (o.st.ei or 0) % #list + 1
+  local m = list[o.st.ei]
+  m.maxHp, m.atk = m.maxHp * 1.25, m.atk * 1.25
+  m.hp = m.maxHp
+  m.st.lv = (m.st.lv or 0) + 1
+  if m.st.lv <= 4 then m.size = m.size * 1.08 end
+  self:label(m, '강화!', '#c9b6ff')
 end
 
 function Battle:later(t, fn) self.q[#self.q + 1] = { t = t, fn = fn } end
@@ -417,6 +544,96 @@ function Battle:hpFrac(side)
     end
   end
   return mx ~= 0 and hp / mx or 0
+end
+
+-- ── 확장: 칸 전투의 한 틱. 칸 사이를 걷는 중이면 쉰다. 대상이 사거리(칸) 안이면 공격하고,
+-- 아니면 빈 칸으로 이어진 길에서 가장 가까운, 적이 사거리 안에 드는 칸 쪽으로 한 칸 간다 (TFT처럼 갈 수 있는 가장 가까운 적)
+function Battle:hexTick(f, dt)
+  if f.mv then return end
+  if f.retarget > 0 then f.retarget = f.retarget - dt end
+  local rc = reachOf(f)
+  local t = f.target
+  if t and t.alive and t.cell and HD[f.cell][t.cell] <= rc then
+    if f.cd <= 0 then self:attack(f, t); f.cd = 1 / self:atkSpeed(f) end
+    return
+  end
+  if (f.wait or 0) > 0 then f.wait = f.wait - dt; return end
+  -- 도발(retarget > 0)이면 그 대상만 쫓는다
+  local only = t and t.alive and f.retarget > 0 and t or nil
+  local e, step = self:seek(f, rc, only, f.speed <= 0)
+  if not e then f.wait = 0.25; return end -- 막혔거나 적이 없다: 잠깐 기다렸다 다시
+  f.target = e
+  if step then self:occupy(f, step); f.mv = 'walk'
+  elseif f.cd <= 0 then self:attack(f, e); f.cd = 1 / self:atkSpeed(f) end
+end
+
+-- 빈 칸 너비 우선 탐색: 걸음 수가 같은 칸들 가운데 사거리 안에 적이 드는 곳을 찾으면, 그 적들 가운데 가장 가까운 적과 첫 걸음.
+-- stay면 제자리에서만 찾는다 (움직이지 않는 포탑)
+function Battle:seek(f, rc, only, stay)
+  local foes = {}
+  if only then foes[1] = only
+  else for _, e in ipairs(self.fighters) do if e.alive and e.side ~= f.side and e.cell then foes[#foes + 1] = e end end end
+  if #foes == 0 then return nil end
+  local start = f.cell
+  local q, from, head = { start }, { [start] = 0 }, 1
+  while head <= #q do
+    local last = #q
+    local best, bd, bc
+    for i = head, last do
+      local id = q[i]
+      local row = HD[id]
+      for _, e in ipairs(foes) do
+        if row[e.cell] <= rc then
+          local dx, dy = e.x - f.x, e.y - f.y
+          local d = dx * dx + dy * dy
+          if not bd or d < bd then best, bd, bc = e, d, id end
+        end
+      end
+    end
+    if best then
+      if bc == start then return best, nil end
+      while from[bc] ~= start do bc = from[bc] end
+      return best, bc
+    end
+    if stay then return nil end
+    for i = head, last do
+      local id = q[i]
+      for _, n in ipairs(HN[id]) do
+        if not from[n] and self:isFree(n, f) then from[n] = id; q[#q + 1] = n end
+      end
+    end
+    head = last + 1
+  end
+  return nil
+end
+
+-- 확장: 칸으로 옮기기. 걷는 유닛은 칸 가운데로 걸어가고, 스킬로 칸에서 벗어난 유닛(순간이동·밀기)이나 칸을 잃은 유닛(되살아남)은
+-- 내린 자리에서 가장 가까운 빈 칸으로 미끄러져 들어간다
+function Battle:settle(dt)
+  for _, f in ipairs(self.fighters) do
+    if f.alive then
+      if not f.cell or self.occ[f.cell] ~= f then
+        local id = self:freeCell(f.x, f.y, f)
+        if id then self:occupy(f, id); f.mv = 'snap' end
+      elseif not f.mv then
+        local h = HX[f.cell]
+        if abs(f.x - h.x) + abs(f.y - h.y) > 0.02 then
+          local id = self:freeCell(f.x, f.y, f)
+          if id then self:occupy(f, id) end
+          f.mv = 'snap'
+        end
+      end
+      if f.mv then
+        local h = HX[f.cell]
+        local dx, dy = h.x - f.x, h.y - f.y
+        local d = hypot(dx, dy)
+        local sp = (f.mv == 'snap' and 4 or f.speed * (f.slowT > 0 and 0.6 or 1)) * dt
+        if f.mv == 'walk' and f.stunT > 0 then sp = 0 end
+        if sp >= d then f.x, f.y, f.mv = h.x, h.y, nil
+        elseif sp > 0 then f.x, f.y = f.x + dx / d * sp, f.y + dy / d * sp end
+      end
+    end
+  end
 end
 
 -- ponytail: O(n²) 밀어내기, 한 진영 36기 상한이라 충분. 넘치면 격자 버킷으로.

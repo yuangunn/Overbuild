@@ -34,7 +34,7 @@ npm run parity   # LÖVE판(love/) 규칙이 TS판과 같은 시드에서 같은
 npm run build    # dist/ — JS·CSS를 index.html에 넣어 file:// 로도 실행된다 (scripts/inline.js)
 ```
 
-LÖVE판(이식 중, [로드맵](docs/ROADMAP.md#다음-마일스톤-löve-이식))은 LÖVE 11.5를 설치하고 저장소 맨 위에서 `love love`로 연다(원정 한 판, 타이틀·저장은 아직). `love love --demo`는 전투 보기.
+LÖVE판(이식 중, [로드맵](docs/ROADMAP.md#다음-마일스톤-löve-이식))은 LÖVE 11.5를 설치하고 저장소 맨 위에서 `love love`로 연다(원정 한 판, 타이틀·저장은 아직). `love love --demo`는 전투 보기. 출시 묶음은 `sh scripts/build_release.sh`(macOS·Windows), 안드로이드 APK는 `sh scripts/build_apk.sh`(공식 love-android 11.5a embed APK에 게임을 넣어 다시 서명, 준비물은 스크립트 머리말).
 
 `main`에 푸시하면 `.github/workflows/pages.yml`이 테스트·빌드 후 GitHub Pages에 배포한다.
 

@@ -28,8 +28,9 @@ function M.color(s, a)
   lg.setColor(r, g, b, ca * (a or 1))
 end
 
-M.font = lg.newFont('fonts/Galmuri11.ttf', 12, 'mono')
-M.bold = lg.newFont('fonts/Galmuri11-Bold.ttf', 12, 'mono')
+-- 도트 글꼴은 12px 그대로 그려 둔다 (기기 배율로 키워 그리면 2.625배 같은 화면에서 획이 빠진다. 키우는 것은 그릴 때 정수에 가까운 배율로)
+M.font = lg.newFont('fonts/Galmuri11.ttf', 12, 'mono', 1)
+M.bold = lg.newFont('fonts/Galmuri11-Bold.ttf', 12, 'mono', 1)
 M.font:setFilter('nearest', 'nearest')
 M.bold:setFilter('nearest', 'nearest')
 
