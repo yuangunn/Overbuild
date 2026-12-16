@@ -1,6 +1,6 @@
 # 게임에 넣을 소리 다듬기.
 #  bgm: 끝 xf초를 처음에 등전력으로 겹쳐 끊김 없는 반복으로 → 한 배율로 -16 LUFS(최대 -1.5 dBFS) → ogg (늘린 곡은 bgm_loop.py)
-#  sfx: 앞뒤 무음 자르기 → 짧은 끝 페이드 → 최대 -1 dB 맞춤 → ogg
+#  sfx: 앞뒤 무음 자르기 → 짧은 끝 페이드 → 최대 -1 dB 맞춤 → 순간 음량이 CAP을 넘으면 낮춤 → ogg
 # ~/musicgen/magenta-rt2/.venv/bin/python audio_prep.py bgm|sfx 입력.wav 출력.ogg
 import sys, subprocess, tempfile, os, json
 import numpy as np
@@ -22,6 +22,26 @@ def trim(x, sr, th=0.01):
     f = min(len(x), int(sr * 0.03))
     x[-f:] *= np.linspace(1, 0, f)[:, None]
     return x / max(1e-6, np.abs(x).max()) * 0.89
+
+
+# 효과음 순간 음량(EBU R128 M, 400ms) 상한. 최대값만 맞추면 꽉 찬 파형(레트로 동전·레벨업)이 -16 LUFS 음악보다 10dB 넘게 커진다.
+# 게임 기본 음량(음악 0.55, 효과음 0.7)에서 음악은 약 -21, 상한에 닿은 효과음은 약 -17 LUFS로 들린다
+CAP = -14
+
+
+def mmax(x, sr):
+    """순간 음량의 최댓값(LUFS). 400ms보다 짧은 소리도 재도록 뒤에 1초 무음을 붙인다"""
+    with tempfile.TemporaryDirectory() as d:
+        a = os.path.join(d, 'a.wav')
+        sf.write(a, x, sr, subtype='FLOAT')
+        r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', a, '-af',
+                            'apad=pad_dur=1,ebur128=metadata=1,ametadata=print:key=lavfi.r128.M:file=-', '-f', 'null', '-'],
+                           capture_output=True, text=True, check=True).stdout
+    return max(float(l.split('=')[1]) for l in r.splitlines() if 'r128.M=' in l)
+
+
+def cap(x, sr):
+    return x * min(1, 10 ** ((CAP - mmax(x, sr)) / 20))
 
 
 def ogg(x, sr, out, loudnorm):
@@ -49,5 +69,5 @@ if __name__ == '__main__':
     if kind == 'bgm':
         ogg(loop(x, sr), sr, out, True)
     else:
-        ogg(trim(x, sr), sr, out, False)
+        ogg(cap(trim(x, sr), sr), sr, out, False)
     print(out, f'{len(sf.read(out)[0]) / sr:.1f}s')
