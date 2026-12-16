@@ -18,23 +18,23 @@ FACES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 STEP, FAR, RES = 12, 70, 256  # 256칸으로 줄여서 번진다 (원본 1024px의 잔 얼룩에 막히지 않게)
 
 
-def cut(img):
+def cut(img, step=STEP, far=FAR):
     src = img.convert('RGB')
     a = np.asarray(src.resize((RES, RES), Image.BOX)).astype(float)
     h, w, _ = a.shape
     seeds = [(0, x) for x in range(w)] + [(y, x) for y in range(int(h * 0.6)) for x in (0, w - 1)]
     bg = np.median(np.array([a[y, x] for y, x in seeds]), axis=0)
-    farok = np.sqrt(((a - bg) ** 2).sum(-1)) <= FAR
+    farok = np.sqrt(((a - bg) ** 2).sum(-1)) <= far
     mask = np.zeros((h, w), bool)
     q = deque()
     for y, x in seeds:
-        if np.sqrt(((a[y, x] - bg) ** 2).sum()) <= FAR / 2:
+        if np.sqrt(((a[y, x] - bg) ** 2).sum()) <= far / 2:
             mask[y, x] = True
             q.append((y, x))
     while q:
         y, x = q.popleft()
         for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
-            if 0 <= ny < h and 0 <= nx < w and not mask[ny, nx] and farok[ny, nx] and np.sqrt(((a[ny, nx] - a[y, x]) ** 2).sum()) <= STEP:
+            if 0 <= ny < h and 0 <= nx < w and not mask[ny, nx] and farok[ny, nx] and np.sqrt(((a[ny, nx] - a[y, x]) ** 2).sum()) <= step:
                 mask[ny, nx] = True
                 q.append((ny, nx))
     out = src.convert('RGBA')
@@ -52,10 +52,10 @@ def clean(img):
     return Image.fromarray(a)
 
 
-def bust(raw, size=128, colors=64, cell=128, face=None):
+def bust(raw, size=128, colors=64, cell=128, face=None, step=STEP, far=FAR):
     # cell칸으로 줄인 뒤 size로 맞춘다. 장면은 256칸으로 그리므로 128칸이면 한 칸이 화면 2칸이다.
     # 64칸으로 줄이면 원본마다 다른 도트 굵기는 맞지만 얼굴(눈·입)이 뭉개진다. 지금 초상은 모두 같은 지시문(portrait_b)이라 128칸으로 둔다
-    img = cut(square_crop(Image.open(raw)))
+    img = cut(square_crop(Image.open(raw)), step, far)
     if face:
         f = square_crop(Image.open(face)).convert('RGBA')
         f.putalpha(img.getchannel('A'))
@@ -64,6 +64,16 @@ def bust(raw, size=128, colors=64, cell=128, face=None):
     a = np.array(small)
     a[..., 3] = np.where(a[..., 3] > 127, 255, 0)  # 반투명 가장자리는 둘 중 하나로 (도트)
     return outline(clean(quant(Image.fromarray(a), colors))).resize((size, size), Image.NEAREST)
+
+
+def with_face(raw, face, area, base=None, **cut):
+    """표정 큰 초상: 얼굴 타원(번짐 폭만큼 넓혀) 안만 face 그림에서, 밖은 기본 큰 초상(base) 칸 그대로. cut = bust의 step·far"""
+    img = base or bust(raw, **cut)
+    m = Image.new('L', img.size, 0)
+    k = img.width / 1024
+    for cx, cy, rx, ry in (area if isinstance(area[0], list) else [area]):
+        ImageDraw.Draw(m).ellipse(((cx - rx) * k - 3, (cy - ry) * k - 3, (cx + rx) * k + 3, (cy + ry) * k + 3), fill=255)
+    return Image.composite(bust(raw, face=face, **cut), img, m)
 
 
 if __name__ == '__main__':
@@ -79,13 +89,6 @@ if __name__ == '__main__':
         if not os.path.exists(raw) or (face and not os.path.exists(face)):
             print('원본 없음', face or raw)
             continue
-        img = bust(raw)
-        if face:
-            area = FACES[name]['face']
-            m = Image.new('L', img.size, 0)
-            k = img.width / 1024
-            for cx, cy, rx, ry in (area if isinstance(area[0], list) else [area]):
-                ImageDraw.Draw(m).ellipse(((cx - rx) * k - 3, (cy - ry) * k - 3, (cx + rx) * k + 3, (cy + ry) * k + 3), fill=255)
-            img = Image.composite(bust(raw, face=face), img, m)
+        img = with_face(raw, face, FACES[name]['face']) if face else bust(raw)
         img.save(os.path.join(dest, 'busts', name + (ex and '_' + ex) + '.png'))
         print('bust', key, seed)

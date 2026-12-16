@@ -1,0 +1,35 @@
+{
+ "titles": {
+  "rian": [8202, 8203, 8202, 8204, 8201, 8203],
+  "smith": [8212, 8211, 8203, 8202, 8214, 8202],
+  "merchant": [8203, 8202, 8203, 8202, 8202, 8203],
+  "seer": [8203, 8203, 8202, 8202, 8203, 8203],
+  "drill": [8202, 8201, 8203, 8205, 8202, 8203],
+  "twin": [8202, 8202, 8203, 8204, 8203, 8203],
+  "lord": [8203, 8203, 8201, 8203, 8203, 8203],
+  "recruiter": [8206, 8201, 8203, 8202, 8202, 8201],
+  "resonator": [8201, 8203, 8203, 8202, 8202, 8203]
+ },
+ "npc": {
+  "bugler": 18560, "captain": 18555, "collector": 18542, "easterner": 18520, "gambler": 18512, "guardian": 18548,
+  "hatchling": 18527, "hooded": 18504, "keeper": 18515, "knight": 18523, "lender": 18530, "librarian": 18546,
+  "mapper": 18524, "master": 18539, "merc": 18506, "mirror": 18563, "pilgrim": 18533, "stargazer": 18551
+ },
+ "events": {
+  "blackblade": 8341, "buried": 8309, "collector": 28327, "egg": 18340, "guardian": 18331, "hatch": 18309,
+  "knight": 18300, "knight_reward": 18305, "lastlight": 18320, "lateforge": 8337, "legend": 28324, "mapseller": 18308,
+  "oracle": 18333, "rally": 18321, "tavern": 18337, "treasury": 18313, "treasury_pay": 18316
+ },
+ "cut": { "cmd_drill_t4": [6, 45], "cmd_drill_t1": [8, 55], "cmd_rian_t2": [8, 55] },
+ "maps": { "forest": "mapb_forest_8263", "ruins": "mapb_ruins_8272", "abyss": "mapb_abyss_8282" },
+ "travel": { "forest": 18233, "ruins": 18241, "abyss": 28252 },
+ "relics": {
+  "r_purse": "relic_coinpouch_8400", "r_drum": "relic_drum_8405", "r_hide": "relic_hide_13407", "r_whetstone": "relic_whetstone_8410",
+  "r_scale": "relic_scale_8413", "r_map": "relic_oldmap_8416", "r_bandage": "relic_bandage_8419", "r_hourglass": "relic_hourglass_8422",
+  "r_orb": "relic_manaorb_8426", "r_gloves": "relic_gloves_8428", "r_shield": "relic_crackedshield_8432", "r_horseshoe": "relic_horseshoe_8433",
+  "r_flag": "relic_lastflag_8436", "r_contract": "relic_contract_8440", "r_astrolabe": "relic_astrolabe_8443", "r_spyglass": "relic_spyglass_8446",
+  "r_crown": "relic_goblincrown_8448", "r_oath": "relic_ironoath_8451", "r_dagger": "relic_twindagger_8455", "r_banner": "relic_unityflag_8457",
+  "r_seal": "relic_royalseal_13460", "r_eye": "relic_abysseye_8463", "r_lonecrown": "relic_lonecrown_8466", "r_key": "relic_timekey_8469",
+  "relicbox": "relic_chest_8472"
+ }
+}
