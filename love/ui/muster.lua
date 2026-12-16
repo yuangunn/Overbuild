@@ -39,6 +39,9 @@ function M.act(r)
   Sound.sfx('click')
   if a == 'cmd' then m.lastCmd = v; Profile.save()
   elseif a == 'theme' then m.lastTheme = v or nil; Profile.save()
+  elseif a == 'growth' then -- 사령관 성장: 스킬 트리·유물 (출발 전에만 바꾼다)
+    Game = require 'ui.growth'
+    Game.enter(m.lastCmd, M)
   elseif a == 'edit' then
     Game = require 'ui.deckedit'
     Game.enter(m.lastCmd, seed)
@@ -77,13 +80,15 @@ local function commanders(m)
     G.color(on and '#30346d' or '#140c1c', on and 1 or 0.75); lg.rectangle('fill', x, y, CW, CH)
     G.color(on and GOLD or (UI.isHover(key) and '#597dce' or '#30346d')); lg.setLineWidth(on and 2 or 1)
     lg.rectangle('line', x + 0.5, y + 0.5, CW - 1, CH - 1); lg.setLineWidth(1)
-    local im = Tip.portrait('cmd_' .. c.id)
+    local lv = m.cmds and require('core.meta').cmdLevel(m, c.id)
+    local RK = require 'core.data.ranks'
+    local im = Tip.portrait(Tip.cmdArt(c.id, lv and RK.tier(lv) or 1))
     if im then lg.setColor(1, 1, 1); lg.draw(im, x + CW / 2 - 32, y + 10, 0, 64 / im:getWidth(), 64 / im:getHeight()) end
     if not im then G.txt('리안', x + CW / 2, y + 42, 24, '#30346d', 1) end -- 초상 그리기 전
-    G.txt(G.fit(c.person or c.name, CW - 8), x + CW / 2, y + 92, 12, on and GOLD or TXT, 1)
-    G.txt(G.fit(c.person and c.name or (c.active and '능력' or '패시브'), CW - 8, 12, false), x + CW / 2, y + 112, 12, DIM, 1, { bold = false })
+    G.txt(G.fit((c.person or c.name) .. (lv and ('  Lv ' .. lv) or ''), CW - 8), x + CW / 2, y + 92, 12, on and GOLD or TXT, 1)
+    G.txt(G.fit(lv and RK.title(c.id, lv) or c.person and c.name or (c.active and '능력' or '패시브'), CW - 8, 12, false), x + CW / 2, y + 112, 12, DIM, 1, { bold = false })
     UI.hit({ x = x, y = y, w = CW, h = CH, act = 'cmd', arg = c.id, key = key,
-      rows = { { t = 'head', portrait = 'cmd_' .. c.id, title = C.label(c.id), tc = TXT, tag = c.active and '능력' or '패시브', tagc = DIM }, { t = 'p', s = c.desc } } })
+      rows = { { t = 'head', portrait = Tip.cmdArt(c.id, lv and RK.tier(lv) or 1), title = Tip.cmdLabel(c.id, m), tc = TXT, tag = c.active and '능력' or '패시브', tagc = DIM }, { t = 'p', s = c.desc } } })
     ::continue::
   end
 end
@@ -136,8 +141,7 @@ local function themePanel(m)
   for th, n in pairs(need) do if got[th] < n then rest[#rest + 1] = th end end
   table.sort(rest)
   if #rest > 0 then
-    G.para('테마 유닛을 모두 모으면 원정에 더할 수 있습니다. 상점의 뽑기에서 모읍니다.', x0, y + 2, w, 12, DIM, 1, { bold = false, lead = 14 })
-    y = y + 34
+    y = y + 6
     for i, th in ipairs(rest) do
       local cx, cy = x0 + ((i - 1) % 2) * 134, y + math.floor((i - 1) / 2) * 20
       lg.setColor(1, 1, 1, 0.6); Spr.icon(th, cx + 8, cy + 8, 16)
@@ -158,6 +162,7 @@ function M.draw()
   themePanel(m)
   local deckOk = Story.feat(m, 'deck')
   UI.button('edit', 52, VH - 44, 140, deckOk and '덱 편집' or ('덱 편집 · ' .. Story.CHAPTERS[Story.featAt('deck')].name), { off = not deckOk })
+  if m.cmds then UI.button('growth', 206, VH - 44, 140, '성장 · Lv ' .. require('core.meta').cmdLevel(m, m.lastCmd)) end
   UI.frame(VW - 252, VH - 56, 1.5)
   UI.button('go', 0, 0, 160, '출발', { red = true })
   UI.unframe()

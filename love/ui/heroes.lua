@@ -276,7 +276,7 @@ local function editor(h)
   local caret = focus and (floor(love.timer.getTime() * 2) % 2 == 0 and '_' or ' ') or ''
   G.txt(h.name .. comp .. caret, fx + 8, y + 14, 12, TXT, 1, { align = 'left' })
   UI.hit({ x = fx, y = y, w = fw, h = 28, act = 'field', key = 'field' })
-  G.txt('눌러서 입력 · 12자까지', fx + fw + 8, y + 14, 12, DIM, 1, { align = 'left', bold = false })
+  G.txt('12자까지', fx + fw + 8, y + 14, 12, DIM, 1, { align = 'left', bold = false })
   y = y + 36
   -- 특성 (2개까지)
   G.txt('특성', x0, y + 11, 12, DIM, 1, { align = 'left' })

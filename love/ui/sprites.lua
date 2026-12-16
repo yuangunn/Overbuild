@@ -220,7 +220,7 @@ M.ICON = {
   bloodrune = { 'Scroll', 2, 1 }, lifering = { 'Ring', 0, 2 }, bombcharm = { 'Amulet', 4, 0 }, guardring = { 'Ring', 1, 1 }, manarune = { 'Scroll', 3, 0 },
   bloodsword = { 'LongWep', 1, 6 }, crossbow = { 'Ammo', 5, 1 }, thornmail = { 'Armor', 6, 8 }, wellspring = { 'Potion', 5, 2 }, fatedice = { 'Money', 6, 1 },
   hungryfang = { 'Amulet', 3, 0 }, angelcharm = { 'Amulet', 0, 1 }, chainbomb = { 'Scroll', 4, 3 }, bondring = { 'Ring', 5, 3 },
-  -- 유물 (찬란한 아이템은 원래 조합 아이템 그림을 쓴다)
+  -- 보물 (판 안 고유 아이템, 찬란한 아이템은 원래 조합 아이템 그림을 쓴다)
   lantern = { 'Music', 1, 4 }, cloak = { 'Armor', 7, 7 }, gloves = { 'Glove', 3, 0 }, prism = { 'Money', 0, 2 }, cursed = { 'LongWep', 5, 1 }, angel = { 'Scroll', 2, 5 },
   scope = { 'Tool', 3, 0 }, bigpotion = { 'Potion', 4, 2 }, bloodvial = { 'Potion', 7, 4 }, spring = { 'Tool', 2, 2 }, crown = { 'Hat', 1, 3 }, trident = { 'LongWep', 6, 0 },
   gate_east = { 'Scroll', 4, 1 }, gourd = { 'Potion', 6, 3 }, seal = { 'Money', 5, 4 }, talisman = { 'Scroll', 2, 5 },

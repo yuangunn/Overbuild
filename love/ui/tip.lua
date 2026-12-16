@@ -10,7 +10,6 @@ local U = require 'core.data.units'
 local A = require 'core.data.augments'
 local I = require 'core.data.items'
 local T = require 'core.data.traits'
-local WISH = (love.system.getOS() == 'Android' or love.system.getOS() == 'iOS') and '두 손가락으로 누르기' or '오른쪽 클릭' -- 찜 하는 법
 local EN = require 'core.data.enemies'
 local C = require 'core.data.commanders'
 local H = require 'core.data.heat'
@@ -24,7 +23,7 @@ local PAD = 10
 local DIM, GOLD, GOOD, BAD, TXT = '#8595a1', '#dad45e', '#6daa2c', '#d04648', '#deeed6'
 M.RARITY = { '실버', '골드', '프리즘' }
 M.RAR_C = { '#cbdbfc', '#dad45e', '#d77bba' }
-M.TIER_NAME = { combo = '조합', radiant = '찬란한 아이템', relic = '유물' }
+M.TIER_NAME = { combo = '조합', radiant = '찬란한 아이템', relic = '보물' }
 local stars = function(n) return ('★'):rep(n) end
 M.stars = stars
 
@@ -72,13 +71,13 @@ function M.rows(key, run, meta)
     end
     -- 낀 아이템은 이름만 (설명까지 쓰면 셋이면 창이 화면을 넘는다 — 자세한 건 아이템 칸에 올려서)
     for _, it in ipairs(u.items) do extra[#extra + 1] = { t = 'p', s = I.ITEM[it].name, icon = it, c = '#dad45e' } end
-    extra[#extra + 1] = { t = 'p', s = ('판매 %d골드 · 눌러서 고르기 · 끌어서 옮기기 · %s: 찜'):format(R.sellValue(u), WISH), c = DIM }
+    extra[#extra + 1] = { t = 'p', s = ('판매 %d골드'):format(R.sellValue(u)), c = DIM }
     return unitRows(U.UNIT[u.tpl], u.star, extra, R.evoOf(u) ~= nil)
   end
   if k == 'n' then -- 샌드박스 팔레트: 아군·적 틀
     local t = R.tplOf(v)
     if not t then return nil end
-    if U.UNIT[v] then return unitRows(t, 1, { { t = 'p', s = '눌러서 고른 뒤 칸을 누르기', c = DIM } }) end
+    if U.UNIT[v] then return unitRows(t, 1, {}) end
     local rows = { { t = 'head', spr = t.id, side = 1, title = t.name, tc = TXT, tag = t.boss and '보스' or '적', tagc = BAD },
       { t = 'p', s = ('체력 %s · 공격 %s\n공속 %s/초 · 사거리 %d'):format(fmt(t.hp), fmt(t.atk), t.as, t.range), c = DIM } }
     if t.skillName and t.skillName ~= '' then rows[#rows + 1] = { t = 'p', s = t.skillName .. ' — ' .. (t.skillDesc or ''), c = '#6dc2ca' } end
@@ -95,10 +94,10 @@ function M.rows(key, run, meta)
   end
   if k == 't' then
     local rows
-    if key[3] then rows = unitRows(U.UNIT[v], key[3], { { t = 'p', s = '눌러서 영입', c = DIM } }) -- 전리품 영입 카드: { 't', 틀, 성급 }
+    if key[3] then rows = unitRows(U.UNIT[v], key[3], {}) -- 전리품 영입 카드: { 't', 틀, 성급 }
     else
       local full = run and not R.canAdd(run, v)
-      rows = unitRows(U.UNIT[v], 1, { { t = 'p', s = (full and '자리가 없습니다 — 대기석 유닛을 상점으로 끌어 판매' or '눌러서 구매') .. ' · ' .. WISH .. ': 찜', c = full and BAD or DIM } })
+      rows = unitRows(U.UNIT[v], 1, full and { { t = 'p', s = '자리 없음', c = BAD } } or {})
     end
     if Spr.card(v, true) then table.insert(rows, 1, { t = 'art', id = v }) end -- 상점·영입: 맨 위에 카드 일러스트 배너
     return rows
@@ -110,7 +109,7 @@ function M.rows(key, run, meta)
     return {
       { t = 'head', spr = t.id, side = 1, title = v .. '라운드 · ' .. t.name, tc = TXT },
       { t = 'p', s = t.skillName, c = '#6dc2ca', bold = true }, { t = 'p', s = t.skillDesc },
-      { t = 'p', s = '원정을 시작할 때 정해집니다. 미리 대비하세요.', c = DIM },
+      { t = 'p', s = '원정 시작 때 정해짐', c = DIM },
     }
   end
   if k == 'e' and run then
@@ -160,8 +159,8 @@ function M.rows(key, run, meta)
   end
   if k == 'c' and run and run.cmd then
     local c = C.CMD[run.cmd]
-    local rows = { { t = 'head', portrait = 'cmd_' .. c.id, title = c.name, tc = TXT, tag = '사령관 · ' .. (c.active and '능력' or '패시브'), tagc = DIM }, { t = 'p', s = c.desc } }
-    if c.active then rows[#rows + 1] = { t = 'p', s = run.cmdUsed and '이번 라운드에 썼습니다' or '눌러서 사용', c = DIM } end
+    local rows = { { t = 'head', portrait = M.cmdArt(c.id), title = c.name, tc = TXT, tag = '사령관 · ' .. (c.active and '능력' or '패시브'), tagc = DIM }, { t = 'p', s = c.desc } }
+    if c.active and run.cmdUsed then rows[#rows + 1] = { t = 'p', s = '이번 라운드 사용함', c = DIM } end
     return rows
   end
   if k == 'h' and run then
@@ -191,6 +190,12 @@ function M.rows(key, run, meta)
     else rows[#rows + 1] = { t = 'recipes', id = v } end
     if key[3] == 'unseen' then rows[#rows + 1] = { t = 'p', s = '아직 얻지 못함', c = DIM } end
     return rows
+  end
+  if k == 'pw' then -- 전투력·예상 승률 (core/power.lua)
+    return { { t = 'head', title = '전투력 · 예상 승률', tc = GOLD },
+      { t = 'p', s = '전투력: 유닛마다 √(초당 피해 × 버틸 체력)을 더한 값. 시너지·증강체·아이템·군령이 붙은 시작 상태로 잰다. 왼쪽이 아군, 오른쪽이 적.', c = TXT },
+      { t = 'p', s = '승률: 지금 판으로 같은 적과 12번 모의전을 해서 이긴 비율. 스킬·시너지가 터지는 것까지 들어가 전투력 숫자보다 정확하다.', c = TXT },
+      { t = 'p', s = '70% 이상 초록 · 40% 미만 빨강', c = DIM } }
   end
   if k == 'z' and run then
     return { { t = 'head', title = run.daily and '일일 도전 ' .. run.daily or '원정', tc = TXT },
@@ -233,6 +238,27 @@ function M.size(rows)
 end
 
 local portraits = {}
+-- '이름 · 호칭' (확장: 사령관 레벨의 호칭, 없으면 직책)
+function M.cmdLabel(id, meta)
+  local C = require 'core.data.commanders'
+  if meta and meta.cmds then
+    local RK = require 'core.data.ranks'
+    local t = RK.TITLES[id] and RK.title(id, RK.levelOf((meta.cmds[id] or {}).xp or 0))
+    local c = C.CMD[id]
+    if t then return (c.person or require('core.data.scenes').WHO[id] or c.name) .. ' · ' .. t end
+  end
+  return C.label(id)
+end
+-- 사령관 호칭 단계 그림 id: cmd_<id>_t<단계> 그림이 있으면 그것, 없으면 기본 초상 (docs/PROGRESSION.md 2절). 단계를 안 주면 지금 진행 데이터의 단계
+function M.cmdArt(cmd, tier)
+  if not tier then
+    local m = require('ui.profile').get()
+    tier = m and m.cmds and require('core.data.ranks').tier(require('core.meta').cmdLevel(m, cmd)) or 1
+  end
+  local id = ('cmd_%s_t%d'):format(cmd, tier or 1)
+  if love.filesystem.getInfo('assets/portraits/' .. id .. '.png') then return id end
+  return 'cmd_' .. cmd
+end
 function M.portrait(id)
   if portraits[id] == nil then
     local p = 'assets/portraits/' .. id .. '.png'

@@ -199,9 +199,20 @@ local STEPS = {
     run.rewardChoices = { { kind = 'slot' }, { kind = 'item', ids = { 'sword', 'crystal' } }, { kind = 'unit', tpl = U.UNIT.powderman and 'powderman' or 'archer', star = 1 } }
   end,
   [190] = function(s) s:shot('reward') end,
-  [192] = function(s) local run = s.P.cur(); run.queue, run.room, run.over = {}, nil, 'lose'; s.P.settleRun() end, -- 실제 정산 (별조각·전당)
-  [200] = function(s) s:shot('end') end,
-  [215] = function(s) for _, f in ipairs(s.files) do print(f) end; love.event.quit(0) end,
+  [192] = function(s) -- 지역 지도: 5라운드를 마치고 폐허로 (이동 장면 → 지도, 문마다 적 전투력·예상 승률. 모의전은 프레임마다 한 판씩이라 기다린다)
+    local run = s.P.cur()
+    run.round, run.queue, run.room, run.wave.spawns = 5, {}, nil, {}
+    R.leaveRoom(run)
+    print('지도 갈림길:', run.queue[1], #run.paths)
+  end,
+  [250] = function(s) s:shot('zone_cut') end,
+  [330] = function(s) s:shot('path_power') end,
+  [332] = function(s) s.P.act({ act = 'pickPath', arg = 1, key = 'pickPath:1' }) end,
+  [342] = function(s) s:shot('map_walk') end,
+  [380] = function(s) s:shot('power') end, -- 지점에 들어가 준비 화면 윗줄의 전투력·승률
+  [382] = function(s) local run = s.P.cur(); run.queue, run.room, run.over = {}, nil, 'lose'; s.P.settleRun() end, -- 실제 정산 (별조각·전당)
+  [390] = function(s) s:shot('end') end,
+  [405] = function(s) for _, f in ipairs(s.files) do print(f) end; love.event.quit(0) end,
 }
 
 function M:shot(tag) self.pending = tag end

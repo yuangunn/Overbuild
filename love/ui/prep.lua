@@ -11,6 +11,10 @@ local Sound = require 'ui.sound'
 local Arena = require 'ui.arena'
 local R = require 'core.run'
 local Meta = require 'core.meta'
+-- 전투력·예상 승률 (확장, core/power.lua): 지금 판(cur)과 갈림길 문마다(doors). 상태 서명이 바뀔 때만 다시 재고, 모의전은 프레임마다 한 판씩.
+-- 이 파일은 루아 지역 변수 한도(200)에 닿아 있어 한 표에 모은다
+local POWER = { lib = require('core.extra').on and require 'core.power' or nil, cur = { sig = nil, job = nil }, doors = { sig = nil, list = {} },
+  C = { up = '#6daa2c', even = '#dad45e', down = '#d04648' } }
 local Profile = require 'ui.profile'
 local Hints = require 'ui.hints'
 local U = require 'core.data.units'
@@ -65,7 +69,7 @@ local function wants(s, id) for _, w in ipairs(s.want or {}) do if w == id then 
 local function toggleWant(s, id)
   s.want = s.want or {}
   for i, w in ipairs(s.want) do if w == id then table.remove(s.want, i); return '찜 해제: ' .. U.UNIT[id].name end end
-  if #s.want >= WANT_MAX then return '찜은 ' .. WANT_MAX .. '명까지 (왼쪽 아래 칸을 눌러 빼기)' end
+  if #s.want >= WANT_MAX then return '찜은 ' .. WANT_MAX .. '명까지' end
   s.want[#s.want + 1] = id
   return '찜: ' .. U.UNIT[id].name
 end
@@ -74,7 +78,7 @@ local sand -- 샌드박스 판 (타이틀에 다녀와도 그대로)
 local brush, bStar, bAff, palTab, palScroll = nil, 1, '', 'ally', 0 -- 샌드박스 붓 { k = 'unit'|'item'|'erase', id } · 별 · 적 접두사 · 팔레트 탭
 local sel = {}
 local press, drag
-local showSummary, earned = false, 0
+local showSummary, earned, rankUp = false, 0, nil -- rankUp = { 사령관, 레벨 전, 후 }
 local hallOut -- 원정 끝에 전당에 남긴 결과 (core/hall.lua settle)
 local picking               -- { key, t, apply }
 local cuts = {}             -- 공명·인연 컷인 차례 { r | bond, isNew, t, dur, talk }
@@ -121,8 +125,8 @@ local function say(kind, chance)
   if not (L and L[kind]) or (chance and love.math.random() > chance) then return end
   bubble = { text = L[kind][love.math.random(#L[kind])], t = 3.2 }
 end
--- 배속은 이야기에서 열린 것만 (2배속 서장, 4배속 5장). 예전 저장에 남은 배속이 잠겨 있으면 1배속
-local function canSpeed(v) return v == 1 or Story.feat(meta, v == 2 and 'speed2' or 'speed4') end
+-- 배속은 이야기에서 열린 것만 (2배속 서장). 예전 저장에 남은 배속이 잠겨 있으면 1배속
+local function canSpeed(v) return v == 1 or (v == 2 and Story.feat(meta, 'speed2')) end -- 전투가 60초까지라 2배속이 끝 (예전 4배속 저장값은 1배속으로)
 local function curSpeed() return canSpeed(meta.speed) and meta.speed or 1 end
 -- 오버빌드 표시: 위로 쌓인 꺾쇠 n개 (금 → 주황 → 빨강)
 local function overIcon(cx, cy, n, a)
@@ -306,14 +310,32 @@ end
 -- 원정이 끝났을 때: 별조각 정산 · 전당 기록 · 이야기 장 넘김 · 저장
 local function settleRun()
   UI.toasts = {} -- 원정 끝 화면에는 전투 중 알림(오버빌드 등)을 남기지 않는다
+  local lv0 = meta.cmds and run.cmd and Meta.cmdLevel(meta, run.cmd)
   earned = Meta.settle(meta, run)
   hallOut = require('core.extra').on and require('core.hall').settle(meta, run, os.date('%Y-%m-%d')) or nil -- 되찾은 기록의 별조각은 여기서 더한다
   if hallOut then earned = earned + hallOut.restored * require('core.hall').RESTORE_SHARDS end
+  rankUp = nil
   local done, n = Story.advance(meta, run, H.heatOf(run.heat)) -- 이번 장의 목표를 이뤘으면 다음 장으로
   if done then
     UI.toast(done.name .. ' 완료 — ' .. Story.unlockText(n), true)
     pendingScenes = { 'ch' .. (n - 1) }
     if n == Story.LAST then pendingScenes[2] = 'ending' end
+  end
+  if lv0 then -- 사령관 레벨: 새로 열린 것을 알리고, 호칭이 오르면 승급 장면 (docs/PROGRESSION.md)
+    local RK = require 'core.data.ranks'
+    local lv1 = Meta.cmdLevel(meta, run.cmd)
+    rankUp = { run.cmd, lv0, lv1 }
+    for l = lv0 + 1, lv1 do
+      for t, at in ipairs(RK.SKILL_LV) do if at == l then UI.toast('스킬 ' .. t .. '단계', true) end end
+      for i, at in ipairs(RK.RELIC_LV) do if at == l then UI.toast('유물 칸 ' .. i, true) end end
+    end
+    local t0, t1 = RK.tier(lv0), RK.tier(lv1)
+    if t1 > t0 then
+      pendingScenes = pendingScenes or {}
+      local who = run.cmd
+      pendingScenes[#pendingScenes + 1] = { bg = 'scene_tower', music = false, rank = { who, t1 },
+        lines = { { who, RK.RANKUP[who][t1 - 1], face = 'smile' }, { who, '— ' .. RK.TITLES[who][t1] } } }
+    end
   end
   if not P.noSave then Profile.save() end
 end
@@ -397,7 +419,8 @@ function P.act(r)
     pendingScenes = nil
     local Scene = require 'ui.scene'
     local function back() Game = P; P.act(r) end
-    Scene.play(list[1], list[2] and function() Scene.play(list[2], back) end or back)
+    local function chain(i) if list[i] then Scene.play(list[i], function() chain(i + 1) end) else back() end end -- 장 장면·결말·승급 장면을 차례로
+    chain(1)
     return
   end
   if a ~= 'reroll' and a ~= 'rerollNo' then confirmReroll = false end -- 다른 걸 하면 새로고침 확인은 닫힌다
@@ -408,7 +431,7 @@ function P.act(r)
   if a == 'skip' then if arena then arena:skip() end return end
   if battle then return end
   if a == 'peek' then peek = true; Sound.sfx('click'); return end
-  if a == 'overInfo' then UI.toast('오버빌드 아이콘을 유닛에 끌어 놓으세요'); Sound.sfx('click'); return end
+  if a == 'overInfo' then Sound.sfx('click'); return end
   if a == 'peekOff' then peek = false; Sound.sfx('click'); return end
   -- 숨긴 선택지가 있는 동안은 보기만. 상인 창에서는 아이템 조합·장착만 된다
   if peek and modalKind(s) and not (shopPeek(s) and (a == 'item' or (a == 'unit' and sel.item))) then return end
@@ -478,11 +501,21 @@ function P.act(r)
   elseif a == 'rest' then if not err(R.rest(s, v)) then Sound.sfx('levelup') end
   elseif a == 'eventPick' then
     local n0 = #s.items
-    if not err(R.eventPick(s, v)) then
+    local ev = EV.EVENT[s.room and s.room.event or '']
+    local e, info = R.eventPick(s, v)
+    if not err(e) then
       local got = {}
       for i = n0 + 1, #s.items do got[#got + 1] = s.items[i] end
       discover(got)
       Sound.sfx('click')
+      -- 확장: 결과 컷씬 (core/data/evscenes.lua). 결과는 장면 대사가 말하므로 사건 알림은 빼고, 다른 알림은 장면이 끝난 뒤에 보인다
+      local sc = info and require('core.extra').on and require('core.data.evscenes').build(s, info, ev)
+      if sc then
+        if s.notes[#s.notes] == info.msg then table.remove(s.notes) end
+        after(before)
+        before = nil
+        require('ui.scene').play(sc, function() Game = P end)
+      end
     end
   end
   after(before)
@@ -573,7 +606,7 @@ function P.keypressed(k)
   if Settings.open then return end
   if battle then
     if k == 's' and Story.feat(meta, 'skip') then P.act({ act = 'skip' })
-    elseif (k == '1' or k == '2' or k == '4') and canSpeed(tonumber(k)) then meta.speed = tonumber(k) end
+    elseif (k == '1' or k == '2') and canSpeed(tonumber(k)) then meta.speed = tonumber(k) end
     return
   end
   if #cuts > 0 then table.remove(cuts, 1); return end
@@ -603,6 +636,25 @@ function P.update(dt)
   if arena then
     arena:update(dt, curSpeed())
     if arena.finished then finishBattle() end
+  elseif POWER.lib and not run.over then
+    local Power, doors, pw = POWER.lib, POWER.doors, POWER.cur
+    local q = run.queue[1]
+    if q == 'path' then
+      local sig = 'path' .. run.round .. #run.paths
+      if doors.sig ~= sig then
+        doors.sig, doors.list = sig, {}
+        for i in ipairs(run.paths) do doors.list[i] = Power.job(run, i) or false end
+      end
+      for i in ipairs(run.paths) do if Power.step(doors.list[i]) then break end end
+    elseif not q and #run.wave.spawns > 0 then
+      local sig = Power.sig(run)
+      if pw.sig ~= sig then pw.sig, pw.job = sig, Power.job(run) end
+      Power.step(pw.job)
+    end
+  end
+  if run.map and run.map.cut and modalKind(run) == 'path' then -- 지역 지도: 새 지역(폐허·심연)에 들어설 때 이동 장면
+    if run.map.cut > 1 then cuts[#cuts + 1] = { zone = run.map.cut, t = 0, dur = require('ui.map').ZONE_CUT } end
+    run.map.cut = nil
   end
   if picking then
     picking.t = picking.t + dt
@@ -664,6 +716,12 @@ local function topBar(s)
   end
   local heat = H.heatOf(s.heat)
   if heat > 0 then pill('위험도 ' .. heat, BAD, 'elite', { 'h' }) end
+  local j = POWER.lib and not arena and #s.queue == 0 and POWER.cur.job
+  if j and POWER.cur.sig == POWER.lib.sig(s) then
+    local p = POWER.lib.winRate(j)
+    pill(('전투력 %s : %s'):format(POWER.lib.fmt(j.a), POWER.lib.fmt(j.e)), TXT, nil, { 'pw' })
+    pill(p and ('승률 %d%%'):format(floor(p * 100 + 0.5)) or '승률 …', p and POWER.C[POWER.lib.grade(p)] or DIM, nil, { 'pw' })
+  end
   -- 오른쪽부터: 설정 · 지휘력 · 골드 · 생명
   local rx = VW - 8
   local stw = G.tw('설정')
@@ -681,7 +739,6 @@ end
 local function synList(s, y, bottom)
   local syn = R.synergies(s)
   if #syn == 0 then
-    G.para('유닛을 놓으면 시너지가 켜집니다. 같은 특성 2명·4명.', 12, y, 160, 12, DIM, 1, { lead = 14 })
     return
   end
   bottom = bottom or BENCH_FEET + 10
@@ -730,11 +787,11 @@ local function leftColumn(s)
   local y = TOP + 10
   if s.cmd then
     local c = C.CMD[s.cmd]
-    local im = Tip.portrait('cmd_' .. c.id)
+    local im = Tip.portrait(Tip.cmdArt(c.id, meta.cmds and require('core.data.ranks').tier(Meta.cmdLevel(meta, c.id)) or 1))
     if im then white(); lg.draw(im, 10, y, 0, 32 / im:getWidth(), 32 / im:getHeight()) end
     local rk = require('core.extra').on and meta.hall and select(2, require('core.hall').rank(meta)) -- 전당 등급의 초상 틀 색
     G.color(rk and rk[3] or GOLD); lg.rectangle('line', 9.5, y - 0.5, 33, 33)
-    ltxt(G.fit(C.label(c.id), 128), 50, y + 7, GOLD) -- 이름이 있으면 '이름 · 직책'
+    ltxt(G.fit(Tip.cmdLabel(c.id, meta), 128), 50, y + 7, GOLD) -- '이름 · 호칭'
     UI.hit({ x = 8, y = y - 2, w = 170, h = 36, tip = { 'c' }, key = 'tip:cmd' })
     if c.active then
       local off = s.cmdUsed or s.gold < c.active.cost or #s.queue > 0
@@ -914,7 +971,6 @@ local function board(s)
   local cy = BY + 8
   if modalKind(s) and not peek then
   elseif #s.wave.spawns == 0 and s.sandbox then
-    G.para('적 칸을 눌러 적을 놓거나 위의 \'적 불러오기\'', MID_X, cy, MID_W, 12, DIM, 1, { align = 'center', lead = 14 })
   elseif shopPeek(s) then
     G.para('아이템끼리 겹치면 조합', MID_X, cy + 10, MID_W, 12, GOLD, 1, { align = 'center', lead = 14, bold = true }) -- 위의 '상인에게 돌아가기' 단추 아래
   elseif #s.wave.spawns == 0 then
@@ -941,7 +997,7 @@ local function itemColumn(s)
     G.color('#ff9d3c', UI.isHover('over') and 1 or 0.7); lg.rectangle('line', ox + 0.5, oy + 0.5, 23, 23)
     overIcon(ox + 12, oy + 12, 3, on and 0.4 or 1)
     UI.hit({ x = ox, y = oy, w = 24, h = 24, act = 'overInfo', key = 'over', drag = { 'over' }, rows = {
-      { t = 'head', title = '오버빌드', tc = '#ff9d3c', tag = '유닛에 끌어 놓기', tagc = DIM },
+      { t = 'head', title = '오버빌드', tc = '#ff9d3c' },
       { t = 'p', s = '골드를 내고 그 유닛을 한 단계 더 쌓습니다. 단계마다 체력·공격력 +35%, 값은 2·4·6·8·10골드.' },
       { t = 'p', s = '단계마다 전투 중 폭주 확률 +12%. 폭주하면 주변 적에게 큰 피해를 주고 가까운 아군도 다치며, 그 전투에서 빠집니다.', c = BAD },
       { t = 'p', s = '★3에 같은 유닛 ★2가 모이거나 아이템을 4·5개 끼워도 단계가 오릅니다.', c = DIM } } })
@@ -1105,7 +1161,7 @@ local function shopRow(s)
     local u = R.unitById(run, drag[2])
     local hov = UI.isHover('shop')
     G.color('#140c1c', hov and 0.85 or 0.7); lg.rectangle('fill', SHOP_L, SHOP_Y - 6, SHOP_R - SHOP_L, VH - SHOP_Y + 6)
-    txt(u and ('여기에 놓으면 판매 +' .. R.sellValue(u) .. '골드') or '판매', (SHOP_L + SHOP_R) / 2, SHOP_Y + 64, hov and GOLD or TXT)
+    txt(u and ('판매 +' .. R.sellValue(u) .. '골드') or '판매', (SHOP_L + SHOP_R) / 2, SHOP_Y + 64, hov and GOLD or TXT)
   end
   -- 왼쪽 아래: 찜 목록 (누르면 빼기) · 지휘 레벨·경험치·새로고침
   if s.want and #s.want > 0 then
@@ -1166,9 +1222,9 @@ local function fightBlock(s)
     G.txt(tostring(s.gold), x + 32, SHOP_Y + 22, 24, GOLD, 1, { align = 'left' })
   end
   -- 배속
-  for i, v in ipairs({ 1, 2, 4 }) do
+  for i, v in ipairs({ 1, 2 }) do
     local on = curSpeed() == v
-    local bx = VW - 8 - (4 - i) * 34
+    local bx = VW - 8 - (3 - i) * 34
     local key = 'speed:' .. v
     local ok = canSpeed(v) -- 잠긴 배속은 흐리게, 누를 수 없게
     G.color(on and GOLD or '#30346d', on and 0.9 or (ok and 0.8 or 0.3)); lg.rectangle('fill', bx, SHOP_Y + 14, 32, 15)
@@ -1213,7 +1269,6 @@ end
 local function sandLeft(s)
   local y = TOP + 12
   ltxt('증강체', 10, y, GOLD)
-  G.txt('눌러서 켜고 끄기', 62, y, 12, DIM, 1, { align = 'left', bold = false })
   y = y + 10
   for i, a in ipairs(A.AUGMENTS) do -- 8개씩 22px 칸 (16px 아이콘)
     local ix, iy = 8 + ((i - 1) % 8) * 22, y + floor((i - 1) / 8) * 22
@@ -1306,10 +1361,8 @@ local function sandPalette(s)
   if maxScroll > 0 then G.txt(('휠로 넘기기 %d/%d'):format(palScroll + 1, maxScroll + 1), RIGHT_X - 12, PAL_Y + 39, 12, DIM, 1, { align = 'right', bold = false }) end
   -- 붓 안내
   local b = brush
-  local msg = not b and '아래에서 유닛·아이템을 고르고 칸을 누르세요 · 아군은 끌어서 옮기고, 이 칸으로 끌면 빠집니다'
-    or b.k == 'erase' and '지우개: 누른 유닛의 아이템 → 유닛 순서로 지웁니다'
-    or b.k == 'item' and (I.ITEM[b.id].name .. ': 아군 유닛을 누르면 장착 (3개까지)')
-    or ((R.tplOf(b.id) and R.tplOf(b.id).name or '') .. ' ' .. ('★'):rep(bStar) .. ': ' .. (U.UNIT[b.id] and '양쪽 아무 칸에나' or '적 진영(오른쪽) 칸에') .. ' 놓습니다')
+  local msg = not b and '' or b.k == 'erase' and '지우개' or b.k == 'item' and I.ITEM[b.id].name
+    or ((R.tplOf(b.id) and R.tplOf(b.id).name or '') .. ' ' .. ('★'):rep(bStar))
   G.txt(msg, BX, BY + 4 * PH + 6, 12, b and GOLD or DIM, 1, { align = 'left', bold = false })
 end
 
@@ -1353,7 +1406,6 @@ recipeModal = function()
       end
     end
   end
-  G.txt('칸에 올리면 설명 · 바깥을 누르면 닫기', MW / 2, y0 + w + 16, SM, DIM, 1, { bold = false })
 end
 
 local function drawDrag()
@@ -1461,8 +1513,7 @@ local function augModal(s)
   local gold = s.queue[1] == 'goldaug'
   local theme = s.queue[1] == 'theme' and s.themeOrigins
   modalTitle(theme and '테마 선택' or gold and '정예 조우 보상' or '증강체 선택',
-    theme and '이번 원정에 나올 테마와 출신 넷을 고르세요. 끝까지 바뀌지 않고, 다른 테마는 나오지 않습니다.'
-    or gold and '골드 등급 증강체 하나를 고르세요.' or s.pity > 0 and '역전의 기회 — 실버 등급이 거의 나오지 않습니다' or '하나를 고르세요. 빛나는 카드는 지금 가진 증강체와 공명합니다.')
+    not theme and not gold and s.pity > 0 and '역전의 기회 — 실버 등급이 거의 나오지 않습니다' or nil)
   local pos = cardRow(#s.augChoices, 70, #s.augChoices > 3 and 8 or 12)
   for i, id in ipairs(s.augChoices) do
     local a = A.AUG[id]
@@ -1517,7 +1568,7 @@ local function augModal(s)
 end
 
 local function cmdModal(s)
-  modalTitle('사령관 선택', s.daily and ('일일 도전 ' .. s.daily .. ': 오늘의 사령관이 정해져 있습니다') or '이번 원정을 이끌 사령관을 고르세요. 여덟 명 중 셋이 나옵니다.')
+  modalTitle('사령관 선택', s.daily and ('일일 도전 ' .. s.daily) or nil)
   local list = s.cmdChoices or {}
   local pos = cardRow(#list, 76)
   for i, id in ipairs(list) do
@@ -1528,7 +1579,7 @@ local function cmdModal(s)
     y = y + dy
     white(al)
     K.card(c.active and 2 or 1, x, y, UI.isHover(key) and GOLD, al)
-    local im = Tip.portrait('cmd_' .. id)
+    local im = Tip.portrait(Tip.cmdArt(id))
     if im then white(al); lg.draw(im, x + CW / 2 - 32, y + 24) end
     G.txt(c.active and ('능력 · 라운드마다 ' .. c.active.cost .. '골드') or '패시브', x + CW / 2, y + 18, SM, DIM, al, { bold = false })
     G.txt(c.name, x + CW / 2, y + 98, 12, GOLD, al)
@@ -1545,8 +1596,17 @@ local DOOR = {
   rest = { ic = 'life', name = '휴식처', desc = '전투 없음. 생명 +1, 전원 단련, 지휘 경험치 중 하나.', r = 1 },
   event = { ic = 'codex', name = '사건 ?', desc = '전투 없음. 무슨 일이 기다리는지는 들어가 봐야 안다.', r = 3 },
 }
+-- 문 카드 윗줄: 만날 적의 전투력과 예상 승률. 못 재면(전투 없는 방·확장 꺼짐) false
+function POWER.door(i, x, y, al)
+  local j = POWER.lib and POWER.doors.list[i]
+  if not j then return false end
+  local p = POWER.lib.winRate(j)
+  G.txt(('적 %s · %s'):format(POWER.lib.fmt(j.e), p and ('승률 %d%%'):format(floor(p * 100 + 0.5)) or '승률 …'), x + CW / 2, y + 18, SM, p and POWER.C[POWER.lib.grade(p)] or DIM, al)
+  return true
+end
 local function pathModal(s)
-  modalTitle('갈림길 — ' .. (s.round + 1) .. '라운드', '어느 문으로 갈까요. 전투 없는 방도 라운드 하나를 씁니다 (수입·경험치는 그대로).')
+  if s.map and s.paths[1] and s.paths[1].mz then return require('ui.map').draw(s, { door = DOOR, power = POWER, picking = picking, title = modalTitle }) end -- 확장: 지역 지도
+  modalTitle('갈림길 — ' .. (s.round + 1) .. '라운드')
   local pos = cardRow(#s.paths, 76)
   for i, d in ipairs(s.paths) do
     local k = DOOR[d.kind]
@@ -1556,7 +1616,7 @@ local function pathModal(s)
     y = y + dy
     white(al)
     K.card(k.r, x, y, UI.isHover(key) and RAR_C[k.r], al)
-    G.txt(R.includes(R.PEACE, d.kind) and '전투 없음' or '전투 있음', x + CW / 2, y + 18, SM, DIM, al, { bold = false })
+    if not POWER.door(i, x, y, al) then G.txt(R.includes(R.PEACE, d.kind) and '전투 없음' or '전투 있음', x + CW / 2, y + 18, SM, DIM, al, { bold = false }) end
     white(al); Spr.icon(k.ic, x + CW / 2, y + 56, 64)
     G.txt(k.name, x + CW / 2, y + 98, 12, GOLD, al)
     G.para(k.desc, x + 18, y + 110, CW - 36, SM, TXT, al, { align = 'center', lead = 10 })
@@ -1618,13 +1678,13 @@ local function rewardBody(s, r, x, y, al)
 end
 
 local FORGE = {
-  relic = { '유물 모루', '유물은 다른 아이템과 합쳐지지 않는 고유 아이템입니다. 하나를 가져가세요.' },
-  radiant = { '찬란한 무기고', '조합 아이템의 효과가 모두 두 배인 강화판입니다. 하나를 가져가세요.' },
+  relic = { '보물 모루' },
+  radiant = { '찬란한 무기고' },
 }
 local function rewardModal(s)
   local rare = s.last and s.last.kind ~= 'normal'
   local f = s.forge and FORGE[s.forge]
-  modalTitle(f and f[1] or (rare and '정예 전리품' or '전리품'), f and f[2] or '하나를 가져가세요.')
+  modalTitle(f and f[1] or (rare and '정예 전리품' or '전리품'))
   local pos = cardRow(#s.rewardChoices, 76)
   for i, r in ipairs(s.rewardChoices) do
     local x, y = pos(i)
@@ -1642,7 +1702,7 @@ end
 local function roomModal(s)
   local k = s.room and s.room.kind
   if k == 'shop' then
-    modalTitle('떠돌이 상인', '마음에 드는 걸 사세요. 골드 ' .. s.gold)
+    modalTitle('떠돌이 상인', '골드 ' .. s.gold)
     local cards, tools = {}, {}
     for i, o in ipairs(s.offers or {}) do local t = o.kind == 'tool' and tools or cards; t[#t + 1] = i end
     local pos = cardRow(#cards, 70, 8)
@@ -1678,7 +1738,7 @@ local function roomModal(s)
     end
     UI.button('leaveShop', MW / 2 - 60, #tools > 0 and 312 or 290, 120, '나가기')
   elseif k == 'rest' then
-    modalTitle('휴식처', '하나만 할 수 있습니다.')
+    modalTitle('휴식처')
     local pos = cardRow(#R.REST, 76)
     for i, r in ipairs(R.REST) do
       local x, y = pos(i)
@@ -1698,7 +1758,10 @@ local function roomModal(s)
     modalTitle(ev.name)
     local art = image('assets/art/ev_' .. ev.id .. '.png')
     local ax, ay = 14, 54
-    if art then white(); lg.draw(art, ax, ay); G.color('#8595a1', 0.6); lg.rectangle('line', ax - 0.5, ay - 0.5, art:getWidth() + 1, art:getHeight() + 1) end
+    if art then
+      local k = 320 / art:getWidth()
+      white(); lg.draw(art, ax, ay, 0, k); G.color('#8595a1', 0.6); lg.rectangle('line', ax - 0.5, ay - 0.5, 321, art:getHeight() * k + 1)
+    end
     local th = G.paraH(ev.text, 258, SM, { lead = 10 })
     K.tooltip(344, ay, 282, th + 22)
     G.para(ev.text, 356, ay + 10, 258, SM, TXT, 1, { lead = 10 })
@@ -1769,7 +1832,7 @@ local function endModal(s)
   local list = {}
   for _, id in ipairs(s.augments) do list[#list + 1] = { id, { 'a', id } } end
   for _, r in ipairs(R.activeRes(s)) do list[#list + 1] = { r.id, { 'r', r.id } } end
-  -- 가진 증강체·유물: 한 줄에 다 안 들어가면 작은 아이콘으로 줄을 바꿔 모두 보인다
+  -- 가진 증강체·보물: 한 줄에 다 안 들어가면 작은 아이콘으로 줄을 바꿔 모두 보인다
   local big = #list <= 16
   local isz, step = big and 32 or 16, big and 36 or 22 -- 16px 그림은 틀 1.5배로 화소 3칸
   local per = big and 16 or 26
@@ -1789,7 +1852,15 @@ local function endModal(s)
   local sx = MW / 2 - (32 + 6 + G.tw(st, true)) / 2 -- 아이콘 32 + 6 + 글을 한 묶음으로 가운데
   white(); Spr.icon('shard', sx + 16, 176 + dy, 32)
   ltxt(st, sx + 38, 176 + dy, GOLD)
-  G.txt((heat > 0 and ('위험도 %d ×%.1f · '):format(heat, H.shardMult(heat)) or '') .. '보유 ' .. meta.shards, MW / 2, 196 + dy, SM, DIM, 1, { bold = false })
+  local rn = ''
+  if rankUp then
+    local RK = require 'core.data.ranks'
+    local who, a, b = rankUp[1], rankUp[2], rankUp[3]
+    local _, at = RK.levelOf(Meta.cmdOf(meta, who).xp)
+    rn = (' · %s Lv %s'):format(require('core.data.scenes').WHO[who] or who, a < b and (a .. ' → ' .. b) or b)
+      .. (b < RK.MAX_LV and (' (다음까지 %d)'):format(math.max(0, at + RK.need(b) - Meta.cmdOf(meta, who).xp)) or '')
+  end
+  G.txt((heat > 0 and ('위험도 %d ×%.1f · '):format(heat, H.shardMult(heat)) or '') .. '보유 ' .. meta.shards .. rn, MW / 2, 196 + dy, SM, rankUp and rankUp[2] < rankUp[3] and GOLD or DIM, 1, { bold = false })
   local y = 230 + dy
   if hallOut and hallOut.pts > 0 then -- 전당: 기록을 남겼고 점수가 올랐다
     local Hall = require 'core.hall'
@@ -1862,6 +1933,7 @@ end
 function P.cutAt(t) if t then for _, c in ipairs(cuts) do c.t = t end else cuts = {} end end
 
 local function drawCut(c)
+  if c.zone then return require('ui.map').drawZoneCut(c, run, VW, VH) end
   if c.bond then return drawBondCut(c) end
   local t, r = c.t, c.r
   local a = min(1, t / 0.15, (3.4 - t) / 0.3)
@@ -1916,7 +1988,7 @@ local function battleHud()
   end
   x = x + 6
   for _, id in ipairs(s.augments) do white(); Spr.icon(id, x + 8, cy, 16); x = x + 18 end
-  for i, v in ipairs({ 1, 2, 4 }) do
+  for i, v in ipairs({ 1, 2 }) do
     local on = curSpeed() == v
     local bx = VW - 236 + (i - 1) * 32
     local key = 'speed:' .. v
@@ -1937,7 +2009,7 @@ function P.draw()
     arena:draw()
     battleHud()
     if bubble and run.cmd then -- 전투 중: 왼쪽 위에 작은 초상과 말풍선
-      local im = Tip.portrait('cmd_' .. run.cmd)
+      local im = Tip.portrait(Tip.cmdArt(run.cmd))
       if im then white(); lg.draw(im, 8, FIELD.y + 6, 0, 24 / im:getWidth(), 24 / im:getHeight()) end
       drawBubble(10, FIELD.y + 40)
     end

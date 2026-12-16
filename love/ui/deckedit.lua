@@ -87,7 +87,7 @@ local function card(t, x, y, on)
     G.color('#597dce'); lg.rectangle('line', x + 2.5, y + 2.5, CW - 5, CH - 5)
   end
   UI.hit({ x = x, y = y, w = CW, h = CH, act = 'card', arg = t.id, key = key,
-    rows = Tip.unitRows(t, 1, { { t = 'p', s = LORE[t.id] or '', c = '#c2b8a3' }, { t = 'p', s = on and '눌러서 덱에서 빼기' or '눌러서 덱에 넣기', c = DIM } }) })
+    rows = Tip.unitRows(t, 1, { { t = 'p', s = LORE[t.id] or '', c = '#c2b8a3' }, { t = 'p', s = on and '덱에 있음' or '', c = DIM } }) })
 end
 
 function M.draw()
@@ -112,7 +112,7 @@ function M.draw()
   -- 오른쪽: 검사 · 특성 수
   local x0 = 772
   local why = Deck.check(m, draft)
-  G.para(why or '덱 규칙에 맞습니다. 바꾼 덱은 바로 저장됩니다.', x0, 108, 164, 12, why and BAD or GOOD, 1, { lead = 14 })
+  G.para(why or '덱 완성', x0, 108, 164, 12, why and BAD or GOOD, 1, { lead = 14 })
   local tr = {}
   for _, id in ipairs(draft) do for _, x in ipairs(U.UNIT[id].traits) do tr[x] = (tr[x] or 0) + 1 end end
   local tl = {}

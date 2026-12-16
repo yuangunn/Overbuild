@@ -12,7 +12,7 @@ M.CHAPTERS = {
   { name = '2장', goal = '10라운드에 이른다', done = function(s) return s.round >= 10 end, cmd = 'merchant', feats = { 'skip', 'shoproom' }, easy = 0.9 },
   { name = '3장', goal = '10라운드 정예를 쓰러뜨린다', done = function(s) return s.round > 10 or s.over == 'win' end, cmd = 'seer', feats = { 'store', 'theme' }, theme = 'east', easy = 0.95 }, -- 셀렌이 첫 테마(동방)를 열어 준다. 나머지 테마는 뽑기로
   { name = '4장', goal = '15라운드에 이른다', done = function(s) return s.round >= 15 end, cmd = 'drill', feats = { 'deck' } },
-  { name = '5장', goal = '심연의 군주를 쓰러뜨린다', done = function(s) return s.over == 'win' end, cmd = 'twin', feats = { 'pact', 'speed4', 'echo' } }, -- 심연의 군주를 쓰러뜨린 뒤부터 전당 기록이 심연에 물들어 정예 자리에 나온다
+  { name = '5장', goal = '심연의 군주를 쓰러뜨린다', done = function(s) return s.over == 'win' end, cmd = 'twin', feats = { 'pact', 'echo' } }, -- 심연의 군주를 쓰러뜨린 뒤부터 전당 기록이 심연에 물들어 정예 자리에 나온다
   { name = '6장', goal = '위험도 2 이상으로 원정을 끝까지 마친다', done = function(s, heat) return s.over == 'win' and heat >= 2 end, cmd = 'lord', feats = { 'daily', 'endless' } },
   { name = '7장', goal = '테마를 더한 원정을 끝까지 마친다', done = function(s) return s.over == 'win' and s.theme ~= nil end, cmd = 'recruiter', feats = { 'sandbox' } },
   { name = '8장', goal = '위험도 4 이상으로 원정을 끝까지 마친다', done = function(s, heat) return s.over == 'win' and heat >= 4 end, cmd = 'resonator', feats = { 'heroes' } },
@@ -22,7 +22,7 @@ M.LAST = #M.CHAPTERS -- 이만큼 끝내면 결말
 local FEAT_AT = {} -- 기능 → 그 기능을 여는 장 번호(끝내야 하는 장 수)
 for i, c in ipairs(M.CHAPTERS) do for _, f in ipairs(c.feats) do FEAT_AT[f] = i end end
 M.FEAT_NAME = { speed2 = '2배속', augment = '증강체', skip = '결과 바로 보기', shoproom = '떠돌이 상인 방', store = '상점·뽑기', theme = '테마',
-  deck = '덱 편집', hall = '전당', echo = '심연에 물든 기록', pact = '위험도 계약', speed4 = '4배속', daily = '일일 도전', endless = '무한 원정', sandbox = '샌드박스', heroes = '나만의 영웅' }
+  deck = '덱 편집', hall = '전당', echo = '심연에 물든 기록', pact = '위험도 계약', daily = '일일 도전', endless = '무한 원정', sandbox = '샌드박스', heroes = '나만의 영웅' }
 
 function M.on(meta) return meta and meta.chapter ~= nil end
 function M.feat(meta, f) return not M.on(meta) or meta.chapter >= (FEAT_AT[f] or 0) end

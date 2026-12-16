@@ -1,5 +1,7 @@
 -- 이야기 장면 (확장): 장소 그림 위에 큰 초상(assets/busts)과 대사 상자. 누르거나 Space·Enter로 다음 줄, Esc·'건너뛰기'로 끝.
 -- Scene.play(id, done): 장면이 끝나면 done()을 부른다(다음 화면으로). 본 장면은 진행 데이터 storySeen에 남는다
+-- id 대신 장면 표를 바로 줄 수 있다(사건 컷씬, core/data/evscenes.lua): music = false면 음악을 그대로 두고, left = 왼쪽에 설 사람,
+-- hold = 장면 동안 원정 화면의 알림을 숨겼다가 끝나면 돌려놓는다. 표로 준 장면은 storySeen에 남기지 않는다
 local lg = love.graphics
 local G = require 'ui.gfx'
 local UI = require 'ui.ui'
@@ -12,7 +14,7 @@ local SC = require 'core.data.scenes'
 local M = {}
 local VW, VH = 960, 540
 local TXT, DIM, GOLD = '#deeed6', '#8595a1', '#dad45e'
-local cur, line, shown, done, t, left, right, bgName
+local cur, line, shown, done, t, left, right, bgName, held
 local SPEED = 40 -- 초당 글자
 
 local cache = {}
@@ -25,8 +27,16 @@ local function image(p)
 end
 -- 큰 초상: busts/<id>_<표정>.png → busts/<id>.png → 작은 초상(portraits)을 키운다
 local function bust(who, face)
-  local id = (who == 'bardo') and 'bardo' or ('cmd_' .. who)
-  return face and image('assets/busts/' .. id .. '_' .. face .. '.png') or image('assets/busts/' .. id .. '.png') or Tip.portrait(id)
+  local b = SC.BUST[who]
+  local id = b and b.img or (who == 'bardo') and 'bardo' or ('cmd_' .. who)
+  local RK = require 'core.data.ranks'
+  local m = Profile.get()
+  if RK.TITLES[who] and m and m.cmds then -- 사령관: 지금 호칭 단계 그림이 있으면 그것 (docs/PROGRESSION.md 2절)
+    local tid = ('cmd_%s_t%d'):format(who, (cur and cur.rank and cur.rank[1] == who) and cur.rank[2] or RK.tier(RK.levelOf((m.cmds[who] or {}).xp or 0)))
+    local im = face and image('assets/busts/' .. tid .. '_' .. face .. '.png') or image('assets/busts/' .. tid .. '.png')
+    if im then return im end
+  end
+  return face and image('assets/busts/' .. id .. '_' .. face .. '.png') or image('assets/busts/' .. id .. '.png') or (b and image(b.temp)) or Tip.portrait(id)
 end
 -- 표정: 말하는 사람은 그 줄의 face, 듣는 사람은 이 장면에서 마지막으로 말한 줄의 face를 그대로 둔다
 local function faceOf(w)
@@ -46,11 +56,12 @@ M.seen = seen
 local function len(s) return require('utf8').len(s) or #s end
 
 function M.play(id, after)
-  local sc = SC.SCENES[id]
+  local sc = type(id) == 'table' and id or SC.SCENES[id]
   if not sc then if after then after() end return end
   cur, line, shown, done, t, left, right, bgName = sc, 1, 0, after, 0, nil, nil, sc.bg
-  cur.id = id
-  Sound.bgm(sc.music or 'story')
+  if type(id) ~= 'table' then cur.id = id end
+  if sc.music ~= false then Sound.bgm(sc.music or 'story') end
+  if sc.hold then held = UI.toasts; UI.toasts = {} end
   Game = M
   M.enterLine()
 end
@@ -61,13 +72,16 @@ function M.enterLine()
   if not l then return end
   if l.bg then bgName = l.bg end -- 줄마다 배경을 바꿀 수 있다 (결말의 마지막 줄: 등불 켜진 탑)
   local who = l[1]
-  if who == 'rian' then left = who elseif who then right = who end
+  if who == 'rian' or who == cur.left then left = who elseif who then right = who end
 end
 
 local function finish()
-  local m = Profile.get()
-  if not seen(cur.id) then m.storySeen[#m.storySeen + 1] = cur.id end
-  Profile.save()
+  if cur.id then
+    local m = Profile.get()
+    if not seen(cur.id) then m.storySeen[#m.storySeen + 1] = cur.id end
+    Profile.save()
+  end
+  if held then UI.toasts, held = held, nil end
   local f = done
   cur, done = nil, nil
   if f then f() end
@@ -75,7 +89,7 @@ end
 
 local function advance()
   local l = cur.lines[line]
-  if l and shown < len(l[2]) then shown = len(l[2]); return end
+  if l and shown < len(l[2]) then shown = len(l[2]); t = shown / SPEED; return end -- t도 옮겨야 update가 타자 위치로 되돌리지 않는다
   line = line + 1
   if line > #cur.lines then return finish() end
   M.enterLine()
@@ -122,7 +136,7 @@ function M.draw()
   K.tooltip(40, VH - 108, VW - 80, 88) -- 대사는 두 줄까지
   local text = sub(l[2], shown)
   if who then
-    local onRight = who ~= 'rian' -- 이름표는 말하는 사람 쪽 (리안 왼쪽, 상대 오른쪽)
+    local onRight = who ~= 'rian' and who ~= cur.left -- 이름표는 말하는 사람 쪽 (리안·장면의 left 왼쪽, 상대 오른쪽)
     G.txt(SC.WHO[who] or who, onRight and VW - 64 or 64, VH - 122, 24, GOLD, 1, { align = onRight and 'right' or 'left', stroke = '#442434' })
     G.para(text, 64, VH - 84, VW - 128, 12, TXT, 1, { lead = 18 })
   else

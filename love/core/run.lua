@@ -16,6 +16,8 @@ local GA = require 'core.data.gacha'
 local EXTRA = require('core.extra').on -- LÖVE판 확장 (docs/EXPANSION.md). 웹판 비교 검사는 끈다
 local BD = EXTRA and require 'core.data.bonds' or nil
 local Hall = EXTRA and require 'core.hall' or nil
+local Meta = EXTRA and require 'core.meta' or nil
+local Map = EXTRA and require 'core.map' or nil
 local bit = require 'bit'
 local mkRng, rand, pick, pickW, shuffle = Rn.mkRng, Rn.rand, Rn.pick, Rn.pickW, Rn.shuffle
 local min, max, floor, ceil = math.min, math.max, math.floor, math.ceil
@@ -89,6 +91,9 @@ local function natXp(round) return M.XP_PER_ROUND * (round - 1) end
 M.PEACE = { 'shop', 'rest', 'event' } -- 전투 없는 방
 
 local function has(s, id) return includes(s.augments, id) end
+-- 사령관 스킬·유물 효과 값 (docs/PROGRESSION.md, core/meta.lua perks). 없으면 0
+local function pk(s, id) return EXTRA and s.perks and s.perks[id] or 0 end
+M.pk = pk
 local function W(s) return s.wrng or s.rng end
 local function Ar(s) return s.arng or s.rng end
 M.has = has
@@ -248,15 +253,15 @@ end
 -- 오버빌드 n인 유닛은 전투마다 n×12%(최대 90%, 리안은 절반) 확률로 2~7초 사이에 폭주해 터진다:
 -- 반경 1.6칸 적에게 공격력 ×(3+n), 반경 1.2칸 아군에게 그 25%, 자신은 그 전투에서 빠진다. 한 유닛 최대 MAX단계
 M.OVER = { ITEM_CAP = 5, STAR_MAX = 2, STAR_BONUS = 0.35, INJECT_BONUS = 0.35, RISK = 0.12, RISK_MAX = 0.9, MAX = 5 }
-function M.itemCap(s, u) return EXTRA and M.OVER.ITEM_CAP or 3 end
+function M.itemCap(s, u) return EXTRA and M.OVER.ITEM_CAP + pk(s, 'itemCap') or 3 end
 function M.overOf(u) return max(0, #u.items - 3) + (u.over or 0) + (u.inject or 0) end
-function M.injectCost(u) return 2 * (1 + M.overOf(u)) end
+function M.injectCost(u, s) return max(1, 2 * (1 + M.overOf(u)) - (s and pk(s, 'overCost') or 0)) end
 -- 주입: 골드를 내고 오버빌드 +1
 function M.inject(s, unitId)
   local u = M.unitById(s, unitId) -- unitById 지역 함수는 아래에 있다
   if not EXTRA or not u then return '유닛이 없습니다' end
   if M.overOf(u) >= M.OVER.MAX then return '오버빌드는 ' .. M.OVER.MAX .. '단계까지입니다' end
-  local cost = M.injectCost(u)
+  local cost = M.injectCost(u, s)
   if s.gold < cost then return '골드가 ' .. cost .. ' 필요합니다' end
   s.gold = s.gold - cost
   u.inject = (u.inject or 0) + 1
@@ -267,7 +272,14 @@ function M.overRisk(s, n)
   if n <= 0 then return 0 end
   return min(M.OVER.RISK_MAX, n * M.OVER.RISK) * (s.cmd == 'rian' and 0.5 or 1)
 end
-function M.sellValue(u) return UNIT[u.tpl].cost * 3 ^ (u.star - 1) end
+function M.sellValue(u, s)
+  local v = UNIT[u.tpl].cost * 3 ^ (u.star - 1)
+  if s and EXTRA and s.perks then
+    v = v + pk(s, 'sell') + (UNIT[u.tpl].cost == 1 and pk(s, 'twinSell') or 0)
+    if pk(s, 'growSell') > 0 and u.bonus > 0 then v = v * 2 end
+  end
+  return v
+end
 -- 테마 유닛은 그 테마의 문(프리즘 증강체)을 고른 원정에서만 나온다
 -- 뽑기 원정(s.gacha)은 뽑기 캐릭터(core/data/gacha.lua)도 해금해야 나온다
 -- 확장: 원정 처음 테마 고르기에서 출신 6개 가운데 4개(s.origins)를 정하고 끝까지 그 출신만 나온다.
@@ -314,18 +326,20 @@ function M.newRun(meta, seed, opts)
   local u = meta.unlocked
   local heat = {}
   for k, v in pairs(meta.heat or {}) do heat[k] = v end
-  local lives = max(1, 3 + (includes(u, 'life') and 1 or 0) - ((heat.lives or 0) ~= 0 and 1 or 0))
+  -- 확장: 상시 강화는 사령관 스킬 트리로 옮겼다 → 사령관을 고를 때(pickCmd) 효과 표로 더한다
+  local function on(id) return not EXTRA and includes(u, id) end
+  local lives = max(1, 3 + (on('life') and 1 or 0) - ((heat.lives or 0) ~= 0 and 1 or 0))
   seed = (seed or M.randomSeed()) % 4294967296
   -- 난수 흐름 셋: 상점·전리품 / 세계(편성·문·사건·사령관) / 증강체. 상점을 몇 번 돌리든 같은 시드면 같은 적·같은 문이 나온다.
   local rng, wrng, arng = mkRng(seed), mkRng(bit.bxor(seed, 0x9e3779b9)), mkRng(bit.bxor(seed, 0x85ebca6b))
   local elites = EN.pickElites(wrng)
   local s = {
     rng = rng, wrng = wrng, arng = arng, seed = seed, round = 1, lives = lives, maxLives = lives,
-    gold = 6 + (includes(u, 'gold') and 3 or 0), elites = elites, heat = heat,
-    units = {}, nextId = 1, xp = 0, shop = {}, shopSize = (includes(u, 'shop6') and 6 or 5) - ((heat.shop or 0) ~= 0 and 1 or 0),
+    gold = 6 + (on('gold') and 3 or 0), elites = elites, heat = heat,
+    units = {}, nextId = 1, xp = 0, shop = {}, shopSize = (on('shop6') and 6 or 5) - ((heat.shop or 0) ~= 0 and 1 or 0),
     wave = EN.makeWave(1, wrng, elites),
     augments = {}, items = {}, queue = {}, augChoices = {}, rewardChoices = {},
-    augRerolls = 1 + (includes(u, 'augroll') and 1 or 0), freeRerolls = 0, bonusSlots = 0, pity = 0, after = false,
+    augRerolls = 1 + (on('augroll') and 1 or 0), freeRerolls = 0, bonusSlots = 0, pity = 0, after = false,
     unlocked = copy(u), gacha = meta.gacha, stats = { won = 0, elite = 0, bestHit = 0, fresh = 0 }, newRes = {}, notes = {},
   }
   if s.gacha then push(s.items, I.REMOVER) end -- 뽑기 원정은 회수기 하나로 시작
@@ -340,7 +354,11 @@ function M.newRun(meta, seed, opts)
   elseif EXTRA then push(s.queue, 'theme') end -- 사령관 다음에 테마(문 + 출신 4개)를 고른다
   if EXTRA and opts and opts.echoes and #opts.echoes > 0 then s.echoes = opts.echoes end -- 전당 기록 후보 (core/hall.lua echoes)
   M.rollShop(s)
-  if includes(u, 'startaug') then push(s.queue, 'augment') end -- 사령관을 고른 뒤 굴린다 (예언자·공명술사)
+  if on('startaug') then push(s.queue, 'augment') end -- 사령관을 고른 뒤 굴린다 (예언자·공명술사)
+  if EXTRA and meta.cmds then -- 사령관마다 효과 표 (일일 도전은 meta에 cmds가 없어 효과 없음)
+    s.perkTable = {}
+    for id in pairs(require('core.data.ranks').TITLES) do s.perkTable[id] = Meta.perks(meta, id) end
+  end
   if deck then
     if s.theme then M.grantStart(s, 'gate_' .. s.theme) end -- 테마 문 효과(특성 +1·+50%·★2 하나)
     s.cmdChoices = { opts.cmd }
@@ -355,7 +373,8 @@ function M.pickCmd(s, id)
   s.cmdChoices = {}
   if id == 'seer' then s.augRerolls = s.augRerolls + 1 end
   if id == 'smith' then for _ = 1, 2 do push(s.items, pick(s.rng, I.ITEMS).id) end end
-  if id == 'lord' then s.bonusSlots = s.bonusSlots + 1; s.lives = s.lives - 1; s.maxLives = s.maxLives - 1 end
+  if EXTRA and s.perkTable then s.perks = s.perkTable[id] or {}; s.perkTable = nil; M.applyPerks(s) end
+  if id == 'lord' then s.bonusSlots = s.bonusSlots + 1; if pk(s, 'lordLife') == 0 then s.lives = s.lives - 1; s.maxLives = s.maxLives - 1 end end
   if id == 'resonator' then
     local function open(a) return not AUG[a].locked or includes(s.unlocked, 'a_' .. a) end
     s.promise = pick(W(s), filter(A.RESONANCES, function(x) return every(x.pair, open) end)).id
@@ -369,18 +388,42 @@ end
 
 local topTraits
 
+-- 사령관을 고를 때 시작 값에 효과를 더한다 (스킬·유물)
+function M.applyPerks(s)
+  local function v(id) return pk(s, id) end
+  s.gold = s.gold + v('gold')
+  s.lives, s.maxLives = s.lives + v('life'), s.maxLives + v('life')
+  s.shopSize = s.shopSize + v('shop')
+  s.augRerolls = s.augRerolls + v('augroll')
+  s.bonusSlots = s.bonusSlots + v('slot')
+  if v('scout') > 0 then s.freeRerolls = max(s.freeRerolls, 1) end
+  for _ = 1, v('items') do push(s.items, pick(s.rng, I.ITEMS).id) end
+  for _ = 1, v('remover') do push(s.items, I.REMOVER) end
+  s.undying = v('undying')
+  if v('early') > 0 then for _ = 1, min(2, v('early')) do push(s.queue, 'augment') end; s.early = v('early') end -- 4라운드(·7라운드) 증강체를 앞당긴다
+  if v('twinStar') > 0 then
+    local ones = filter(M.shopPool(s), function(t) return t.cost == 1 end)
+    if #ones > 0 then M.addUnit(s, pick(s.rng, ones).id, 2) end
+  end
+  if #s.shop < s.shopSize then M.rollShop(s) end
+end
+
 -- 능력형 사령관 (라운드마다 한 번, 골드를 내고 쓴다)
 function M.useCmd(s)
   local c = s.cmd and C.CMD[s.cmd]
   local a = c and c.active
   if not a or #s.queue > 0 then return nil end
-  if s.cmdUsed then return '이번 라운드에 이미 썼습니다' end
-  if s.gold < a.cost then return '골드가 부족합니다' end
+  local uses = 1 + pk(s, 'conscript2')
+  if (s.cmdUses or (s.cmdUsed and 1 or 0)) >= uses then return '이번 라운드에 이미 썼습니다' end
+  local cost = pk(s, 'conscriptFree') > 0 and 0 or a.cost
+  if s.gold < cost then return '골드가 부족합니다' end
   local top = topTraits(s)[1]
   if not top then return '먼저 유닛을 모으세요' end
-  s.gold = s.gold - a.cost
-  s.cmdUsed = true
+  s.gold = s.gold - cost
+  s.cmdUses = (s.cmdUses or 0) + 1
+  s.cmdUsed = s.cmdUses >= uses
   M.rollShop(s, function(t) return includes(t.traits, top) end)
+  if pk(s, 'conscriptStar') > 0 and rand(s.rng) * 100 < pk(s, 'conscriptStar') then s.shopStar = 1 + floor(rand(s.rng) * #s.shop) end -- 이 칸을 사면 ★2
   return nil
 end
 
@@ -438,9 +481,14 @@ function M.rollShop(s, only)
 end
 
 function M.reroll(s)
-  if s.freeRerolls > 0 then s.freeRerolls = s.freeRerolls - 1
+  local shoe = pk(s, 'horseshoe')
+  local n = (s.rerolls or 0) + 1
+  if shoe > 0 and n % shoe == 0 then -- 행운의 편자: n번째마다 무료
+  elseif s.freeRerolls > 0 then s.freeRerolls = s.freeRerolls - 1
   elseif s.gold >= M.rerollCost(s) then s.gold = s.gold - M.rerollCost(s)
   else return '골드가 부족합니다' end
+  if shoe > 0 then s.rerolls = n end
+  s.shopStar = nil
   M.rollShop(s)
   return nil
 end
@@ -456,8 +504,9 @@ function M.buy(s, i)
   if not M.canAdd(s, id) then return '자리가 없습니다 — 유닛을 상점으로 끌어 판매하세요' end
   s.gold = s.gold - t.cost
   s.shop[i] = false
-  M.addUnit(s, id, 1)
-  if isCmd(s, 'twin') and (t.cost == 1 or (t.cost == 2 and rand(s.rng) < 0.5)) then
+  M.addUnit(s, id, (EXTRA and s.shopStar == i) and 2 or 1)
+  if EXTRA and s.shopStar == i then s.shopStar = nil end
+  if isCmd(s, 'twin') and (t.cost == 1 or (t.cost == 2 and rand(s.rng) < 0.5 + pk(s, 'dup2') / 100) or (t.cost == 3 and pk(s, 'dup3') > 0 and rand(s.rng) * 100 < pk(s, 'dup3'))) then
     if M.canAdd(s, id) then M.addUnit(s, id, 1)
     else push(s.notes, '자리가 없어 쌍둥이를 받지 못했습니다') end
   end
@@ -489,6 +538,7 @@ local function mergeAll(s)
           local keep, rest = same[1], { same[2], same[3] }
           local was = evoOf(keep) ~= nil
           keep.star = keep.star + 1
+          if keep.star == 2 then s.xp = s.xp + pk(s, 'mergeXp') end
           keep.bonus = max(keep.bonus, rest[1].bonus, rest[2].bonus)
           if EXTRA then keep.inject = max(keep.inject or 0, rest[1].inject or 0, rest[2].inject or 0) end -- 주입은 가장 많이 한 것만 남는다
           for _, r in ipairs(rest) do -- 물약은 산 만큼 더한다
@@ -548,7 +598,7 @@ function M.sell(s, id)
   if not i then return 0 end
   local u = table.remove(s.units, i)
   for _, it in ipairs(u.items) do push(s.items, it) end
-  local v = M.sellValue(u)
+  local v = M.sellValue(u, s)
   s.gold = s.gold + v
   return v
 end
@@ -693,11 +743,61 @@ function M.meltdown(b, f)
   b:label(f, '폭주!', '#ff4040')
   b:emit({ k = 'ring', x = f.x, y = f.y, r = 1.6, color = '#ff4040', style = 'fire' })
   b:emit({ k = 'shake', v = 6 })
-  local dmg = f.atk * (3 + n)
+  local dmg = f.atk * (3 + n) * (1 + (f.st.hotMelt or 0) / 100)
   for _, e in ipairs(b:inRadius(f.x, f.y, 1.6, 1 - f.side)) do b:damage(f, e, dmg, { kind = 'proc', noMult = true }) end
-  for _, a in ipairs(b:inRadius(f.x, f.y, 1.2, f.side)) do if a ~= f then b:damage(f, a, dmg * 0.25, { kind = 'proc', noMult = true }) end end
+  if not f.st.safeMelt then for _, a in ipairs(b:inRadius(f.x, f.y, 1.2, f.side)) do if a ~= f then b:damage(f, a, dmg * 0.25, { kind = 'proc', noMult = true }) end end end
   f.melted = true
   b:kill(f, nil)
+end
+
+-- 스킬·유물의 전투 효과 (아군 훅 하나)
+function M.perkMod(s, res)
+  local p = s.perks
+  local syn = #filter(M.synergies(s), function(sy) return sy.tier > 0 end)
+  local top = topTraits(s)[1]
+  local count = {}
+  for _, u in ipairs(boardOf(s)) do count[u.tpl] = (count[u.tpl] or 0) + 1 end
+  local bonds = #M.activeBonds(s)
+  local function n(id) return p[id] or 0 end
+  return { id = 'perks', onStart = function(b, side)
+    for _, f in ipairs(b:alive(side)) do
+      local hp, atk = n('hp'), n('atk')
+      local t = f.tpl
+      if (n('lone') > 0) and (p.relicN or 0) == 1 then hp, atk = hp + n('lone'), atk + n('lone') end
+      if n('banner') > 0 and syn >= 4 then atk = atk + n('banner') end
+      if n('res') > 0 and #res > 0 then atk = atk + n('res') end
+      if n('bond') > 0 and bonds > 0 then hp = hp + n('bond') end
+      if t.cost == 1 then atk, hp = atk + n('cheap'), hp + n('cheapHp') end
+      if n('main') > 0 and top and includes(t.traits or {}, top) then hp = hp + n('main') end
+      if n('trio') > 0 and (count[t.id] or 0) >= 3 then atk = atk + n('trio') end
+      local u = f.owner and M.unitById(s, f.owner)
+      local front = u and u.pos and floor(u.pos / ROWS) == 2 -- 아군 2열 = 전열 (battle.cellXY)
+      if u then
+        local combo = some(u.items, function(it) return ITEM[it] and ITEM[it].from ~= nil end)
+        if combo then atk = atk + n('combo') end
+        if #u.items >= 3 then hp = hp + n('full3') end
+        if (f.over or 0) > 0 then hp = hp + n('overHp') end
+      end
+      if front then hp = hp + n('front') end
+      f.maxHp = f.maxHp * (1 + hp / 100)
+      f.atk = f.atk * (1 + atk / 100)
+      f.crit = f.crit + n('crit') / 100
+      f.mana = f.mana + n('mana')
+      if n('guard') > 0 and front then f.takenMult = (f.takenMult or 1) * (1 - n('guard') / 100) end
+      if n('safeMelt') > 0 then f.st.safeMelt = true end
+      if n('hotMelt') > 0 then f.st.hotMelt = n('hotMelt') end
+    end
+    if n('res2') > 0 and #res >= 2 then for _, f in ipairs(b:alive(side)) do f.asBonus = f.asBonus + n('res2') / 100 end end
+    if n('fast') > 0 then
+      local fs = b:alive(side)
+      for _, f in ipairs(fs) do f.asBonus = f.asBonus + n('fast') / 100 end
+      b:later(5, function() for _, f in ipairs(fs) do f.asBonus = f.asBonus - n('fast') / 100 end end)
+    end
+    if n('bossHp') > 0 then for _, e in ipairs(b:alive(1 - side)) do if e.boss or (s.wave and s.wave.kind ~= 'normal') then e.maxHp = e.maxHp * (1 - n('bossHp') / 100) end end end
+  end,
+  onDamaged = n('ditch') > 0 and function(b, f)
+    if not f.st.ditch and f.alive and f.hp > 0 and f.hp < f.maxHp * 0.5 then f.st.ditch = 1; f.atk = f.atk * (1 + n('ditch') / 100) end
+  end or nil }
 end
 
 function M.buildBattle(s)
@@ -712,6 +812,7 @@ function M.buildBattle(s)
   if EXTRA then T.ctx = s end -- 영웅시(연승)가 읽는다
   for _, sy in ipairs(M.synergies(s)) do if sy.tier > 0 then push(mods, T.TRAITS[sy.id].mod(sy.tier, sy.x)) end end
   for _, bd in ipairs(M.activeBonds(s)) do push(mods, bd.mod(bd.units)) end
+  if EXTRA and s.perks then push(mods, M.perkMod(s, res)) end
   -- 샌드박스는 칸 제한 없이 놓되, 고독한 영웅의 빈 칸 계산은 그 라운드의 칸 수 기준
   local slots = s.sandbox and max(#boardOf(s), levelOf(natXp(s.round)).lv + 2) or slotsOf(s)
   -- 심연에 물든 기록: 적 편성도 특성 시너지를 받는다
@@ -752,7 +853,7 @@ function M.buildBattle(s)
       if s.wave.echo then f.echo = true end -- 그리기만 (심연의 보라 기운)
     end
   end
-  if heatRank(s, 'timer') ~= 0 then b.limit = 35 end
+  if heatRank(s, 'timer') ~= 0 then b.limit = 35 + pk(s, 'timer') end
   if s.endless then b.limit = min(b.limit ~= 0 and b.limit or 60, 60) end -- 무한 원정은 다 쓰러뜨려야 이긴다
   b:start()
   return b
@@ -781,7 +882,7 @@ function M.summarize(s, b)
   for k, v in pairs(b.counts) do counts[k] = v end
   return {
     win = b.win, label = s.wave.label, kind = s.wave.kind, time = b.t, dmg = B.sort(dmg, function(a, c) return c.v - a.v end),
-    counts = counts, maxHit = b.maxHit, growth = 0, loot = (b.counts.treasure or 0) * (4 + s.round),
+    counts = counts, maxHit = b.maxHit, growth = 0, loot = floor((b.counts.treasure or 0) * (4 + s.round) * (1 + pk(s, 'treasure') / 100)),
   }
 end
 
@@ -797,12 +898,20 @@ function M.endBattle(s, b)
     s.stats.won = s.stats.won + 1
     if kind ~= 'normal' then s.stats.elite = s.stats.elite + 1 end
     if has(s, 'growth') then sum.growth = some(activeRes(s), function(r) return r.id == 'res_legend' end) and 0.16 or 0.08 end
-    if isCmd(s, 'drill') then sum.growth = sum.growth + 0.02 end
+    if isCmd(s, 'drill') then sum.growth = sum.growth + 0.02 + pk(s, 'grow') / 100 end
     if sum.growth ~= 0 then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + sum.growth end end
     local crowns = #filter(boardOf(s), function(u) return includes(u.items, 'crown') end)
     if crowns > 0 then s.gold = s.gold + 3 * crowns; push(s.notes, '황금 왕관: 골드 +' .. 3 * crowns) end
+    if pk(s, 'win') > 0 then s.gold = s.gold + pk(s, 'win') end
+    if kind ~= 'normal' then
+      if pk(s, 'eliteGrow') > 0 then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + pk(s, 'eliteGrow') / 100 end end
+      if pk(s, 'smithElite') > 0 then push(s.items, pick(s.rng, I.ITEMS).id) end
+      if pk(s, 'bandage') > 0 and s.lives < s.maxLives and rand(s.rng) * 100 < pk(s, 'bandage') then s.lives = s.lives + 1; push(s.notes, '붕대 묶음: 생명 +1') end
+    end
   else
-    s.lives = s.lives - 1
+    if (s.undying or 0) > 0 then s.undying = s.undying - 1; s.gold = s.gold + pk(s, 'oathGold'); push(s.notes, '생명을 잃지 않았다')
+    else s.lives = s.lives - 1 end
+    if pk(s, 'loseGrow') > 0 then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + pk(s, 'loseGrow') / 100 end end
     s.pity = s.pity + 1
   end
   s.last = sum
@@ -830,7 +939,8 @@ function M.endBattle(s, b)
   if s.over then return sum end
   s.after = true
   local room = s.room
-  if not s.noAug and (M.isAugRound(s.round) or (not win and kind == 'boss')) then queueAug(s) end
+  if (s.early or 0) > 0 and EXTRA and (s.round == M.AUG_ROUNDS[1] or (s.early >= 2 and s.round == M.AUG_ROUNDS[2])) then -- 앞당겨 받은 증강체 자리
+  elseif not s.noAug and (M.isAugRound(s.round) or (not win and kind == 'boss')) then queueAug(s) end
   if win and room and room.kind == 'elite' then queueAug(s, 'goldaug') end -- 정예 조우 보상
   if win and room and room.bonus then giveBonus(s, room.bonus) end
   if win then push(s.queue, 'reward'); rollRewards(s, kind ~= 'normal' and not (room and room.kind == 'elite')) end
@@ -858,13 +968,73 @@ local function eliteAt(s, r) return (s.elites or DEF_ELITES)[r] end
 local function nextRound(s) return (s.last and s.last.win == false and s.round == MAX_ROUND) and s.round or s.round + 1 end
 function M.isFixed(s, r) return r <= 1 or r == MAX_ROUND or eliteAt(s, r) ~= nil end
 
+-- 확장 사건 고르기: 조건(cond)이 맞고 이번 원정에서 아직 고르지 않은 것 중에서. 다 봤으면 본 것도 다시.
+-- 나올 때가 된 연쇄 후속(follow)이 있으면 사건 문 가중치 1.6 → 4, 그 문은 후속 중에서 (가중치로 섞으면 후속이 4판 중 1판쯤만 나왔다)
+local function followReady(s, r)
+  return EXTRA and some(EV.EVENTS, function(e) return e.follow and e.cond(s, r) end)
+end
+local function pickEvent(s, r)
+  local seen = s.evSeen or {}
+  local function ok(e) return not e.cond or e.cond(s, r) end
+  local cand = filter(EV.EVENTS, function(e) return ok(e) and not includes(seen, e.id) end)
+  if #cand == 0 then cand = filter(EV.EVENTS, ok) end
+  local follow = filter(cand, function(e) return e.follow end)
+  return pick(W(s), #follow > 0 and follow or cand).id
+end
+
+local function doorWeights(s, r, ev)
+  local w = { { 'fight', 3 }, { 'treasure', 1 }, { 'event', ev } }
+  if r >= 3 then push(w, { 'elite', 1 }); if not s.noShopRoom then push(w, { 'shop', 1 }) end end
+  if r >= 4 then push(w, { 'rest', s.lives < s.maxLives and 1.6 or 0.8 }) end
+  return w
+end
+local function doorBonus(s, r) return pick(W(s), { { k = 'gold', n = 3 + ceil(r * 0.5) }, { k = 'item' }, { k = 'xp', n = 4 }, { k = 'reroll', n = 3 } }) end
+
+-- 확장: 지역 지도 (core/map.lua). 그 지역 지도를 처음 쓸 때 만들고, 지금 지점에서 이어진 지점을 문으로 내놓는다
+local function mapPaths(s, r)
+  local z = Map.zoneOf(r)
+  local c = z and Map.colOf(z, r)
+  if not c then return false end
+  s.map = s.map or {}
+  if not s.map[z] then
+    local ex = (s.perks and (s.perks.eventx2 or 0) > 0) and 2 or 1
+    local function w(rr) -- 지도는 갈림길마다 고를 지점이 평균 2개라(문은 3개) 휴식처가 덜 보인다 → 휴식 가중치 ×REST
+      local t = doorWeights(s, rr, 1.6 * ex)
+      for _, x in ipairs(t) do if x[1] == 'rest' then x[2] = x[2] * Map.REST end end
+      return t
+    end
+    s.map[z] = Map.make(s, z, W(s), w, function(rr) return doorBonus(s, rr) end)
+    s.map.cut = z -- 화면: 지역 이동 장면 (ui/map.lua)
+  end
+  local zm = s.map[z]
+  local idx = Map.reach(zm, c)
+  -- 나올 때가 된 연쇄 후속이 있는데 고를 수 있는 사건 지점이 없으면, 하나를 사건으로 바꾼다 (싸울 곳이 둘 이상이면 전투에서, 아니면 상인·휴식에서)
+  if followReady(s, r) and not some(idx, function(i) return zm.cols[c][i].k == 'event' end) then
+    local nc = #filter(idx, function(i) local k = zm.cols[c][i].k; return k == 'fight' or k == 'elite' or k == 'treasure' end)
+    local to
+    for _, i in ipairs(idx) do
+      local k = zm.cols[c][i].k
+      if (nc > 1 and k == 'fight') or k == 'shop' or k == 'rest' then to = i end
+    end
+    to = to or idx[#idx]
+    zm.cols[c][to].k, zm.cols[c][to].bonus = 'event', nil
+  end
+  s.paths = {}
+  for _, i in ipairs(idx) do
+    local nd = zm.cols[c][i]
+    if nd.k == 'event' and not nd.event then nd.event = pickEvent(s, r) end
+    push(s.paths, { kind = nd.k, bonus = nd.bonus, event = nd.event, mz = z, mc = c, mi = i })
+  end
+  push(s.queue, 'path')
+  return true
+end
+
 queuePath = function(s)
   s.room = nil
   local r = nextRound(s)
   if s.sandbox or M.isFixed(s, r) then return end
-  local w = { { 'fight', 3 }, { 'treasure', 1 }, { 'event', 1.6 } }
-  if r >= 3 then push(w, { 'elite', 1 }); if not s.noShopRoom then push(w, { 'shop', 1 }) end end
-  if r >= 4 then push(w, { 'rest', s.lives < s.maxLives and 1.6 or 0.8 }) end
+  if EXTRA and mapPaths(s, r) then return end
+  local w = doorWeights(s, r, followReady(s, r) and 4 or 1.6)
   local kinds = {}
   while #kinds < 3 do
     local cand = filter(w, function(x) return not includes(kinds, x[1]) end)
@@ -874,9 +1044,9 @@ queuePath = function(s)
   s.paths = {}
   for i, k in ipairs(kinds) do
     if k == 'fight' then
-      s.paths[i] = { kind = k, bonus = pick(W(s), { { k = 'gold', n = 3 + ceil(r * 0.5) }, { k = 'item' }, { k = 'xp', n = 4 }, { k = 'reroll', n = 3 } }) }
+      s.paths[i] = { kind = k, bonus = doorBonus(s, r) }
     elseif k == 'event' then
-      s.paths[i] = { kind = k, event = pick(W(s), EV.EVENTS).id }
+      s.paths[i] = { kind = k, event = EXTRA and pickEvent(s, r) or pick(W(s), EV.EVENTS).id }
     else
       s.paths[i] = { kind = k }
     end
@@ -889,6 +1059,11 @@ function M.pickPath(s, i)
   if s.queue[1] ~= 'path' or not d then return end
   s.room = d
   s.paths = {}
+  if d.mz and s.map and s.map[d.mz] then -- 지도: 지금 지점을 옮기고 지나온 지점에 표시
+    local zm = s.map[d.mz]
+    zm.at = { c = d.mc, i = d.mi }
+    if zm.cols[d.mc][d.mi] then zm.cols[d.mc][d.mi].v = true end
+  end
   finishPick(s)
 end
 
@@ -907,9 +1082,10 @@ local function rollOffers(s)
     return a.rarity < 3 and not has(s, a.id) and not a.crest and (not a.locked or includes(s.unlocked, 'a_' .. a.id))
   end)
   local its = shuffle(W(s), copy(I.ITEMS))
-  s.offers = { { kind = 'item', id = its[1].id, price = 4 }, { kind = 'item', id = its[2].id, price = 4 } }
-  push(s.offers, { kind = 'item', id = pick(W(s), I.COMBOS).id, price = 10 })
-  if #aug > 0 then push(s.offers, { kind = 'aug', id = pick(W(s), aug).id, price = 12 }) end
+  local function pr(n) return max(1, n - floor(n * pk(s, 'discount') / 100)) end
+  s.offers = { { kind = 'item', id = its[1].id, price = pr(4) }, { kind = 'item', id = its[2].id, price = pr(4) } }
+  push(s.offers, { kind = 'item', id = pick(W(s), I.COMBOS).id, price = pr(10) })
+  if #aug > 0 then push(s.offers, { kind = 'aug', id = pick(W(s), aug).id, price = pr(12) }) end
   if s.gacha then -- 뽑기 원정: 도구 선반 (물약 둘 + 회수기)
     local ps = shuffle(W(s), copy(I.POTIONS))
     push(s.offers, { kind = 'tool', id = ps[1].id, price = 3 })
@@ -948,7 +1124,7 @@ function M.rest(s, id)
   if id == 'life' then
     if s.lives >= s.maxLives then return '생명이 가득합니다' end
     s.lives = s.lives + 1
-  elseif id == 'train' then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + 0.15 end
+  elseif id == 'train' then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + 0.15 + pk(s, 'train') / 100 end
   else s.xp = s.xp + 8 end
   shift(s.queue)
   return nil
@@ -977,6 +1153,7 @@ local function evCtx(s)
       push(s.augments, id)
       if AUG[id].onPick then AUG[id].onPick(ctx(s)) end
     end,
+    pool = function() return shopPool(s) end,
     topTpl = function(cost)
       local top = topTraits(s)
       local pool = filter(shopPool(s), function(t) return not cost or t.cost == cost end)
@@ -1006,9 +1183,13 @@ function M.eventPick(s, i)
   if s.queue[1] ~= 'room' or not c then return nil end
   local no = M.eventCan(s, i)
   if no then return no end
-  push(s.notes, c.apply(evCtx(s)))
+  local id = s.room.event
+  if EXTRA then s.evSeen = s.evSeen or {}; push(s.evSeen, id) end
+  local cx = evCtx(s)
+  local msg = c.apply(cx)
+  push(s.notes, msg)
   shift(s.queue)
-  return nil
+  return nil, { id = id, label = c.label, out = cx.out, msg = msg } -- 화면이 결과 컷씬을 고른다 (core/data/evscenes.lua)
 end
 
 function M.leaveShop(s) if s.queue[1] == 'room' and s.room and s.room.kind == 'shop' then shift(s.queue) end end
@@ -1038,7 +1219,7 @@ function M.goEndless(s)
 end
 
 function M.income(s, won)
-  return 5 + floor(s.round / 3) + (won and 1 or 2) + (has(s, 'midas') and 2 or 0) + ((EXTRA and has(s, 'goldmine')) and 2 or 0) - heatRank(s, 'income')
+  return 5 + floor(s.round / 3) + (won and 1 or 2) + (has(s, 'midas') and 2 or 0) + ((EXTRA and has(s, 'goldmine')) and 2 or 0) + pk(s, 'income') - heatRank(s, 'income')
 end
 
 advance = function(s)
@@ -1047,16 +1228,16 @@ advance = function(s)
   if s.last then won = s.last.win end
   if won or s.round ~= MAX_ROUND then s.round = s.round + 1 end -- 15R 보스에게 지면 재도전
   s.xp = s.xp + M.XP_PER_ROUND
-  local interest = isCmd(s, 'merchant') and min(3, floor(s.gold / 10)) or 0 -- TFT 이자처럼 수입 전 골드 기준
+  local interest = isCmd(s, 'merchant') and min(3 + pk(s, 'icap'), floor(s.gold / (pk(s, 'istep') > 0 and 8 or 10))) or 0 -- TFT 이자처럼 수입 전 골드 기준
   s.gold = s.gold + (M.income(s, won) + interest)
   if interest ~= 0 then push(s.notes, '금화 상인: 이자 +' .. interest .. ' 골드') end
-  if isCmd(s, 'smith') and s.round % 4 == 0 then
+  if isCmd(s, 'smith') and s.round % (pk(s, 'smith3') > 0 and 3 or 4) == 0 then
     local it = pick(s.rng, I.ITEMS)
     push(s.items, it.id)
     push(s.notes, '대장장이: ' .. it.name)
   end
-  s.cmdUsed = false
-  s.freeRerolls = max(s.freeRerolls, has(s, 'midas') and 1 or 0, (EXTRA and has(s, 'freeroll')) and 2 or 0) -- 갈림길 보너스로 받은 무료 새로고침은 남긴다
+  s.cmdUsed, s.cmdUses = false, nil
+  s.freeRerolls = max(s.freeRerolls, has(s, 'midas') and 1 or 0, (EXTRA and has(s, 'freeroll')) and 2 or 0, pk(s, 'scout') > 0 and 1 or 0, (pk(s, 'reroll2') > 0 and s.round % 2 == 0) and 1 or 0) -- 갈림길 보너스로 받은 무료 새로고침은 남긴다
   local room = s.room or { kind = 'fight' }
   s.wave = roomWave(s, room)
   if includes(M.PEACE, room.kind) then
@@ -1094,16 +1275,20 @@ function M.rollAugs(s)
       and not (s.gacha and gate and themeOwned(s, a.fit[1]) < GA.THEME_GATE)
       and not (EXTRA and gate ~= theme) -- 확장: 문은 원정 처음 테마 고르기에만 나온다
   end)
-  local only = s.queue[1] == 'goldaug' and 2 or s.augOnly
+  local firstAug = EXTRA and not theme and not some(s.augments, function(id) return id:sub(1, 5) ~= 'gate_' end)
+  local only = s.queue[1] == 'goldaug' and 2 or s.augOnly or ((firstAug and pk(s, 'augGold1') > 0) and 2 or nil)
   local pool = all
   if only and some(all, function(a) return a.rarity == only end) then pool = filter(all, function(a) return a.rarity == only end) end
   local late = s.round >= 7
   local function w(a)
     local base = a.rarity == 1 and (late and 3 or 5) or a.rarity == 2 and 4 or (late and 2.2 or 1.2)
+    if a.rarity == 3 then base = base * (1 + pk(s, 'prism') / 100) end
     return (s.pity > 0 and a.rarity == 1) and base * 0.1 or base -- 역전의 기회: 실버 거의 안 나옴
   end
   local out = {}
   local n = (isCmd(s, 'seer') and 4 or 3) - heatRank(s, 'drought')
+  if firstAug and pk(s, 'aug1') > 0 then n = n + 1 end
+  if s.queue[1] == 'goldaug' and pk(s, 'elite5') > 0 then n = max(n, 5) end
   local pr = s.promise and find(A.RESONANCES, function(r) return r.id == s.promise end)
   local pair = pr and pr.pair
   local promised = pair and find(pool, function(a) return includes(pair, a.id) end)
@@ -1171,6 +1356,7 @@ function M.pickAug(s, id)
   push(s.augments, id)
   s.pity = 0
   s.augChoices = {}
+  if pk(s, 'augPick') > 0 and id:sub(1, 5) ~= 'gate_' then s.gold = s.gold + pk(s, 'augPick') end
   s.augOnly = nil
   -- 공명술사: 약속한 짝을 고르면 다음에 나머지 짝, 다른 걸 고르거나 공명이 켜지면 끝
   local pr = s.promise and find(A.RESONANCES, function(r) return r.id == s.promise end)
@@ -1216,13 +1402,15 @@ rollRewards = function(s, rare)
   end
 end
 
--- ── 숨은 아이템 (유물 모루·찬란한 무기고처럼 셋 중 하나를 고른다). 전리품 자리를 대신한다. kind: 'relic' | 'radiant'
+-- ── 숨은 아이템 (보물 모루·찬란한 무기고처럼 셋 중 하나를 고른다). 전리품 자리를 대신한다. kind: 'relic' | 'radiant'
 function M.forgeChoices(s, kind)
   local held = {}
   for _, i in ipairs(s.items) do held[i] = true end
   for _, u in ipairs(s.units) do for _, i in ipairs(u.items) do held[i] = true end end
   if kind == 'relic' then
-    return slice(shuffle(s.rng, ids(filter(I.RELICS, function(r) return not held[r.id] end))), 3)
+    local out = slice(shuffle(s.rng, ids(filter(I.RELICS, function(r) return not held[r.id] end))), 3)
+    if pk(s, 'forgePlus') > 0 then push(out, pick(s.rng, I.RADIANTS).id) end -- 브론가: 찬란한 아이템 하나 더
+    return out
   end
   -- 찬란한 무기고: 가진 조합 아이템이 있으면 그 강화판이 한 칸
   local mine = slice(shuffle(s.rng, ids(filter(I.COMBOS, function(c) return held[c.id] end))), 1)

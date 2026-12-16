@@ -79,6 +79,7 @@ function M.settle(meta, s, date)
   out.pts = out.pts + out.restored
   meta.hallPts = (meta.hallPts or 0) + out.pts
   meta.shards = meta.shards + out.restored * M.RESTORE_SHARDS
+  require('core.meta').earn(meta, out.restored * M.RESTORE_SHARDS, s.cmd) -- 그 사령관 경험치에도
   out.up = M.rank(meta) > before
   return out
 end

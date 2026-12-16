@@ -7,6 +7,9 @@ local M = {}
 -- 큰 초상이 보는 쪽 (보는 사람 기준, 없으면 정면). 장면은 오른쪽 자리 인물이 왼쪽(리안 쪽)을 보도록 뒤집는다
 M.FACE = { bardo = 'right', smith = 'right', merchant = 'right', lord = 'right', recruiter = 'right', resonator = 'left' }
 
+-- 사령관·바르도 말고 장면에 나오는 사람(사건 인물, core/data/evscenes.lua가 채운다): who → { img = 큰 초상 파일 이름, temp = 그림이 없을 때 쓸 그림 }
+M.BUST = {}
+
 M.WHO = { rian = '리안', bardo = '바르도', smith = '브론가', merchant = '피노', seer = '셀렌', drill = '하스크',
   twin = '루와 린', lord = '에드릭', recruiter = '모건', resonator = '이스카' }
 

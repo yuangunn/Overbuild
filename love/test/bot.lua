@@ -5,6 +5,7 @@ local U = require 'core.data.units'
 local A = require 'core.data.augments'
 local EVOS = require 'core.data.evolutions'
 local EV = require 'core.data.events'
+local I = require 'core.data.items'
 local max = math.max
 local includes = R.includes
 
@@ -64,8 +65,10 @@ function M.turn(s, smart)
     local t = B.sort(cand, function(a, b) return val(b) - val(a) end)[1]
     if not t then break end
     local before = #s.items
-    R.equip(s, 1, t.id)
-    if #s.items == before then break end -- 끼울 수 없는 것(뽑기 원정의 회수기 같은 도구)이 맨 앞이면 멈춘다
+    local k = findIndex(s.items, function(x) return x ~= I.REMOVER and not (I.ITEM[x] and I.ITEM[x].up) end) -- 회수기·물약 같은 도구는 건너뛴다
+    if k == 0 then break end
+    R.equip(s, k, t.id)
+    if #s.items == before then break end
   end
   -- M.greedy(오버빌드 봇): 판에서 가장 비싼 유닛에 골드를 6 남기고 2단계까지 주입한다
   if M.greedy and R.inject then

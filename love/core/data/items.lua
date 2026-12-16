@@ -1,5 +1,5 @@
--- 아이템: src/core/data/items.ts. 기본 9종, 조합 45종(기본 둘 → 한 칸), 찬란한 아이템(조합 효과 ×2), 유물.
--- from: 조합 아이템의 재료 두 개. tier: 숨은 아이템 ('radiant' = 찬란한, base = 원래 조합 아이템 / 'relic' = 유물)
+-- 아이템: src/core/data/items.ts. 기본 9종, 조합 45종(기본 둘 → 한 칸), 찬란한 아이템(조합 효과 ×2), 보물(옛 이름 유물, id 그대로 relic).
+-- from: 조합 아이템의 재료 두 개. tier: 숨은 아이템 ('radiant' = 찬란한, base = 원래 조합 아이템 / 'relic' = 보물)
 local B = require 'core.battle'
 local hypot = require('core.rng').hypot
 local min, max, floor = math.min, math.max, math.floor
@@ -345,7 +345,7 @@ for i, c in ipairs(SPECS) do
   M.RADIANTS[i] = { id = 'rad_' .. c.id, name = '찬란한 ' .. c.name, emoji = c.emoji, from = c.from, tier = 'radiant', base = c.id, desc = comboDesc(c, 2), apply = comboFx(c, 2) }
 end
 
--- ── 유물: 조합되지 않는 고유 아이템. 보물 창고를 완벽히 털거나 고대의 대장간에서 얻는다
+-- ── 보물(옛 유물): 조합되지 않는 고유 아이템. 보물 창고를 완벽히 털거나 고대의 대장간에서 얻는다
 local function R(id, name, emoji, desc, apply) return { id = id, name = name, emoji = emoji, desc = desc, apply = apply, tier = 'relic' } end
 local function strongest(b, side, key)
   return B.sort(b:alive(side), function(x, y) return y[key] - x[key] end)[1]
@@ -439,7 +439,7 @@ M.RELICS = {
       end,
       onHit = function(b, f, t, dealt, info) if info.kind ~= 'proc' and t.uid == f.st.duel then b:damage(f, t, dealt * 0.6, { kind = 'proc', noMult = true }) end end,
     }) end),
-  -- 동방 유물: 사건 '동방에서 온 상인'에서도 나온다
+  -- 동방 보물: 사건 '동방에서 온 상인'에서도 나온다
   R('gourd', '취권 호리병', '🍶', '4초마다 술을 들이켜 체력 10%를 회복하고 3초간 공격 속도 +40%.',
     function(f) own(f, {
       id = 'gourd',

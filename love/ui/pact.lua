@@ -92,7 +92,6 @@ function P.draw()
   -- 시드
   G.grad('bottom', 0, 440, VW, 100, '#140c1c', 0.9)
   G.txt('시드', 24, 462, 18, GOLD, 1, { align = 'left' })
-  G.txt('친구와 같은 시드로 시작하면 같은 사령관 후보·같은 적·같은 갈림길이 나옵니다. 상점과 증강체는 고른 대로 갈라집니다.', 80, 462, 12, DIM, 1, { align = 'left', bold = false })
   local fx, fy, fw = 24, 486, 220
   G.color('#140c1c', 0.95); lg.rectangle('fill', fx, fy, fw, 32)
   G.color(focus and GOLD or '#597dce'); lg.rectangle('line', fx + 0.5, fy + 0.5, fw - 1, 31)

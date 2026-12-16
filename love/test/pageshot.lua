@@ -92,11 +92,25 @@ local STEPS = {
   [570] = function(s) s:shot('credits') end,
   [572] = function(s) require('ui.profile').get().chapter = 0; go(s, 'muster') end, -- 출정 준비: 서장 (주인공만, 덱 편집·테마 잠김)
   [585] = function(s) s:shot('muster0') end,
-  [587] = function(s) require('ui.profile').get().chapter = 9; go(s, 'muster'); s.cur.act({ act = 'cmd', arg = 'smith' }) end, -- 모두 열림
+  [587] = function(s) -- 모두 열림 · 사령관 레벨과 유물이 있는 진행 데이터 (확장)
+    local m = require('ui.profile').get()
+    m.chapter = 9
+    if m.cmds then
+      m.cmds.smith = { xp = 260, picks = { 1, 2, 0, 0 }, relics = { 'r_purse', 'r_flag' } }
+      m.cmds.lord = { xp = 900, picks = { 1, 1, 2, 1 }, relics = {} }
+      m.relics = { r_purse = { star = 3, shards = 1 }, r_flag = { star = 2, shards = 0 }, r_drum = { star = 1, shards = 0 }, r_eye = { star = 1, shards = 0 } }
+    end
+    go(s, 'muster'); s.cur.act({ act = 'cmd', arg = 'smith' })
+  end,
   [600] = function(s) s:shot('muster') end,
-  [602] = function(s) s.cur.act({ act = 'edit' }); s.cur = require 'ui.deckedit'; s.cur.act({ act = 'tab', arg = 2 }); s.cur.act({ act = 'card', arg = s.cur and require('core.deck').owned(require('ui.profile').get())[14].id }) end,
-  [615] = function(s) s:shot('deckedit') end,
-  [617] = function(s) s.cur.act({ act = 'done' }); s.cur = require 'ui.muster'; s.cur.act({ act = 'go' }); s.cur = require 'ui.prep' end,
+  [601] = function(s) if require('core.extra').on then s.cur.act({ act = 'growth' }); s.cur = require 'ui.growth' end end,
+  [612] = function(s) if require('core.extra').on then s:shot('growth') end end,
+  [613] = function(s) if require('core.extra').on then s.cur.act({ act = 'cmd', arg = 'lord' }) end end,
+  [620] = function(s) if require('core.extra').on then s:shot('growth_lord') end end,
+  [622] = function(s) if require('core.extra').on then s.cur.act({ act = 'back' }); s.cur = require 'ui.muster' end end,
+  [624] = function(s) s.cur.act({ act = 'edit' }); s.cur = require 'ui.deckedit'; s.cur.act({ act = 'tab', arg = 2 }); s.cur.act({ act = 'card', arg = s.cur and require('core.deck').owned(require('ui.profile').get())[14].id }) end,
+  [634] = function(s) s:shot('deckedit') end,
+  [636] = function(s) s.cur.act({ act = 'done' }); s.cur = require 'ui.muster'; s.cur.act({ act = 'go' }); s.cur = require 'ui.prep' end,
   [640] = function(s) s:shot('muster_go') end,
   [642] = function(s) local Sc = require 'ui.scene'; Sc.play('ch1'); s.cur = Sc; for _ = 1, 5 do Sc.act({ act = 'next' }) end end, -- 이야기 장면 (1장: 브론가)
   [700] = function(s) s:shot('scene_ch1') end,
@@ -168,7 +182,14 @@ local STEPS = {
     s.cur = Game
     print('결말 흐름: 8장 클리어 → 8장 장면 → 결말 → 타이틀')
   end,
-  [1020] = function(s)
+  [1014] = function(s) -- 사건 결과 컷씬: 사건 그림 배경 + 사건 인물 큰 초상 + 지금 호칭 단계의 사령관 (에드릭 Lv 19)
+    local ES, Sc = require 'core.data.evscenes', require 'ui.scene'
+    Sc.play(ES.build({ cmd = 'lord', round = 3 }, { id = 'knight', label = '6골드로 치료한다' }, require('core.data.events').EVENT.knight), function() end)
+    Sc.act({ act = 'next' })
+    s.cur = Sc
+  end,
+  [1040] = function(s) s:shot('scene_event') end,
+  [1050] = function(s)
     love.keyboard.setTextInput(false)
     for _, f in ipairs(s.files) do print(f) end
     love.event.quit(0)

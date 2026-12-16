@@ -1,4 +1,4 @@
--- 도감: 공명(짝은 공개, 효과는 찾아야 보임) · ★3 진화표 · 아이템 전부(유물·찬란한 아이템은 얻기 전엔 흐리게) · 조합표
+-- 도감: 공명(짝은 공개, 효과는 찾아야 보임) · ★3 진화표 · 아이템 전부(보물·찬란한 아이템은 얻기 전엔 흐리게) · 조합표
 local lg = love.graphics
 local G = require 'ui.gfx'
 local UI = require 'ui.ui'
@@ -69,7 +69,7 @@ end
 
 -- 숨은 인연 (확장): 함께 두면 켜지는 유닛 묶음. 찾기 전에는 유닛도 효과도 ？？？
 local function bonds(m)
-  note('정해진 유닛들이 함께 판에 있으면 깨어나는 숨은 효과입니다. 찾기 전에는 누구인지도 보이지 않습니다.')
+  note('정해진 유닛들이 함께 판에 있으면 깨어나는 숨은 효과')
   local found = m.bonds or {}
   for i, bd in ipairs(BD.BONDS) do
     local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
@@ -100,7 +100,7 @@ end
 -- 유닛 (확장): 왼쪽 격자에서 고르면 오른쪽에 능력과 한 줄 소개. 아직 만나지 못한 유닛은 그림자로
 local function owns(m, t) return Deck.ownsBase(m, t) or (t.theme ~= nil and Meta.owns(m, t.id)) end
 local function units(m)
-  note('문 너머에서 리안을 따라온 이들. 아직 만나지 못한 유닛은 그림자로 보입니다.')
+  note('문 너머에서 리안을 따라온 이들')
   local list = {}
   for _, t in ipairs(U.UNITS) do if not t.custom then list[#list + 1] = t end end
   local n = 0
@@ -181,7 +181,7 @@ end
 
 -- 조합표: 기본 9종 × 9종 (찬란한 강화판을 찾은 칸은 그 그림). 칸에 올리면 그 줄·칸을 밝히고 오른쪽에 결과를 크게
 local function recipes(m)
-  note('기본 아이템 두 개를 한 유닛에 끼우면 합쳐져 한 칸만 씁니다. 가로줄과 세로줄이 만나는 칸이 결과입니다. 찬란한 강화판을 찾은 칸은 금테입니다.')
+  note('기본 아이템 둘 → 조합 아이템 하나')
   local n, cs = #I.ITEMS, 40
   local x0, y0 = 24, 126
   local hi, hj = (UI.hoverKey or ''):match('^rx:(%d+):(%d+)$')
@@ -233,14 +233,14 @@ local function recipes(m)
   end
 end
 
--- 아이템: 기본·조합·유물·찬란한 아이템 전부. 얻지 못한 유물·찬란한 아이템은 흐리게, 올리면 설명창은 늘 보인다
+-- 아이템: 기본·조합·보물·찬란한 아이템 전부. 얻지 못한 보물·찬란한 아이템은 흐리게, 올리면 설명창은 늘 보인다
 local function items(m)
-  note('아이템에 올리면 효과와 조합이 보입니다. 유물·찬란한 아이템은 조합으로 만들 수 없고 보물 창고·사건·무한 원정에서 얻습니다 (흐린 것은 아직 얻지 못한 것).')
+  note('보물·찬란한 아이템: 보물 창고·사건·무한 원정')
   local per, step = math.floor((VW - 48) / 38), 38
   local y = 138
   local function section(title, sub, list, seen)
     local tw = G.txt(title, 24, y, 18, GOLD, 1, { align = 'left' })
-    G.txt(sub, 24 + tw + 12, y, 12, DIM, 1, { align = 'left', bold = false })
+    if sub then G.txt(sub, 24 + tw + 12, y, 12, DIM, 1, { align = 'left', bold = false }) end
     for i, it in ipairs(list) do
       local x, yy = 24 + ((i - 1) % per) * step, y + 16 + math.floor((i - 1) / per) * step
       local got = not seen or has(m.seen, it.id)
@@ -254,9 +254,9 @@ local function items(m)
   local nr, nd = 0, 0
   for _, r in ipairs(I.RELICS) do if has(m.seen, r.id) then nr = nr + 1 end end
   for _, r in ipairs(I.RADIANTS) do if has(m.seen, r.id) then nd = nd + 1 end end
-  section(('기본 아이템 %d'):format(#I.ITEMS), '두 개를 한 유닛에 끼우면 조합 아이템이 됩니다', I.ITEMS)
+  section(('기본 아이템 %d'):format(#I.ITEMS), nil, I.ITEMS)
   section(('조합 아이템 %d'):format(#I.COMBOS), '재료와 결과는 조합표 탭에서 한눈에', I.COMBOS)
-  section(('유물 %d/%d'):format(nr, #I.RELICS), '다른 아이템과 합쳐지지 않는 고유 아이템', I.RELICS, true)
+  section(('보물 %d/%d'):format(nr, #I.RELICS), nil, I.RELICS, true)
   section(('찬란한 아이템 %d/%d'):format(nd, #I.RADIANTS), '조합 아이템의 효과가 모두 두 배인 강화판', I.RADIANTS, true)
 end
 

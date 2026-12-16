@@ -9,6 +9,9 @@ M.__index = M
 function M.new()
   local m = Meta.default()
   m.shards, m.tokens = 300, 50
+  if m.relics then -- 확장: 유물 몇 개를 가진 상태
+    m.relics = { r_purse = { star = 3, shards = 1 }, r_drum = { star = 1, shards = 0 }, r_flag = { star = 2, shards = 0 }, r_eye = { star = 1, shards = 0 } }
+  end
   Profile.use(m, true)
   love.math.setRandomSeed(7)
   local self = setmetatable({ f = 0, files = {}, title = require 'ui.title', store = require 'ui.store' }, M)
@@ -28,9 +31,13 @@ local STEPS = {
   [270] = function(s) s:shot('rates') end,
   [272] = function(s) s.store.act({}); s.store.act({ act = 'tab', arg = 'exchange' }) end,
   [300] = function(s) s:shot('exchange') end,
-  [302] = function(s) s.store.act({ act = 'tab', arg = 'unlock' }) end,
-  [330] = function(s) s:shot('unlock') end,
-  [345] = function(s)
+  [302] = function(s) s.store.act({ act = 'tab', arg = require('core.extra').on and 'relic' or 'unlock' }) end,
+  [330] = function(s) s:shot(require('core.extra').on and 'relic' or 'unlock') end,
+  [332] = function(s) if require('core.extra').on then s.store.act({ act = 'relicDraw', arg = 10 }) end end,
+  [360] = function(s) if require('core.extra').on then s:shot('relic_result') end end,
+  [362] = function(s) if require('core.extra').on then s.store.act({}); s.store.act({ act = 'tab', arg = 'unlock' }) end end,
+  [380] = function(s) if require('core.extra').on then s:shot('unlock') end end,
+  [395] = function(s)
     for _, f in ipairs(s.files) do print(f) end
     love.event.quit(0)
   end,
