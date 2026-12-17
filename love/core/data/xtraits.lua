@@ -289,7 +289,7 @@ return function(M, T, is)
       local k = strongest(b, side, has('uq_deathmarch'))
       if not k then return end
       b.st_march = b.st_march + 1
-      b:summon(side, Ux.SPRITE_S, t.x, t.y, { maxHp = k.maxHp * 0.4, atk = k.atk * 0.4 })
+      b:summon(side, Ux.SPIRIT, t.x, t.y, { maxHp = k.maxHp * 0.4, atk = k.atk * 0.4 }) -- 원혼(망령 특성): 소환사 시너지의 정령과 다른 소환물
     end } end })
   unique({ id = 'uq_wildroar', name = '야생의 포효', emoji = '🦁', color = '#ff9f43', count = { beast = 1 }, desc = '야수 개수 +1, 야수 유닛 공격력 +50%.',
     mod = function() return { id = 'uq_wildroar', onStart = function(b, side) each(b, side, has('beast'), function(f) f.atk = f.atk * 1.5 end) end } end })

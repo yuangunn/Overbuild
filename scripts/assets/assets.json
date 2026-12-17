@@ -7,7 +7,7 @@
 1000,
 1001
 ],
-"h": 51,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -20,7 +20,7 @@
 1002,
 1003
 ],
-"h": 57,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -46,7 +46,7 @@
 1006,
 1007
 ],
-"h": 60,
+"h": 56,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -100,7 +100,7 @@
 1014,
 1015
 ],
-"h": 48,
+"h": 56,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -217,7 +217,7 @@
 1032,
 1033
 ],
-"h": 57,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -243,7 +243,7 @@
 1036,
 1037
 ],
-"h": 51,
+"h": 56,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -258,7 +258,7 @@
 1144,
 1145
 ],
-"h": 66,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -284,7 +284,7 @@
 1042,
 1043
 ],
-"h": 66,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -299,7 +299,7 @@
 6044,
 6045
 ],
-"h": 66,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -321,13 +321,19 @@
 {
 "kind": "unit",
 "name": "spirit",
-"desc": "a teal ghost spirit of a hooded woman with a wispy tail instead of legs, translucent and softly glowing, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
+"style": "float",
+"desc": "a vengeful wraith ghost, a hooded spectral figure in tattered ghostly robes made of pale teal mist, a dark empty hood with two glowing cold blue eyes, long bony clawed hands reaching forward, the lower body fades into a ragged smoky tail, no legs, grounded dark fantasy look with realistic proportions and muted natural colors, not chibi, not cartoon",
 "seeds": [
-7003,
-7004,
-7005
+15411,
+15412,
+15413,
+15414,
+15415,
+15416,
+15417,
+15418
 ],
-"h": 45,
+"h": 50,
 "size": 60,
 "colors": 32,
 "x15": true
@@ -565,7 +571,7 @@
 7055,
 7056
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -593,7 +599,7 @@
 7061,
 7062
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -651,7 +657,7 @@
 7073,
 7074
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2586,7 +2592,7 @@
 8001,
 8002
 ],
-"h": 57,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2638,7 +2644,7 @@
 8009,
 8010
 ],
-"h": 62,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2664,7 +2670,7 @@
 8013,
 8014
 ],
-"h": 58,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2773,7 +2779,7 @@
 9003,
 9004
 ],
-"h": 51,
+"h": 56,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2786,7 +2792,7 @@
 9005,
 9006
 ],
-"h": 58,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2838,7 +2844,7 @@
 9013,
 9014
 ],
-"h": 58,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2864,7 +2870,7 @@
 9017,
 9018
 ],
-"h": 54,
+"h": 56,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2890,7 +2896,7 @@
 9021,
 9022
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2942,7 +2948,7 @@
 9029,
 9030
 ],
-"h": 52,
+"h": 56,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -2994,7 +3000,7 @@
 9037,
 9038
 ],
-"h": 62,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3007,7 +3013,7 @@
 9039,
 9040
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3046,7 +3052,7 @@
 9045,
 9046
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3072,7 +3078,7 @@
 9049,
 9050
 ],
-"h": 62,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3111,7 +3117,7 @@
 9055,
 9056
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3137,7 +3143,7 @@
 9059,
 9060
 ],
-"h": 57,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3163,7 +3169,7 @@
 9063,
 9064
 ],
-"h": 62,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3176,7 +3182,7 @@
 9065,
 9066
 ],
-"h": 64,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3202,7 +3208,7 @@
 9069,
 9070
 ],
-"h": 62,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3228,7 +3234,7 @@
 9073,
 9074
 ],
-"h": 66,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3241,7 +3247,7 @@
 9075,
 9076
 ],
-"h": 57,
+"h": 56,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3254,7 +3260,7 @@
 9077,
 9078
 ],
-"h": 66,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3295,7 +3301,7 @@
 9083,
 9084
 ],
-"h": 51,
+"h": 56,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3308,7 +3314,7 @@
 9085,
 9086
 ],
-"h": 62,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3321,7 +3327,7 @@
 9087,
 9088
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3360,7 +3366,7 @@
 9093,
 9094
 ],
-"h": 64,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3373,7 +3379,7 @@
 9095,
 9096
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3425,7 +3431,7 @@
 9103,
 9104
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3451,7 +3457,7 @@
 9107,
 9108
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3464,7 +3470,7 @@
 9109,
 9110
 ],
-"h": 57,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3477,7 +3483,7 @@
 9111,
 9112
 ],
-"h": 57,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3490,7 +3496,7 @@
 9113,
 9114
 ],
-"h": 62,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3503,7 +3509,7 @@
 9115,
 9116
 ],
-"h": 57,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3529,7 +3535,7 @@
 9119,
 9120
 ],
-"h": 62,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3542,7 +3548,7 @@
 9121,
 9122
 ],
-"h": 62,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3581,7 +3587,7 @@
 9127,
 9128
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3594,7 +3600,7 @@
 9129,
 9130
 ],
-"h": 64,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3607,7 +3613,7 @@
 9131,
 9132
 ],
-"h": 63,
+"h": 60,
 "size": 72,
 "colors": 32,
 "x15": true
@@ -3678,12 +3684,17 @@
 {
 "kind": "unit",
 "name": "spirit_s",
-"desc": "a glowing golden wisp, a floating ball of warm light with two small eyes and little wings of light, a magic creature",
+"style": "float",
+"desc": "an arcane elemental spirit made of swirling violet and cyan magic light, a bright glowing crystal core in its chest, two thin arms of light, glowing white eyes, the lower body fades into a long flowing wispy tail, no legs, translucent glowing body, grounded dark fantasy look, not chibi, not cartoon",
 "seeds": [
-9309,
-9310,
-14309,
-14310
+15401,
+15402,
+15403,
+15404,
+15405,
+15406,
+15407,
+15408
 ],
 "size": 60,
 "colors": 32,

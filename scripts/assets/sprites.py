@@ -75,7 +75,7 @@ def body_span(img, head=0.18, run=5):
 
 def fit_body(img, body_h, min_size=48, margin=1):
     """몸 키(무기 제외)를 body_h px로 맞춘 정사각 칸: 발은 칸 바닥, 몸 가로 중심은 칸 가운데.
-    무기가 나오는 만큼 칸을 키운다(최소 min_size). 압축 비례(사람 40·소인 34·늑대 30·대형 50~54)를 그림에 담는다"""
+    무기가 나오는 만큼 칸을 키운다(최소 min_size). 압축 비례(72px 칸: 사람 60·작은 종족 56, README 몸 키 규칙)를 그림에 담는다"""
     bbox = img.getchannel('A').getbbox()
     img = img.crop(bbox)
     top, bot, cx = body_span(img)
