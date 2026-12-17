@@ -584,6 +584,7 @@ function P.mousepressed(x, y, b)
   press = { x = x, y = y, r = UI.at(x, y) }
 end
 function P.cur() return run end -- 시험(test/uishot)용
+function P.grabbing() return drag ~= nil end -- 커서(main.lua)용
 
 function P.mousereleased(x, y, b)
   UI.mx, UI.my = x, y

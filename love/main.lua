@@ -12,7 +12,7 @@ local R = require 'core.run'
 local TR = require 'core.data.traits'
 local lg = love.graphics
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
-local G, Arena, Spr, Sound -- 그래픽·소리가 준비된 뒤(love.load) 불러온다
+local G, Arena, Spr, Sound, UI -- 그래픽·소리가 준비된 뒤(love.load) 불러온다
 
 local VW, VH = 960, 540
 local FIELD = { x = 0, y = 40, w = 960, h = 470, s = 96 } -- 전장 영역 (위 HUD 40, 아래 30)
@@ -136,7 +136,7 @@ function love.load(args)
   end
   lg.setDefaultFilter("nearest", "nearest")
   if shot or bench or auto or storeshot or (motion and motion.rec) then love.window.setVSync(0) end -- 화면이 꺼져 있어도 멈추지 않게 (수직 동기화를 기다리지 않는다)
-  G, Arena, Spr, Sound = require 'ui.gfx', require 'ui.arena', require 'ui.sprites', require 'ui.sound'
+  G, Arena, Spr, Sound, UI = require 'ui.gfx', require 'ui.arena', require 'ui.sprites', require 'ui.sound', require 'ui.ui'
   if bench or auto then love.audio.setVolume(0) end -- 소리 코드는 돌리되 들리지 않게
   -- 가상 화면(960×540)은 정수배 캔버스(view.n배)에 그린다. 가위(scissor)는 캔버스 화소를 받으므로 가상 좌표를 바꿔 넘기고,
   -- 빈 호출은 게임 영역 전체로 되돌린다
@@ -227,6 +227,30 @@ function love.update(dt)
   Sound.update(dt)
 end
 
+-- 커서: 평소 검, 누를 수 있는 곳(act·drag 영역) 위에서 쇠 장갑 손가락, 끄는 동안 쥔 주먹.
+-- 16칸 도트를 창 배율 k(반올림)만큼 키운다. 맥은 커서 크기를 포인트로 재므로 화소 배율(k*dpi)이 아닌 k를 쓴다
+local cursors, cursorN, cursorOn = {}, nil, nil
+-- 쥔 주먹은 기준점이 오른쪽 아래 끝: 끄는 아이템(마우스가 가운데)·유닛을 가리지 않고 왼쪽 위에서 쥔 것처럼 보이게
+local HOT = { sword = { 1, 1 }, point = { 5, 0 }, grab = { 14, 14 } }
+local function setCursor()
+  if not love.mouse.isCursorSupported() then return end
+  local n = max(1, floor(view.k + 0.5))
+  if n ~= cursorN then
+    cursorN, cursorOn = n, nil
+    for name, h in pairs(HOT) do
+      local src = love.image.newImageData('assets/cursor/' .. name .. '.png')
+      local img = love.image.newImageData(16 * n, 16 * n)
+      img:mapPixel(function(x, y) return src:getPixel(floor(x / n), floor(y / n)) end)
+      cursors[name] = love.mouse.newCursor(img, h[1] * n, h[2] * n)
+    end
+  end
+  -- 화면 절반 넘게 덮는 영역(이야기 장면의 '아무 데나 눌러 넘기기', 창 바깥 눌러 닫기)은 바탕으로 보고 검 그대로
+  local h = UI.hovered
+  local press = h and (h.act or h.drag) and h.w * h.h < VW * VH / 2
+  local name = Game.grabbing and Game.grabbing() and 'grab' or press and 'point' or 'sword'
+  if name ~= cursorOn then cursorOn = name; love.mouse.setCursor(cursors[name]) end
+end
+
 function love.draw()
   if not S and not Game and not motion and not storeshot then return end
   -- 창을 꽉 채운다(배율 k는 소수도 됨). 도트가 고르게 나오도록 창 배율 아래 정수 배(n) 캔버스에 nearest로 그리고
@@ -265,6 +289,7 @@ function love.draw()
   lg.draw(view.canvas, view.x, view.y, 0, k / n)
   lg.setShader()
   lg.setBlendMode('alpha')
+  if Game and not auto then setCursor() end
   if auto then auto:afterDraw() end
   if motion then motion:afterDraw() end
   if storeshot then storeshot:afterDraw() end
