@@ -38,6 +38,7 @@ M.RELICS = {
   R('r_oath', 2, '철의 서약', '원정에 한 번, 져도 생명을 잃지 않고 골드 +%s', 'oath', { 0, 3, 6, 10 }),
   R('r_dagger', 2, '쌍날 단검', '치명타 확률 +%s%%', 'crit', { 3, 5, 6, 8 }),
   R('r_banner', 2, '결속의 깃발', '시너지 4개 이상이면 아군 공격력 +%s%%', 'banner', { 6, 9, 12, 15 }),
+  R('r_abacus', 2, '군사의 주판', '예상 승률을 숫자로 본다, 아군 공격력 +%s%%', 'odds', { 2, 3, 4, 5 }),
   R('r_seal', 3, '왕의 인장', '배치 칸 +1, 시작 골드 +%s', 'seal', { 0, 2, 3, 5 }),
   R('r_eye', 3, '심연의 눈', '정예·보스 체력 -%s%%', 'bossHp', { 5, 7, 9, 12 }),
   R('r_lonecrown', 3, '고독한 왕관', '끼운 유물이 이것 하나면 아군 체력·공격력 +%s%%', 'lone', { 5, 7, 9, 11 }),
@@ -63,6 +64,7 @@ function M.addPerk(p, r, star)
   elseif r.perk == 'horseshoe' then p.horseshoe = math.min(p.horseshoe or 99, v) -- 작을수록 좋다
   elseif r.perk == 'early' then p.early = math.max(p.early or 0, v)
   elseif r.perk == 'oath' then p.undying = (p.undying or 0) + 1; p.oathGold = (p.oathGold or 0) + v
+  elseif r.perk == 'odds' then p.odds = 1; p.atk = (p.atk or 0) + v
   else p[r.perk] = (p[r.perk] or 0) + v end
 end
 

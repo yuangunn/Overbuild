@@ -720,7 +720,7 @@ local function topBar(s)
   if j and POWER.cur.sig == POWER.lib.sig(s) then
     local p = POWER.lib.winRate(j)
     pill(('전투력 %s : %s'):format(POWER.lib.fmt(j.a), POWER.lib.fmt(j.e)), TXT, nil, { 'pw' })
-    pill(p and ('승률 %d%%'):format(floor(p * 100 + 0.5)) or '승률 …', p and POWER.C[POWER.lib.grade(p)] or DIM, nil, { 'pw' })
+    pill(POWER.lib.say(s, p), p and POWER.C[POWER.lib.grade(p)] or DIM, nil, { 'pw' })
   end
   -- 오른쪽부터: 설정 · 지휘력 · 골드 · 생명
   local rx = VW - 8
@@ -1601,7 +1601,7 @@ function POWER.door(i, x, y, al)
   local j = POWER.lib and POWER.doors.list[i]
   if not j then return false end
   local p = POWER.lib.winRate(j)
-  G.txt(('적 %s · %s'):format(POWER.lib.fmt(j.e), p and ('승률 %d%%'):format(floor(p * 100 + 0.5)) or '승률 …'), x + CW / 2, y + 18, SM, p and POWER.C[POWER.lib.grade(p)] or DIM, al)
+  G.txt(('적 %s · %s'):format(POWER.lib.fmt(j.e), POWER.lib.say(run, p)), x + CW / 2, y + 18, SM, p and POWER.C[POWER.lib.grade(p)] or DIM, al)
   return true
 end
 local function pathModal(s)

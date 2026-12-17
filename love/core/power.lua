@@ -97,5 +97,12 @@ end
 
 -- 승률 → 색 구분: 'up' 우세(70% 이상) · 'even' 접전 · 'down' 열세(40% 미만)
 function M.grade(p) if not p then return nil end return p >= 0.7 and 'up' or p < 0.4 and 'down' or 'even' end
+M.WORD = { up = '우세', even = '접전', down = '열세' }
+-- 화면 글: 세 단계 말. 승률을 숫자로 보는 유물(perks.odds)을 끼웠으면 '승률 73%'. 다 재기 전이면 '…'
+function M.say(s, p)
+  if not p then return '…' end
+  if s and s.perks and (s.perks.odds or 0) > 0 then return ('승률 %d%%'):format(floor(p * 100 + 0.5)) end
+  return M.WORD[M.grade(p)]
+end
 
 return M

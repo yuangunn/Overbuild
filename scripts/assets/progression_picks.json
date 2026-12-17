@@ -29,7 +29,7 @@
   "r_orb": "relic_manaorb_8426", "r_gloves": "relic_gloves_8428", "r_shield": "relic_crackedshield_8432", "r_horseshoe": "relic_horseshoe_8433",
   "r_flag": "relic_lastflag_8436", "r_contract": "relic_contract_8440", "r_astrolabe": "relic_astrolabe_8443", "r_spyglass": "relic_spyglass_8446",
   "r_crown": "relic_goblincrown_8448", "r_oath": "relic_ironoath_8451", "r_dagger": "relic_twindagger_8455", "r_banner": "relic_unityflag_8457",
-  "r_seal": "relic_royalseal_13460", "r_eye": "relic_abysseye_8463", "r_lonecrown": "relic_lonecrown_8466", "r_key": "relic_timekey_8469",
+  "r_seal": "relic_royalseal_13460", "r_eye": "relic_abysseye_8463", "r_lonecrown": "relic_lonecrown_8466", "r_abacus": "relic_abacus_8486", "r_key": "relic_timekey_8469",
   "relicbox": "relic_chest_8472"
  }
 }

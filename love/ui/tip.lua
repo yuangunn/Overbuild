@@ -194,8 +194,8 @@ function M.rows(key, run, meta)
   if k == 'pw' then -- 전투력·예상 승률 (core/power.lua)
     return { { t = 'head', title = '전투력 · 예상 승률', tc = GOLD },
       { t = 'p', s = '전투력: 유닛마다 √(초당 피해 × 버틸 체력)을 더한 값. 시너지·증강체·아이템·군령이 붙은 시작 상태로 잰다. 왼쪽이 아군, 오른쪽이 적.', c = TXT },
-      { t = 'p', s = '승률: 지금 판으로 같은 적과 12번 모의전을 해서 이긴 비율. 스킬·시너지가 터지는 것까지 들어가 전투력 숫자보다 정확하다.', c = TXT },
-      { t = 'p', s = '70% 이상 초록 · 40% 미만 빨강', c = DIM } }
+      { t = 'p', s = '우세·접전·열세: 지금 판으로 같은 적과 12번 모의전을 해서 이긴 비율로 가른다. 스킬·시너지가 터지는 것까지 들어가 전투력 숫자보다 정확하다.', c = TXT },
+      { t = 'p', s = '70% 이상 우세 · 40% 미만 열세 · 그 사이 접전', c = DIM } }
   end
   if k == 'z' and run then
     return { { t = 'head', title = run.daily and '일일 도전 ' .. run.daily or '원정', tc = TXT },

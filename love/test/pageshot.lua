@@ -96,9 +96,9 @@ local STEPS = {
     local m = require('ui.profile').get()
     m.chapter = 9
     if m.cmds then
-      m.cmds.smith = { xp = 260, picks = { 1, 2, 0, 0 }, relics = { 'r_purse', 'r_flag' } }
+      m.cmds.smith = { xp = 260, picks = { 1, 2, 0, 0 }, relics = { 'r_purse', 'r_abacus' } }
       m.cmds.lord = { xp = 900, picks = { 1, 1, 2, 1 }, relics = {} }
-      m.relics = { r_purse = { star = 3, shards = 1 }, r_flag = { star = 2, shards = 0 }, r_drum = { star = 1, shards = 0 }, r_eye = { star = 1, shards = 0 } }
+      m.relics = { r_purse = { star = 3, shards = 1 }, r_flag = { star = 2, shards = 0 }, r_abacus = { star = 2, shards = 0 }, r_drum = { star = 1, shards = 0 }, r_eye = { star = 1, shards = 0 } }
     end
     go(s, 'muster'); s.cur.act({ act = 'cmd', arg = 'smith' })
   end,
@@ -156,8 +156,10 @@ local STEPS = {
     for _, u in ipairs({ 'shieldbearer', 'archer', 'spearman' }) do R.addUnit(r, u, 2) end
     for i, u in ipairs(r.units) do R.move(r, u.id, ({ 9, 5, 10 })[i]) end
     s.cur = require 'ui.prep'; s.cur.start(nil, r)
+    s.echoRun = r
   end,
-  [890] = function(s) s:shot('echo_prep') end,
+  [890] = function(s) s:shot('echo_prep') end, -- 승률은 세 단계 말
+  [891] = function(s) s.echoRun.perks = s.echoRun.perks or {}; s.echoRun.perks.odds = 1; s:shot('echo_prep_odds') end, -- 군사의 주판: 숫자 승률
   [892] = function(s) s.cur.act({ act = 'fight' }) end,
   [990] = function(s) s:shot('echo_fight') end,
   [992] = function(s) -- 마지막 장: 위험도 4 클리어로 8장을 끝내면 8장 장면 → 결말 → 타이틀

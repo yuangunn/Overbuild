@@ -110,7 +110,7 @@ function M.draw(s, ctx)
         local yy = y1 + 21
         G.txt(door.name, x1, yy, SM, INK, 1, { stroke = PAPER })
         if nd.bonus then yy = yy + 10; G.txt(R.bonusText(nd.bonus), x1, yy, SM, '#2f6a1c', 1, { stroke = PAPER }) end
-        if j then yy = yy + 10; G.txt(('적 %s · %s'):format(ctx.power.lib.fmt(j.e), pr and (floor(pr * 100 + 0.5) .. '%') or '…'), x1, yy, SM, pr and ({ up = '#2f6a1c', even = '#8a6a1c', down = '#a02828' })[ctx.power.lib.grade(pr)] or '#6b5a40', 1, { stroke = PAPER }) end
+        if j then yy = yy + 10; G.txt(('적 %s · %s'):format(ctx.power.lib.fmt(j.e), ctx.power.lib.say(s, pr)), x1, yy, SM, pr and ({ up = '#2f6a1c', even = '#8a6a1c', down = '#a02828' })[ctx.power.lib.grade(pr)] or '#6b5a40', 1, { stroke = PAPER }) end
         local rows = { { t = 'head', title = door.name, tc = GOLD }, { t = 'p', s = door.desc, c = TXT } }
         if nd.bonus then rows[#rows + 1] = { t = 'p', s = '보너스: ' .. R.bonusText(nd.bonus), c = GOOD } end
         UI.hit({ x = x1 - 16, y = y1 - 16, w = 32, h = 32, act = 'pickPath', arg = p, key = 'pickPath:' .. p, rows = rows })
