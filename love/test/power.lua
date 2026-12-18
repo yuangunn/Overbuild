@@ -36,3 +36,13 @@ for j = 1, #B - 1 do
   for _, x in ipairs(rec) do if x.p >= B[j] and x.p < B[j + 1] then n = n + 1; ps = ps + x.p; if x.win then w = w + 1 end end end
   if n > 0 then print(('예상 %3d~%3d%%: %4d번 · 예상 평균 %3d%% · 실제 %3d%%'):format(B[j] * 100, math.min(100, B[j + 1] * 100), n, math.floor(ps / n * 100 + 0.5), math.floor(w / n * 100 + 0.5))) end
 end
+-- 전투력 숫자(아군/적 비율)가 승패를 얼마나 가르는지: 이긴 전투와 진 전투를 하나씩 짝지을 때 이긴 쪽 비율이 더 높은 짝의 몫 (AUC, 0.5 = 동전 던지기)
+local good, pairs_ = 0, 0
+for _, w in ipairs(rec) do
+  if w.win then
+    for _, l in ipairs(rec) do
+      if not l.win then pairs_ = pairs_ + 1; good = good + (w.r > l.r and 1 or w.r == l.r and 0.5 or 0) end
+    end
+  end
+end
+if pairs_ > 0 then print(('전투력 비율 AUC %.3f (이긴 %d · 진 %d)'):format(good / pairs_, wins, #rec - wins)) end

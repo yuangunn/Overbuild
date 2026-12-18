@@ -23,12 +23,37 @@ local function deep(t, seen)
 end
 M.copy = deep
 
+-- 발동형 아이템(흡혈·폭발·스킬 반복…)은 시작 능력치에 안 보이므로, 아이템 훅마다 붙인 어림값 pw를 더한다 (core/data/items.lua).
+-- pw: dps·as·atk·spell·skill(스킬 빈도)·ehp = 비율, armor = 더하기, castDmg = 스킬마다 공격 몇 번어치,
+--     regen·castHeal·atkHeal = 최대 체력 비율(초마다·스킬마다·공격마다), hpDps = 최대 체력 비율의 초당 피해,
+--     ls = 흡혈 더하기, drain = 흡혈 100%로 버티는 초, overcrit = 100% 넘친 치명타를 치명타 피해로 바꾸는 배율
+M.FIGHT = 15 -- 회복·흡혈처럼 시간에 비례하는 효과를 체력으로 바꿀 때 쓰는 전투 길이(초). 살아 있는 시간은 그 절반으로 본다
+local function hints(f)
+  local x = {}
+  for _, h in ipairs(f.own or {}) do
+    if h.pw then for k, v in pairs(h.pw) do x[k] = (x[k] or 0) + v end end
+  end
+  return x
+end
 function M.unit(b, f)
-  local hit = f.atk * b:dmgMul(f) * (1 + f.crit * (f.critDmg - 1))
-  local as = b:atkSpeed(f)
-  local dps = hit * as
-  if f.maxMana and f.maxMana > 0 and f.tpl.skill then dps = dps + hit * f.spell * M.SKILL * as * 10 * f.manaGain / f.maxMana end
-  local ehp = (f.maxHp + (f.shield or 0)) * (100 + max(-50, f.armor or 0)) / 100 / max(0.2, 1 - (f.dodge or 0))
+  local x = hints(f)
+  local function v(k) return x[k] or 0 end
+  local crit = math.min(1, f.crit) -- 100%를 넘는 치명타는 전투에서 버려진다 (운명의 패만 피해로 바꾼다)
+  local cf = 1 + crit * (f.critDmg + max(0, f.crit - 1) * v('overcrit') - 1)
+  local base = f.atk * (1 + v('atk')) * b:dmgMul(f)
+  local hit = base * cf
+  local as = b:atkSpeed(f) * (1 + v('as'))
+  local dps = hit * as * (1 + v('dps')) + f.maxHp * v('hpDps')
+  local casts = 0
+  if f.maxMana and f.maxMana > 0 and f.tpl.skill then
+    casts = as * 10 * f.manaGain / f.maxMana * (1 + v('skill')) -- 초당 스킬
+    local sh = f.skillCrit and hit or base -- 스킬은 행운의 반지가 있어야 치명타가 터진다
+    dps = dps + casts * (sh * f.spell * (1 + v('spell')) * M.SKILL + hit * v('castDmg'))
+  end
+  local live = M.FIGHT * 0.5
+  local heal = live * (f.maxHp * (v('regen') + v('castHeal') * casts + v('atkHeal') * as) + hit * as * ((f.lifesteal or 0) + v('ls'))) + hit * as * v('drain')
+  local hp = (f.maxHp + (f.shield or 0)) * (1 + v('ehp')) + max(-0.5 * f.maxHp, heal)
+  local ehp = hp * (100 + max(-50, (f.armor or 0) + v('armor'))) / 100 / max(0.2, 1 - (f.dodge or 0))
   return sqrt(max(0, dps * ehp))
 end
 

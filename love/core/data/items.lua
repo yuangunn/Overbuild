@@ -36,7 +36,7 @@ local function blast(b, f, x, y, r, mult, after)
 end
 local function boom(p, mult, extra)
   return {
-    id = 'rune',
+    id = 'rune', pw = { dps = p * mult * 1.5 }, -- 적 1.5명쯤에 맞는다
     onAttack = function(b, f, t)
       if b:r() >= p then return end
       b:count('rune', t)
@@ -48,7 +48,7 @@ end
 -- 메아리 증강체와 곱해진다: 원본 → 메아리 + 반지 → 반지의 메아리
 local function recast(k)
   return {
-    id = 'ring',
+    id = 'ring', pw = { skill = k },
     onCast = function(b, f, info)
       if info.ring or info.echo then return end
       for i = 1, k do
@@ -104,17 +104,17 @@ local SR = { skip = 'rune' }
 local SPECS = {
   -- 상한: 최대 체력 비례라 무한 원정의 적 체력과 함께 끝없이 커진다. 1~15R에는 걸리지 않는 값
   C('execblade', '처형자의 검', '🗡️', { 'sword', 'dice' }, function(k) return '치명타가 대상 최대 체력 ' .. n(4 * k) .. '%를 더 깎는다 (공격력의 ' .. n(30 * k) .. '배까지).' end,
-    function(f, k) own(f, { id = 'execblade', onCrit = function(b, src, t, _, info) if info.kind ~= 'proc' then b:damage(src, t, min(t.maxHp * 0.04 * k, src.atk * 30 * k), { kind = 'proc', noMult = true }) end end }) end),
+    function(f, k) own(f, { id = 'execblade', pw = { dps = f.crit * 0.4 * k }, onCrit = function(b, src, t, _, info) if info.kind ~= 'proc' then b:damage(src, t, min(t.maxHp * 0.04 * k, src.atk * 30 * k), { kind = 'proc', noMult = true }) end end }) end),
   C('stormrune', '폭풍 룬', '🌩️', { 'feather', 'rune' }, function(k) return '기본 공격마다 주변이 폭발한다 (공격력 ' .. n(120 * k) .. '%).' end,
     function(f, k) own(f, boom(1, 1.2 * k)) end, SR),
   C('bastion', '불굴의 성채', '🏰', { 'helm', 'charm' }, function(k) return '보호막이 처음 다 깨지면 최대 체력 ' .. n(40 * k) .. '% 보호막을 다시 얻는다.' end,
-    function(f, k) own(f, { id = 'bastion', onDamaged = function(b, f) if once(f, 'bastion', f.shield <= 0) then f.shield = f.shield + f.maxHp * 0.4 * k; b:label(f, '성채!', '#7fb4ff') end end }) end),
+    function(f, k) own(f, { id = 'bastion', pw = { ehp = 0.3 * k }, onDamaged = function(b, f) if once(f, 'bastion', f.shield <= 0) then f.shield = f.shield + f.maxHp * 0.4 * k; b:label(f, '성채!', '#7fb4ff') end end }) end),
   C('infinity', '무한의 고리', '♾️', { 'crystal', 'ring' }, function(k) return '스킬이 ' .. n(2 * k) .. '번 더 발동한다.' end, function(f, k) own(f, recast(2 * k)) end, { skip = 'ring' }),
   C('bloodthirst', '피의 갈증', '🩸', { 'fang', 'sword' }, function() return '체력이 가득 차면 넘친 회복이 보호막이 된다 (최대 체력 60%까지).' end, function(f) f.overheal = true end),
   C('luckyring', '행운의 반지', '🍀', { 'dice', 'ring' }, function() return '스킬도 치명타가 터진다.' end, function(f) f.skillCrit = true end),
   C('oath', '생명의 서약', '💗', { 'charm', 'fang' }, function(k) return '쓰러지면 주변 아군이 각자 최대 체력 ' .. n(40 * k) .. '%를 회복한다.' end,
     function(f, k) own(f, {
-      id = 'oath',
+      id = 'oath', pw = { ehp = 0.2 * k }, -- 쓰러질 때 아군 회복을 제 몫으로
       onDeath = function(b, d)
         b:emit({ k = 'ring', x = d.x, y = d.y, r = 2.5, color = '#ff9ecb', style = 'holy' })
         for _, a in ipairs(b:inRadius(d.x, d.y, 2.5, d.side)) do b:heal(a, a.maxHp * 0.4 * k) end
@@ -122,7 +122,7 @@ local SPECS = {
     }) end),
   C('arcburst', '마력 폭발', '💥', { 'rune', 'crystal' }, function(k) return '스킬을 쓸 때마다 대상 주변이 크게 폭발한다 (공격력 ' .. n(250 * k) .. '%).' end,
     function(f, k) own(f, {
-      id = 'arcburst',
+      id = 'arcburst', pw = { castDmg = 2.5 * k * 1.5 },
       onCast = function(b, f)
         local t = (f.target and f.target.alive) and f.target or b:nearest(f.x, f.y, foeSide(f))
         if not t then return end
@@ -132,22 +132,22 @@ local SPECS = {
       end,
     }) end, SR),
   C('titan', '거인의 결의', '🗿', { 'helm', 'sword' }, function(k) return '피해를 받을 때마다 피해량 +' .. n(k) .. '% (50번까지).' end,
-    function(f, k) own(f, { id = 'titan', onDamaged = function(_, f) if (f.st.titan or 0) < 50 then f.st.titan = (f.st.titan or 0) + 1; f.dmgMult = f.dmgMult + 0.01 * k end end }) end),
+    function(f, k) own(f, { id = 'titan', pw = { atk = 0.3 * k }, onDamaged = function(_, f) if (f.st.titan or 0) < 50 then f.st.titan = (f.st.titan or 0) + 1; f.dmgMult = f.dmgMult + 0.01 * k end end }) end),
   C('quickdraw', '신속의 화살', '🏹', { 'feather', 'dice' }, function(k) return '치명타마다 공격 속도 +' .. n(4 * k) .. '% (15번까지).' end,
-    function(f, k) own(f, { id = 'quickdraw', onCrit = function(_, f, _, _, info) if info.kind ~= 'proc' and (f.st.qd or 0) < 15 then f.st.qd = (f.st.qd or 0) + 1; f.asBonus = f.asBonus + 0.04 * k end end }) end),
+    function(f, k) own(f, { id = 'quickdraw', pw = { as = 0.3 * k }, onCrit = function(_, f, _, _, info) if info.kind ~= 'proc' and (f.st.qd or 0) < 15 then f.st.qd = (f.st.qd or 0) + 1; f.asBonus = f.asBonus + 0.04 * k end end }) end),
 
   -- 대검
   C('twinblade', '쌍날 검', '⚔️', { 'sword', 'feather' }, function(k) return '세 번째 공격마다 한 번 더 벤다 (공격력 ' .. n(100 * k) .. '%).' end,
-    function(f, k) own(f, { id = 'twinblade', onAttack = function(b, f, t) f.st.tw = (f.st.tw or 0) + 1; if f.st.tw % 3 == 0 then b:damage(f, t, f.atk * k, { kind = 'atk', canCrit = true }) end end }) end),
+    function(f, k) own(f, { id = 'twinblade', pw = { dps = 0.33 * k }, onAttack = function(b, f, t) f.st.tw = (f.st.tw or 0) + 1; if f.st.tw % 3 == 0 then b:damage(f, t, f.atk * k, { kind = 'atk', canCrit = true }) end end }) end),
   C('spellspear', '마력의 창', '🔱', { 'sword', 'crystal' }, function(k) return '기본 공격이 마나를 ' .. n(5 * k) .. ' 더 채운다.' end,
-    function(f, k) own(f, { id = 'spellspear', onAttack = function(_, f) if f.maxMana > 0 then f.mana = f.mana + 5 * k end end }) end),
+    function(f, k) own(f, { id = 'spellspear', pw = { skill = 0.5 * k }, onAttack = function(_, f) if f.maxMana > 0 then f.mana = f.mana + 5 * k end end }) end),
   C('lastblade', '최후의 칼날', '🗡️', { 'sword', 'charm' }, function(k) return '체력이 처음 절반 아래로 떨어지면 공격력 +' .. n(30 * k) .. '%, 최대 체력 ' .. n(25 * k) .. '% 보호막.' end,
-    function(f, k) own(f, { id = 'lastblade', onDamaged = function(b, f)
+    function(f, k) own(f, { id = 'lastblade', pw = { atk = 0.15 * k, ehp = 0.25 * k }, onDamaged = function(b, f)
       if once(f, 'lb', f.hp < f.maxHp / 2) then f.atk = f.atk * (1 + 0.3 * k); f.shield = f.shield + f.maxHp * 0.25 * k; b:label(f, '최후의 칼날!', '#ff8a65') end
     end }) end),
   C('flameblade', '불꽃 대검', '🔥', { 'sword', 'rune' }, function(k) return '기본 공격 시 ' .. n(min(100, 30 * k)) .. '% 확률로 주변 폭발 (공격력 120%), 맞은 적은 3초 동안 1초마다 공격력 ' .. n(30 * k) .. '% 화상.' end,
     function(f, k) own(f, {
-      id = 'rune',
+      id = 'rune', pw = { dps = min(1, 0.3 * k) * (1.2 + 0.9 * k) * 1.5 }, -- 폭발 + 화상 세 번
       onAttack = function(b, f, t)
         if b:r() >= min(1, 0.3 * k) then return end
         b:count('rune', t)
@@ -157,7 +157,7 @@ local SPECS = {
       end,
     }) end, SR),
   C('awaken', '각성의 검', '✨', { 'sword', 'ring' }, function(k) return '스킬을 쓸 때마다 공격력 +' .. n(8 * k) .. '% (10번까지).' end,
-    function(f, k) own(f, { id = 'awaken', onCast = function(_, f)
+    function(f, k) own(f, { id = 'awaken', pw = { atk = 0.2 * k }, onCast = function(_, f)
       if f.st.aw0 == nil then f.st.aw0 = f.atk end
       if (f.st.aw or 0) < 10 then f.st.aw = (f.st.aw or 0) + 1; f.atk = f.atk + f.st.aw0 * 0.08 * k end
     end }) end),
@@ -167,7 +167,7 @@ local SPECS = {
     function(f, k) f.buffs[#f.buffs + 1] = { t = 5, as = 0.6 * k, armor = 40 * k } end),
   C('thunderdagger', '번개 단검', '⚡', { 'feather', 'crystal' }, function(k) return '세 번째 공격마다 번개가 적 넷에게 튕긴다 (공격력 ' .. n(60 * k) .. '%).' end,
     function(f, k) own(f, {
-      id = 'thunderdagger',
+      id = 'thunderdagger', pw = { dps = 0.8 * k },
       onAttack = function(b, f, t)
         f.st.td = (f.st.td or 0) + 1
         if f.st.td % 3 ~= 0 then return end
@@ -182,25 +182,26 @@ local SPECS = {
       end,
     }) end),
   C('hunterfang', '사냥꾼의 이빨', '🐺', { 'feather', 'fang' }, function(k) return '적을 처치할 때마다 체력 ' .. n(20 * k) .. '% 회복, 공격 속도 +' .. n(10 * k) .. '% (전투 동안).' end,
-    function(f, k) own(f, { id = 'hunterfang', onKill = function(b, f) b:heal(f, f.maxHp * 0.2 * k); f.asBonus = f.asBonus + 0.1 * k end }) end),
+    function(f, k) own(f, { id = 'hunterfang', pw = { as = 0.15 * k, ehp = 0.2 * k }, onKill = function(b, f) b:heal(f, f.maxHp * 0.2 * k); f.asBonus = f.asBonus + 0.1 * k end }) end),
   C('brokenwing', '깨진 날개 부적', '🪶', { 'feather', 'charm' }, function(k) return '보호막이 처음 다 깨지면 4초 동안 공격 속도 +' .. n(80 * k) .. '%.' end,
-    function(f, k) own(f, { id = 'brokenwing', onDamaged = function(b, f) if once(f, 'bw', f.shield <= 0) then f.buffs[#f.buffs + 1] = { t = 4, as = 0.8 * k }; b:label(f, '날개!', '#b6f36b') end end }) end),
+    function(f, k) own(f, { id = 'brokenwing', pw = { as = 0.2 * k }, onDamaged = function(b, f) if once(f, 'bw', f.shield <= 0) then f.buffs[#f.buffs + 1] = { t = 4, as = 0.8 * k }; b:label(f, '날개!', '#b6f36b') end end }) end),
   C('arcarrow', '마력 깃 화살', '🏹', { 'feather', 'ring' }, function(k) return '스킬을 쓸 때마다 3초 동안 공격 속도 +' .. n(50 * k) .. '%.' end,
-    function(f, k) own(f, { id = 'arcarrow', onCast = function(_, f) f.buffs[#f.buffs + 1] = { t = 3, as = 0.5 * k } end }) end),
+    function(f, k) own(f, { id = 'arcarrow', pw = { as = 0.2 * k }, onCast = function(_, f) f.buffs[#f.buffs + 1] = { t = 3, as = 0.5 * k } end }) end),
 
   -- 투구
   C('sagehelm', '현자의 투구', '🧙', { 'helm', 'crystal' }, function(k) return '스킬을 쓸 때마다 방어력 +' .. n(10 * k) .. ' (10번까지).' end,
-    function(f, k) own(f, { id = 'sagehelm', onCast = function(_, f) if (f.st.sg or 0) < 10 then f.st.sg = (f.st.sg or 0) + 1; f.armor = f.armor + 10 * k end end }) end),
+    function(f, k) own(f, { id = 'sagehelm', pw = { armor = 30 * k }, onCast = function(_, f) if (f.st.sg or 0) < 10 then f.st.sg = (f.st.sg or 0) + 1; f.armor = f.armor + 10 * k end end }) end),
   C('stoneheart', '단단한 심장', '🪨', { 'helm', 'dice' }, function(k) return '체력이 처음 절반 아래로 떨어지기 전까지 방어력 +' .. n(40 * k) .. '.' end,
     function(f, k)
       f.armor = f.armor + 40 * k
-      own(f, { id = 'stoneheart', onDamaged = function(_, f) if once(f, 'sh', f.hp < f.maxHp / 2) then f.armor = f.armor - 40 * k end end })
+      -- pw: 시작 방어력에 든 +40이 절반쯤만 간다
+      own(f, { id = 'stoneheart', pw = { armor = -20 * k }, onDamaged = function(_, f) if once(f, 'sh', f.hp < f.maxHp / 2) then f.armor = f.armor - 40 * k end end })
     end),
   C('regen', '재생의 갑옷', '💚', { 'helm', 'fang' }, function(k) return '기본 공격마다 잃은 체력의 ' .. n(4 * k) .. '%를 회복한다.' end,
-    function(f, k) own(f, { id = 'regen', onAttack = function(b, f) b:heal(f, (f.maxHp - f.hp) * 0.04 * k) end }) end),
+    function(f, k) own(f, { id = 'regen', pw = { atkHeal = 0.02 * k }, onAttack = function(b, f) b:heal(f, (f.maxHp - f.hp) * 0.04 * k) end }) end),
   C('sunfire', '불타는 갑주', '🔥', { 'helm', 'rune' }, function(k) return '2초마다 주변 적에게 각자 최대 체력 ' .. n(2 * k) .. '% 화염 피해.' end,
     function(f, k) own(f, {
-      id = 'sunfire',
+      id = 'sunfire', pw = { hpDps = 0.015 * k }, -- 적 체력 비례: 제 체력과 비슷하다고 본다
       onBegin = function(b, f)
         local tick
         tick = function()
@@ -214,7 +215,7 @@ local SPECS = {
     }) end, SR),
   C('quakeshield', '진동의 방패', '🛡️', { 'helm', 'ring' }, function(k) return '스킬을 쓸 때마다 주변 적이 ' .. n(0.8 * k) .. '초 기절한다.' end,
     function(f, k) own(f, {
-      id = 'quakeshield',
+      id = 'quakeshield', pw = { ehp = 0.1 * k },
       onCast = function(b, f)
         b:emit({ k = 'ring', x = f.x, y = f.y, r = 1.6, color = '#c9a36b', style = 'earth' })
         for _, e in ipairs(b:inRadius(f.x, f.y, 1.6, foeSide(f))) do e.stunT = max(e.stunT, 0.8 * k) end
@@ -224,12 +225,12 @@ local SPECS = {
   -- 수정
   C('sagestone', '현자의 보석', '🔮', { 'crystal', 'dice' }, function(k) return '스킬 피해 +' .. n(35 * k) .. '%.' end, function(f, k) f.spell = f.spell + 0.35 * k end),
   C('salvation', '구원의 수정', '💠', { 'crystal', 'fang' }, function(k) return '스킬 피해의 ' .. n(25 * k) .. '%만큼 체력 비율이 가장 낮은 아군을 회복한다.' end,
-    function(f, k) own(f, { id = 'salvation', onHit = function(b, f, _, dealt, info)
+    function(f, k) own(f, { id = 'salvation', pw = { ehp = 0.1 * k }, onHit = function(b, f, _, dealt, info)
       if info.kind == 'skill' then local a = weakAlly(b, f); if a then b:heal(a, dealt * 0.25 * k) end end
     end }) end),
   C('hymn', '수호의 성가', '🎶', { 'crystal', 'charm' }, function(k) return '스킬을 쓸 때마다 주변 아군에게 각자 최대 체력 ' .. n(12 * k) .. '% 보호막.' end,
     function(f, k) own(f, {
-      id = 'hymn',
+      id = 'hymn', pw = { castHeal = 0.24 * k },
       onCast = function(b, f)
         b:emit({ k = 'ring', x = f.x, y = f.y, r = 2.2, color = '#7fb4ff', style = 'shield' })
         for _, a in ipairs(b:inRadius(f.x, f.y, 2.2, f.side)) do a.shield = a.shield + a.maxHp * 0.12 * k end
@@ -238,33 +239,33 @@ local SPECS = {
 
   -- 주사위
   C('vampdice', '흡혈귀의 주사위', '🧛', { 'dice', 'fang' }, function(k) return '치명타로 준 피해의 ' .. n(30 * k) .. '%를 더 회복한다.' end,
-    function(f, k) own(f, { id = 'vampdice', onCrit = function(b, f, _, dealt) b:heal(f, dealt * 0.3 * k) end }) end),
+    function(f, k) own(f, { id = 'vampdice', pw = { ls = f.crit * 0.3 * k }, onCrit = function(b, f, _, dealt) b:heal(f, dealt * 0.3 * k) end }) end),
   C('luckcharm', '행운의 방패부', '🍀', { 'dice', 'charm' }, function(k) return '치명타마다 최대 체력 ' .. n(3 * k) .. '% 보호막 (최대 체력만큼까지).' end,
-    function(f, k) own(f, { id = 'luckcharm', onCrit = function(_, f) f.shield = min(f.maxHp, f.shield + f.maxHp * 0.03 * k) end }) end),
+    function(f, k) own(f, { id = 'luckcharm', pw = { atkHeal = f.crit * 0.03 * k }, onCrit = function(_, f) f.shield = min(f.maxHp, f.shield + f.maxHp * 0.03 * k) end }) end),
   C('emberdice', '불씨 주사위', '🎆', { 'dice', 'rune' }, function(k) return '기본 공격이 치명타면 반드시 폭발한다 (공격력 ' .. n(120 * k) .. '%).' end,
-    function(f, k) own(f, { id = 'emberdice', onCrit = function(b, f, t, _, info) if info.kind == 'atk' then b:count('rune', t); blast(b, f, t.x, t.y, 1.2, 1.2 * k) end end }) end),
+    function(f, k) own(f, { id = 'emberdice', pw = { dps = min(1, f.crit) * 1.8 * k }, onCrit = function(b, f, t, _, info) if info.kind == 'atk' then b:count('rune', t); blast(b, f, t.x, t.y, 1.2, 1.2 * k) end end }) end),
 
   -- 송곳니·부적·룬
   C('bloodrune', '피의 룬', '🩸', { 'fang', 'rune' }, function(k) return '기본 공격 시 ' .. n(min(100, 30 * k)) .. '% 확률로 주변 폭발 (공격력 120%), 그때마다 주변 아군이 최대 체력 ' .. n(4 * k) .. '% 회복.' end,
     function(f, k) own(f, boom(min(1, 0.3 * k), 1.2, function(b, f) for _, a in ipairs(b:inRadius(f.x, f.y, 2.2, f.side)) do b:heal(a, a.maxHp * 0.04 * k) end end)) end, SR),
   C('lifering', '생명 반지', '💞', { 'fang', 'ring' }, function(k) return '스킬을 쓸 때마다 체력 ' .. n(10 * k) .. '% 회복.' end,
-    function(f, k) own(f, { id = 'lifering', onCast = function(b, f) b:heal(f, f.maxHp * 0.1 * k) end }) end),
+    function(f, k) own(f, { id = 'lifering', pw = { castHeal = 0.1 * k }, onCast = function(b, f) b:heal(f, f.maxHp * 0.1 * k) end }) end),
   C('bombcharm', '폭약 부적', '💣', { 'charm', 'rune' }, function(k) return '보호막이 처음 다 깨지면 주변이 크게 폭발한다 (공격력 ' .. n(300 * k) .. '%).' end,
-    function(f, k) own(f, { id = 'bombcharm', onDamaged = function(b, f) if once(f, 'bc', f.shield <= 0) then blast(b, f, f.x, f.y, 1.8, 3 * k); b:emit({ k = 'shake', v = 5 }) end end }) end),
+    function(f, k) own(f, { id = 'bombcharm', pw = { dps = 0.15 * k }, onDamaged = function(b, f) if once(f, 'bc', f.shield <= 0) then blast(b, f, f.x, f.y, 1.8, 3 * k); b:emit({ k = 'shake', v = 5 }) end end }) end),
   C('guardring', '수호의 반지', '💍', { 'charm', 'ring' }, function(k) return '스킬을 쓸 때마다 최대 체력 ' .. n(8 * k) .. '% 보호막.' end,
-    function(f, k) own(f, { id = 'guardring', onCast = function(_, f) f.shield = f.shield + f.maxHp * 0.08 * k end }) end),
+    function(f, k) own(f, { id = 'guardring', pw = { castHeal = 0.08 * k }, onCast = function(_, f) f.shield = f.shield + f.maxHp * 0.08 * k end }) end),
   C('manarune', '마나의 룬', '📜', { 'rune', 'ring' }, function(k) return '기본 공격 시 ' .. n(min(100, 30 * k)) .. '% 확률로 주변 폭발 (공격력 120%), 폭발할 때마다 마나 +' .. n(8 * k) .. '.' end,
     function(f, k) own(f, boom(min(1, 0.3 * k), 1.2, function(_, f) if f.maxMana > 0 then f.mana = f.mana + 8 * k end end)) end, SR),
 
   -- 같은 재료 둘: 재료 효과 두 배 + 고유 효과
   C('bloodsword', '피에 젖은 대검', '🗡️', { 'sword', 'sword' }, function(k) return '적을 처치할 때마다 공격력 +' .. n(10 * k) .. '% (전투 동안).' end,
-    function(f, k) own(f, { id = 'bloodsword', onKill = function(_, f)
+    function(f, k) own(f, { id = 'bloodsword', pw = { atk = 0.15 * k }, onKill = function(_, f)
       if f.st.bs0 == nil then f.st.bs0 = f.atk end
       f.atk = f.atk + f.st.bs0 * 0.1 * k
     end }) end),
   C('crossbow', '쌍발 석궁', '🏹', { 'feather', 'feather' }, function(k) return '기본 공격이 근처 다른 적 하나에게도 날아간다 (공격력 ' .. n(50 * k) .. '%).' end,
     function(f, k) own(f, {
-      id = 'crossbow',
+      id = 'crossbow', pw = { dps = 0.4 * k },
       onAttack = function(b, f, t)
         local o = b:nearest(t.x, t.y, t.side, function(e) return e ~= t end, 3)
         if not o then return end
@@ -274,7 +275,7 @@ local SPECS = {
     }) end),
   C('thornmail', '가시 갑주', '🌵', { 'helm', 'helm' }, function(k) return '받은 피해의 ' .. n(25 * k) .. '%를 공격자에게 되돌린다 (0.3초마다).' end,
     function(f, k) own(f, {
-      id = 'thornmail',
+      id = 'thornmail', pw = { hpDps = 0.017 * k },
       onDamaged = function(b, f, src, dealt)
         if not (src and src.alive) or src.side == f.side or b.t < (f.st.th or 0) then return end
         f.st.th = b.t + 0.3
@@ -282,11 +283,11 @@ local SPECS = {
       end,
     }) end),
   C('wellspring', '끝없는 샘', '⛲', { 'crystal', 'crystal' }, function(k) return '스킬을 쓰면 마나 ' .. n(30 * k) .. '%를 돌려받는다.' end,
-    function(f, k) own(f, { id = 'wellspring', onCast = function(_, f, info) if not info.ring and not info.echo then f.mana = f.mana + f.maxMana * 0.3 * k end end }) end),
+    function(f, k) own(f, { id = 'wellspring', pw = { skill = 1 / (1 - min(0.9, 0.3 * k)) - 1 }, onCast = function(_, f, info) if not info.ring and not info.echo then f.mana = f.mana + f.maxMana * 0.3 * k end end }) end),
   C('fatedice', '운명의 패', '🃏', { 'dice', 'dice' }, function(k) return '치명타 확률이 100%를 넘으면 넘친 1%마다 치명타 피해 +' .. n(k) .. '%.' end,
-    function(f, k) own(f, { id = 'fatedice', onBegin = function(_, f) if f.crit > 1 then f.critDmg = f.critDmg + (f.crit - 1) * k; f.crit = 1 end end }) end),
+    function(f, k) own(f, { id = 'fatedice', pw = { overcrit = k }, onBegin = function(_, f) if f.crit > 1 then f.critDmg = f.critDmg + (f.crit - 1) * k; f.crit = 1 end end }) end),
   C('hungryfang', '굶주린 송곳니', '🦷', { 'fang', 'fang' }, function(k) return '체력이 처음 40% 아래로 떨어지면 4초 동안 흡혈 +' .. n(100 * k) .. '%.' end,
-    function(f, k) own(f, { id = 'hungryfang', onDamaged = function(b, f)
+    function(f, k) own(f, { id = 'hungryfang', pw = { drain = 4 * k }, onDamaged = function(b, f)
       if once(f, 'hf', f.hp < f.maxHp * 0.4) then
         f.lifesteal = f.lifesteal + k
         b:label(f, '굶주림!', '#ff5252')
@@ -294,7 +295,7 @@ local SPECS = {
       end
     end }) end),
   C('angelcharm', '수호천사의 부적', '😇', { 'charm', 'charm' }, function(k) return '전투 시작 시 주변 아군도 각자 최대 체력 ' .. n(20 * k) .. '% 보호막.' end,
-    function(f, k) own(f, { id = 'angelcharm', onBegin = function(b, f)
+    function(f, k) own(f, { id = 'angelcharm', pw = { ehp = 0.3 * k }, onBegin = function(b, f)
       for _, a in ipairs(b:inRadius(f.x, f.y, 2.5, f.side)) do if a ~= f then a.shield = a.shield + a.maxHp * 0.2 * k end end
     end }) end),
   C('chainbomb', '연쇄 폭약', '🧨', { 'rune', 'rune' }, function() return '폭발로 쓰러진 적 자리에서 다시 폭발한다 (3번까지 이어진다).' end,
@@ -305,11 +306,11 @@ local SPECS = {
           if not e.alive and depth < 3 then b:later(0.15, function() if f.alive then chain(b, f, e.x, e.y, depth + 1) end end) end
         end)
       end
-      own(f, { id = 'rune', onAttack = function(b, f, t) if b:r() >= min(1, 0.6 * k) then return end; b:count('rune', t); chain(b, f, t.x, t.y, 0) end })
+      own(f, { id = 'rune', pw = { dps = min(1, 0.6 * k) * 1.2 * 1.5 * 1.2 }, onAttack = function(b, f, t) if b:r() >= min(1, 0.6 * k) then return end; b:count('rune', t); chain(b, f, t.x, t.y, 0) end })
     end, SR),
   C('bondring', '연대의 반지', '🤝', { 'ring', 'ring' }, function(k) return '스킬을 쓰면 가장 가까운 아군 ' .. n(k) .. '명도 스킬을 한 번 쓴다.' end,
     function(f, k) own(f, {
-      id = 'bondring',
+      id = 'bondring', pw = { skill = 0.7 * k },
       onCast = function(b, f, info)
         if info.ring or info.echo then return end
         for _, a in ipairs(b:nearestN(f.x, f.y, f.side, k, 9, f)) do
@@ -352,12 +353,12 @@ local function strongest(b, side, key)
 end
 M.RELICS = {
   R('lantern', '정지의 등불', '🏮', '체력이 처음 40% 아래로 떨어지면 2.5초 동안 무적이 되고 마나가 가득 찬다.',
-    function(f) own(f, { id = 'lantern', onDamaged = function(b, f)
+    function(f) own(f, { id = 'lantern', pw = { ehp = 0.2 }, onDamaged = function(b, f)
       if once(f, 'ln', f.hp < f.maxHp * 0.4) then f.invulnT = 2.5; f.mana = f.maxMana; b:label(f, '시간 정지!', '#ffd54a') end
     end }) end),
   R('cloak', '분열의 외투', '🧥', '쓰러지면 능력치 50%인 분신 둘로 갈라진다.',
     function(f) own(f, {
-      id = 'cloak',
+      id = 'cloak', pw = { ehp = 0.5 }, -- 50% 분신 둘
       onDeath = function(b, d)
         for _, dy in ipairs({ -0.35, 0.35 }) do
           b:summon(d.side, d.tpl, d.x, d.y + dy, { maxHp = d.maxHp * 0.5, atk = d.atk * 0.5, as = d.as, range = d.range, crit = d.crit, critDmg = d.critDmg })
@@ -367,7 +368,7 @@ M.RELICS = {
     }) end),
   R('gloves', '떠돌이 장인의 장갑', '🧤', '전투마다 무작위 조합 아이템 둘의 효과를 얻는다. 무엇이 나올지는 매번 바뀐다.',
     function(f) own(f, {
-      id = 'gloves',
+      id = 'gloves', pw = { dps = 0.3, ehp = 0.15 }, -- 무작위 조합 둘의 평균 어림
       onBegin = function(b, f)
         local pool = {}
         for i, c in ipairs(M.COMBOS) do pool[i] = c end
@@ -380,10 +381,10 @@ M.RELICS = {
   R('prism', '일곱 빛의 결정', '🌈', '대검·깃털·투구·수정·주사위·송곳니·부적의 효과를 각각 40%씩 얻는다.',
     function(f) for _, x in ipairs({ 'sword', 'feather', 'helm', 'crystal', 'dice', 'fang', 'charm' }) do BASE[x].fx(f, 0.4) end end),
   R('cursed', '저주받은 대검', '☠️', '공격력 +150%. 대신 기본 공격마다 최대 체력 3%를 잃는다 (체력 1 아래로는 떨어지지 않는다).',
-    function(f) f.atk = f.atk * 2.5; own(f, { id = 'cursed', onAttack = function(_, f) f.hp = max(1, f.hp - f.maxHp * 0.03) end }) end),
+    function(f) f.atk = f.atk * 2.5; own(f, { id = 'cursed', pw = { atkHeal = -0.03 }, onAttack = function(_, f) f.hp = max(1, f.hp - f.maxHp * 0.03) end }) end),
   R('angel', '천사의 깃펜', '🪶', '처음 쓰러질 때 2초 동안 무적으로 버틴 뒤 체력 60%로 일어난다.',
     function(f) own(f, {
-      id = 'angel',
+      id = 'angel', pw = { ehp = 0.7 },
       onLethal = function(b, f)
         if f.st.angel then return false end
         f.st.angel = 1
@@ -399,7 +400,7 @@ M.RELICS = {
   R('scope', '매의 눈 망원경', '🔭', '사거리 +2칸. 기본 공격 피해가 대상과 1칸 떨어질 때마다 +10%.',
     function(f)
       f.range = f.range + 2
-      own(f, { id = 'scope', onHit = function(b, f, t, dealt, info)
+      own(f, { id = 'scope', pw = { dps = 0.08 * f.range }, onHit = function(b, f, t, dealt, info)
         if info.kind == 'atk' then b:damage(f, t, dealt * 0.1 * hypot(t.x - f.x, t.y - f.y), { kind = 'proc', noMult = true }) end
       end })
     end),
@@ -407,17 +408,17 @@ M.RELICS = {
     function(f)
       f.size = f.size * 1.3
       f.maxHp = f.maxHp * 2.2
-      own(f, { id = 'bigpotion', onAttack = function(b, f, t)
+      own(f, { id = 'bigpotion', pw = { dps = 0.4 }, onAttack = function(b, f, t)
         for _, e in ipairs(b:inRadius(t.x, t.y, 1, t.side)) do if e ~= t then b:damage(f, e, f.atk * 0.5, { kind = 'proc' }) end end
       end })
     end),
   R('bloodvial', '흡혈귀의 혈청', '🍷', '흡혈 40%. 흡혈로 회복하는 만큼 체력 비율이 가장 낮은 아군도 회복한다.',
     function(f)
       f.lifesteal = f.lifesteal + 0.4
-      own(f, { id = 'bloodvial', onHit = function(b, f, _, dealt) local a = weakAlly(b, f); if a then b:heal(a, dealt * f.lifesteal) end end })
+      own(f, { id = 'bloodvial', pw = { ehp = 0.1 }, onHit = function(b, f, _, dealt) local a = weakAlly(b, f); if a then b:heal(a, dealt * f.lifesteal) end end })
     end),
   R('spring', '가속 태엽', '⚙️', '스킬을 쓸 때마다 다음 스킬에 필요한 마나 -15% (원래의 40%까지).',
-    function(f) own(f, { id = 'spring', onCast = function(_, f, info)
+    function(f) own(f, { id = 'spring', pw = { skill = 0.4 }, onCast = function(_, f, info)
       if info.ring or info.echo then return end
       if f.st.mm0 == nil then f.st.mm0 = f.maxMana end
       f.maxMana = max(f.st.mm0 * 0.4, f.maxMana * 0.85)
@@ -425,7 +426,7 @@ M.RELICS = {
   R('crown', '황금 왕관', '👑', '이 유닛을 배치한 채 전투에서 이기면 골드 +3.', function() end),
   R('trident', '결투자의 삼지창', '🔱', '전투가 시작되면 체력이 가장 높은 적에게 뛰어들고, 그 적에게 주는 피해 +60%.',
     function(f) own(f, {
-      id = 'trident',
+      id = 'trident', pw = { dps = 0.3 },
       onBegin = function(b, f)
         local t = strongest(b, foeSide(f), 'maxHp')
         if not t then return end
@@ -442,7 +443,7 @@ M.RELICS = {
   -- 동방 보물: 사건 '동방에서 온 상인'에서도 나온다
   R('gourd', '취권 호리병', '🍶', '4초마다 술을 들이켜 체력 10%를 회복하고 3초간 공격 속도 +40%.',
     function(f) own(f, {
-      id = 'gourd',
+      id = 'gourd', pw = { regen = 0.025, as = 0.3 },
       onBegin = function(b, f)
         local sip
         sip = function()
@@ -463,7 +464,7 @@ M.RELICS = {
     end),
   R('talisman', '봉인 부적', '📜', '전투가 시작되면 공격력이 가장 높은 적을 3초 동안 기절시킨다 (보스는 1.5초).',
     function(f) own(f, {
-      id = 'talisman',
+      id = 'talisman', pw = { ehp = 0.1 },
       onBegin = function(b, f)
         b:later(0.1, function()
           local t = strongest(b, foeSide(f), 'atk')
