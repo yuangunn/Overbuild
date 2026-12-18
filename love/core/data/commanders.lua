@@ -20,6 +20,14 @@ if require('core.extra').on then
   local PERSON = { smith = '브론가', merchant = '피노', seer = '셀렌', drill = '하스크', twin = '루와 린', lord = '에드릭', recruiter = '모건', resonator = '이스카' }
   for id, n in pairs(PERSON) do M.CMD[id].person = n end
   M.CMD.rian = { id = 'rian', person = '리안', name = '문지기의 제자', desc = '오버빌드 유닛이 폭주할 확률이 절반이다.' }
+  -- 덱 원정의 고정 출신 둘: 판마다 나머지 출신 가운데 무작위로 더해 넷이 된다 (run.rollOrigins). 리안은 넷 모두 무작위
+  local ORIGINS = { smith = { 'dwarf', 'dragon' }, merchant = { 'beast', 'elf' }, seer = { 'celestial', 'elf' }, drill = { 'beast', 'dwarf' },
+    twin = { 'celestial', 'undead' }, lord = { 'dragon', 'celestial' }, resonator = { 'undead', 'dragon' }, recruiter = { 'beast', 'undead' } }
+  for id, o in pairs(ORIGINS) do M.CMD[id].origins = o end
+  -- 숫자 보너스였던 셋은 판의 방식을 바꾸는 규칙으로 (run.lua hoardPct·reforge·endBattle)
+  M.CMD.smith.desc = '아이템 2개를 들고 출발한다. 라운드마다 한 번, 가방의 아이템 하나를 같은 등급의 다른 아이템으로 다시 벼린다.'
+  M.CMD.merchant.desc = '전투가 시작될 때 가진 골드 10마다 아군 공격력·체력 +3% (최대 +15%).'
+  M.CMD.drill.desc = '전투에서 질 때마다 배치된 유닛이 영구히 5% 강해진다.'
 end
 -- 화면에 쓰는 이름: 이름이 있으면 '이름 · 직책'
 function M.label(id) local c = M.CMD[id]; return c.person and (c.person .. ' · ' .. c.name) or c.name end

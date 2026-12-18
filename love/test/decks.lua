@@ -69,7 +69,7 @@ local function play(kind, seed)
     local cmd = C.COMMANDERS[1 + seed % #C.COMMANDERS].id
     local themes = Deck.themes(META)
     s = R.newRun(META, seed, { cmd = cmd, deck = pickDeck(kind, seed), theme = kind:sub(-1) == 'T' and themes[1 + seed % #themes] or nil,
-      easy = tonumber(os.getenv('EASY') or '') }) -- EASY=0.85 처럼 적 강도 배율을 더 곱해 본다
+      easy = tonumber(os.getenv('EASY') or ''), allOrigins = os.getenv('ALLORIG') == '1' }) -- EASY=0.85 처럼 적 강도 배율을 더 곱해 본다, ALLORIG=1 은 출신 넷 거르기 없이
   end
   local first3
   for _ = 1, 60 do

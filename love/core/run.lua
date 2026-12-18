@@ -293,8 +293,28 @@ local function inOrigins(s, t)
   for _, x in ipairs(t.traits) do if ORIGIN[x] then any = true; if includes(s.origins, x) then return true end end end
   return not any
 end
+-- 덱 원정의 이번 판 출신 넷: 사령관 고정 출신(commanders.lua origins) + 나머지에서 무작위.
+-- 다시 뽑기는 고정이 아닌 몫만 바꾸고 지금과 같은 묶음은 피한다
+function M.rollOrigins(s, cmd, prev)
+  local fixed = (C.CMD[cmd] and C.CMD[cmd].origins) or {}
+  local rest = filter(M.ORIGINS, function(o) return not includes(fixed, o) end)
+  local function key(l) local c = copy(l); table.sort(c); return table.concat(c, ',') end
+  for _ = 1, 20 do
+    local out = copy(fixed)
+    for _, o in ipairs(shuffle(s.rng, copy(rest))) do if #out < 4 then push(out, o) end end
+    if not prev or key(out) ~= key(prev) then return out end
+  end
+end
+-- 1라운드에 한 번: 출신 다시 뽑기 (상점도 새로)
+function M.rerollOrigins(s)
+  if not s.origins or (s.originRolls or 0) <= 0 or s.round ~= 1 or #s.queue > 0 then return end
+  s.originRolls = s.originRolls - 1
+  s.origins = M.rollOrigins(s, s.cmd, s.origins)
+  M.rollShop(s)
+  return true
+end
 function M.shopPool(s)
-  if EXTRA and s.deck then return filter(UNITS, function(t) return s.deck[t.id] == true end) end -- 덱 원정: 덱(+고른 테마)만
+  if EXTRA and s.deck then return filter(UNITS, function(t) return s.deck[t.id] == true and inOrigins(s, t) end) end -- 덱 원정: 덱(+고른 테마) 가운데 이번 판 출신
   return filter(UNITS, function(t)
     return (not t.locked or includes(s.unlocked, 'u_' .. t.id)) and (not t.theme or has(s, 'gate_' .. t.theme)) and inOrigins(s, t)
       and (not s.gacha or not GA.SET[t.id] or includes(s.unlocked, 'u_' .. t.id))
@@ -351,6 +371,7 @@ function M.newRun(meta, seed, opts)
     s.easy, s.noAug, s.noShopRoom = opts.easy, opts.noAug, opts.noShopRoom -- 이야기 초반(core/story.lua): 적 강도 배율·증강체 없음·상인 방 없음
     for _, id in ipairs(deck) do s.deck[id] = true end
     if s.theme then for _, t in ipairs(UNITS) do if t.theme == s.theme then s.deck[t.id] = true end end end
+    if not opts.allOrigins then s.origins, s.originRolls = M.rollOrigins(s, opts.cmd), 1 end -- 첫 상점보다 먼저
   elseif EXTRA then push(s.queue, 'theme') end -- 사령관 다음에 테마(문 + 출신 4개)를 고른다
   if EXTRA and opts and opts.echoes and #opts.echoes > 0 then s.echoes = opts.echoes end -- 전당 기록 후보 (core/hall.lua echoes)
   M.rollShop(s)
@@ -406,6 +427,25 @@ function M.applyPerks(s)
     if #ones > 0 then M.addUnit(s, pick(s.rng, ones).id, 2) end
   end
   if #s.shop < s.shopSize then M.rollShop(s) end
+end
+
+-- 확장 대장장이: 라운드마다 한 번(스킬로 두 번) 가방의 아이템 하나를 같은 등급의 다른 아이템으로 다시 벼린다.
+-- 기본 아이템 → 기본, 조합 → 조합, 찬란한 → 찬란한. 보물·도구는 안 된다
+function M.forgeLeft(s) return (EXTRA and s.cmd == 'smith') and 1 + pk(s, 'reforge2') - (s.forgeUses or 0) or 0 end
+function M.forgeKind(id)
+  local it = ITEM[id]
+  if not it or it.tool or it.tier == 'relic' then return nil end
+  if it.tier == 'radiant' then return I.RADIANTS end
+  return it.from and I.COMBOS or I.ITEMS
+end
+function M.reforge(s, i)
+  local id = s.items[i]
+  local list = id and M.forgeKind(id)
+  if not list or M.forgeLeft(s) <= 0 or #s.queue > 0 then return nil end
+  local new = pick(s.rng, filter(list, function(x) return x.id ~= id end)).id
+  s.items[i] = new
+  s.forgeUses = (s.forgeUses or 0) + 1
+  return new
 end
 
 -- 능력형 사령관 (라운드마다 한 번, 골드를 내고 쓴다)
@@ -751,8 +791,18 @@ function M.meltdown(b, f)
 end
 
 -- 스킬·유물의 전투 효과 (아군 훅 하나)
+-- 확장 금화 상인: 이자 대신 전투 시작 때 가진 골드 step마다 아군 공격력·체력 +pct% (cap단계까지)
+M.DRILL_LOSS = 0.05
+M.HOARD = { step = 10, pct = 3, cap = 5 }
+function M.hoardPct(s)
+  if not (EXTRA and s.cmd == 'merchant') then return 0 end
+  local step = pk(s, 'istep') > 0 and 8 or M.HOARD.step
+  return min(M.HOARD.cap + pk(s, 'icap'), floor(s.gold / step)) * M.HOARD.pct
+end
+
 function M.perkMod(s, res)
-  local p = s.perks
+  local p = s.perks or {}
+  local hoard = M.hoardPct(s)
   local syn = #filter(M.synergies(s), function(sy) return sy.tier > 0 end)
   local top = topTraits(s)[1]
   local count = {}
@@ -761,7 +811,7 @@ function M.perkMod(s, res)
   local function n(id) return p[id] or 0 end
   return { id = 'perks', onStart = function(b, side)
     for _, f in ipairs(b:alive(side)) do
-      local hp, atk = n('hp'), n('atk')
+      local hp, atk = n('hp') + hoard, n('atk') + hoard
       local t = f.tpl
       if (n('lone') > 0) and (p.relicN or 0) == 1 then hp, atk = hp + n('lone'), atk + n('lone') end
       if n('banner') > 0 and syn >= 4 then atk = atk + n('banner') end
@@ -812,7 +862,7 @@ function M.buildBattle(s)
   if EXTRA then T.ctx = s end -- 영웅시(연승)가 읽는다
   for _, sy in ipairs(M.synergies(s)) do if sy.tier > 0 then push(mods, T.TRAITS[sy.id].mod(sy.tier, sy.x)) end end
   for _, bd in ipairs(M.activeBonds(s)) do push(mods, bd.mod(bd.units)) end
-  if EXTRA and s.perks then push(mods, M.perkMod(s, res)) end
+  if EXTRA and (s.perks or s.cmd == 'merchant') then push(mods, M.perkMod(s, res)) end
   -- 샌드박스는 칸 제한 없이 놓되, 고독한 영웅의 빈 칸 계산은 그 라운드의 칸 수 기준
   local slots = s.sandbox and max(#boardOf(s), levelOf(natXp(s.round)).lv + 2) or slotsOf(s)
   -- 심연에 물든 기록: 적 편성도 특성 시너지를 받는다
@@ -898,7 +948,7 @@ function M.endBattle(s, b)
     s.stats.won = s.stats.won + 1
     if kind ~= 'normal' then s.stats.elite = s.stats.elite + 1 end
     if has(s, 'growth') then sum.growth = some(activeRes(s), function(r) return r.id == 'res_legend' end) and 0.16 or 0.08 end
-    if isCmd(s, 'drill') then sum.growth = sum.growth + 0.02 + pk(s, 'grow') / 100 end
+    if isCmd(s, 'drill') then sum.growth = sum.growth + (EXTRA and pk(s, 'winGrow') / 100 or 0.02 + pk(s, 'grow') / 100) end
     if sum.growth ~= 0 then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + sum.growth end end
     local crowns = #filter(boardOf(s), function(u) return includes(u.items, 'crown') end)
     if crowns > 0 then s.gold = s.gold + 3 * crowns; push(s.notes, '황금 왕관: 골드 +' .. 3 * crowns) end
@@ -912,6 +962,10 @@ function M.endBattle(s, b)
     if (s.undying or 0) > 0 then s.undying = s.undying - 1; s.gold = s.gold + pk(s, 'oathGold'); push(s.notes, '생명을 잃지 않았다')
     else s.lives = s.lives - 1 end
     if pk(s, 'loseGrow') > 0 then for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + pk(s, 'loseGrow') / 100 end end
+    if EXTRA and isCmd(s, 'drill') then -- 확장 교관: 질 때마다 배치 유닛이 영구히 강해진다 (생명과 맞바꾸는 역전 수단)
+      sum.growth = M.DRILL_LOSS + pk(s, 'grow') / 100
+      for _, u in ipairs(boardOf(s)) do u.bonus = u.bonus + sum.growth end
+    end
     s.pity = s.pity + 1
   end
   s.last = sum
@@ -1228,15 +1282,15 @@ advance = function(s)
   if s.last then won = s.last.win end
   if won or s.round ~= MAX_ROUND then s.round = s.round + 1 end -- 15R 보스에게 지면 재도전
   s.xp = s.xp + M.XP_PER_ROUND
-  local interest = isCmd(s, 'merchant') and min(3 + pk(s, 'icap'), floor(s.gold / (pk(s, 'istep') > 0 and 8 or 10))) or 0 -- TFT 이자처럼 수입 전 골드 기준
+  local interest = (not EXTRA and isCmd(s, 'merchant')) and min(3 + pk(s, 'icap'), floor(s.gold / (pk(s, 'istep') > 0 and 8 or 10))) or 0 -- TFT 이자처럼 수입 전 골드 기준
   s.gold = s.gold + (M.income(s, won) + interest)
   if interest ~= 0 then push(s.notes, '금화 상인: 이자 +' .. interest .. ' 골드') end
-  if isCmd(s, 'smith') and s.round % (pk(s, 'smith3') > 0 and 3 or 4) == 0 then
+  if not EXTRA and isCmd(s, 'smith') and s.round % 4 == 0 then
     local it = pick(s.rng, I.ITEMS)
     push(s.items, it.id)
     push(s.notes, '대장장이: ' .. it.name)
   end
-  s.cmdUsed, s.cmdUses = false, nil
+  s.cmdUsed, s.cmdUses, s.forgeUses = false, nil, nil
   s.freeRerolls = max(s.freeRerolls, has(s, 'midas') and 1 or 0, (EXTRA and has(s, 'freeroll')) and 2 or 0, pk(s, 'scout') > 0 and 1 or 0, (pk(s, 'reroll2') > 0 and s.round % 2 == 0) and 1 or 0) -- 갈림길 보너스로 받은 무료 새로고침은 남긴다
   local room = s.room or { kind = 'fight' }
   s.wave = roomWave(s, room)

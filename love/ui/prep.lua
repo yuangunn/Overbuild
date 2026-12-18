@@ -464,6 +464,7 @@ function P.act(r)
   elseif a == 'unwant' then UI.toast(toggleWant(s, v)); Sound.sfx('click')
   elseif a == 'buyXp' then if not err(R.buyXp(s)) then Sound.sfx('coin') end
   elseif a == 'useCmd' then if not err(R.useCmd(s)) then Sound.sfx('reroll') end
+  elseif a == 'rerollOrigins' then if R.rerollOrigins(s) then Sound.sfx('reroll') end
   elseif a == 'leave' then R.leaveRoom(s); Sound.sfx('click')
   elseif a == 'sell' then if sel.unit then sellUnit(sel.unit) end
   elseif a == 'item' then
@@ -528,7 +529,11 @@ local function drop(d, x, y)
   local e
   if d[1] == 'item' then
     if t and t.drop == 'unit' then e = R.equip(run, d[2], t.arg); if not e then Sound.sfx('place') end
-    elseif t and t.drop == 'item' and t.arg ~= d[2] then e = R.combineBag(run, d[2], t.arg); if not e then Sound.sfx('levelup') end end
+    elseif t and t.drop == 'item' and t.arg ~= d[2] then e = R.combineBag(run, d[2], t.arg); if not e then Sound.sfx('levelup') end
+    elseif t and t.drop == 'forge' then -- 대장장이: 같은 등급의 다른 아이템으로
+      local new = R.reforge(run, d[2])
+      if new then Sound.sfx('levelup') else e = R.forgeKind(run.items[d[2]] or '') and '이번 라운드에 이미 벼렸습니다' or '다시 벼릴 수 없는 아이템입니다' end
+    end
   elseif d[1] == 'over' then -- 오버빌드 주입: 골드를 내고 +1
     if t and t.drop == 'unit' then e = R.inject(run, t.arg); if not e then Sound.sfx('levelup') end end
   elseif d[1] == 'shop' then -- 상점 카드를 끌어 놓으면 사서 그 칸에 둔다 (셋이 모여 합쳐지면 합친 유닛은 그대로)
@@ -800,9 +805,25 @@ local function leftColumn(s)
       UI.button('useCmd', 48, y + 14, 130, G.fit(label, 116), { off = off, tip = { 'c' } })
       y = y + 46
     else
-      txt('패시브', 50, y + 23, DIM, { bold = false, align = 'left' })
+      local st = R.forgeLeft(s) > 0 and ('다시 벼리기 ' .. R.forgeLeft(s)) or (s.cmd == 'merchant' and R.hoardPct(s) > 0) and ('골드 보너스 +' .. R.hoardPct(s) .. '%') or '패시브'
+      txt(st, 50, y + 23, DIM, { bold = false, align = 'left' })
       y = y + 40
     end
+  end
+  -- 덱 원정의 이번 판 출신 넷 (금테 = 사령관 고정). 1라운드에 한 번 다시 뽑는다
+  if s.origins and s.deck then
+    local fixed = (s.cmd and C.CMD[s.cmd].origins) or {}
+    txt('출신', 12, y + 11, DIM, { bold = false, align = 'left' })
+    for i, o in ipairs(s.origins) do
+      local ox = 42 + (i - 1) * 25
+      G.color(R.includes(fixed, o) and GOLD or '#30346d'); lg.rectangle('line', ox + 0.5, y + 0.5, 21, 21)
+      white(); Spr.icon(o, ox + 11, y + 11, 16)
+      UI.hit({ x = ox, y = y, w = 22, h = 22, tip = { 's', o }, key = 'orig:' .. o })
+    end
+    if s.round == 1 and (s.originRolls or 0) > 0 then
+      UI.button('rerollOrigins', 142, y - 1, 56, '다시', { off = #s.queue > 0 })
+    end
+    y = y + 30
   end
   -- 증강체·공명: 24px 아이콘 6개씩
   local list = {}
@@ -1002,6 +1023,17 @@ local function itemColumn(s)
       { t = 'p', s = '골드를 내고 그 유닛을 한 단계 더 쌓습니다. 단계마다 체력·공격력 +35%, 값은 2·4·6·8·10골드.' },
       { t = 'p', s = '단계마다 전투 중 폭주 확률 +12%. 폭주하면 주변 적에게 큰 피해를 주고 가까운 아군도 다치며, 그 전투에서 빠집니다.', c = BAD },
       { t = 'p', s = '★3에 같은 유닛 ★2가 모이거나 아이템을 4·5개 끼워도 단계가 오릅니다.', c = DIM } } })
+  end
+  if R.forgeLeft(s) > 0 or (require('core.extra').on and s.cmd == 'smith') then -- 대장장이 모루: 아이템을 끌어 놓는다
+    local fx, fy, left = x0 + 92, y - 11, R.forgeLeft(s)
+    local on = drag and drag[1] == 'item' and left > 0
+    G.color('#30346d', left > 0 and 0.9 or 0.4); lg.rectangle('fill', fx, fy, 24, 24)
+    G.color(on and GOLD or '#597dce', (UI.isHover('forge') or on) and 1 or 0.6); lg.rectangle('line', fx + 0.5, fy + 0.5, 23, 23)
+    lg.setColor(1, 1, 1, left > 0 and 1 or 0.35); Spr.icon('b_forge', fx + 12, fy + 12, 16)
+    UI.hit({ x = fx, y = fy, w = 24, h = 24, drop = 'forge', key = 'forge', rows = {
+      { t = 'head', title = '모루 · 남은 횟수 ' .. left, tc = GOLD },
+      { t = 'p', s = '아이템을 같은 등급의 다른 아이템으로 다시 벼린다. 기본은 기본, 조합은 조합, 찬란한 것은 찬란한 것으로.' },
+      { t = 'p', s = '보물·소모품은 벼리지 못한다.', c = DIM } } })
   end
   y = y + 14
   -- 소모품(회수기·물약·교본)은 같은 것끼리 한 칸에 겹친다. 칸은 그 묶음의 첫 아이템 번호를 쓴다

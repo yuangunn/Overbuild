@@ -160,6 +160,7 @@ function M.rows(key, run, meta)
   if k == 'c' and run and run.cmd then
     local c = C.CMD[run.cmd]
     local rows = { { t = 'head', portrait = M.cmdArt(c.id), title = c.name, tc = TXT, tag = '사령관 · ' .. (c.active and '능력' or '패시브'), tagc = DIM }, { t = 'p', s = c.desc } }
+    if run.deck and M.originRow(c) then rows[#rows + 1] = M.originRow(c) end
     if c.active and run.cmdUsed then rows[#rows + 1] = { t = 'p', s = '이번 라운드 사용함', c = DIM } end
     return rows
   end
@@ -239,6 +240,14 @@ end
 
 local portraits = {}
 -- '이름 · 호칭' (확장: 사령관 레벨의 호칭, 없으면 직책)
+-- 덱 원정의 고정 출신 줄 (없으면 nil)
+function M.originRow(c)
+  if not c.origins then return nil end
+  local n = {}
+  for _, o in ipairs(c.origins) do n[#n + 1] = T.TRAITS[o].name end
+  return { t = 'p', s = '고정 출신 ' .. table.concat(n, '·') .. ' + 판마다 무작위 둘', c = GOLD }
+end
+
 function M.cmdLabel(id, meta)
   local C = require 'core.data.commanders'
   if meta and meta.cmds then

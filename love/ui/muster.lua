@@ -88,7 +88,8 @@ local function commanders(m)
     G.txt(G.fit((c.person or c.name) .. (lv and ('  Lv ' .. lv) or ''), CW - 8), x + CW / 2, y + 92, 12, on and GOLD or TXT, 1)
     G.txt(G.fit(lv and RK.title(c.id, lv) or c.person and c.name or (c.active and '능력' or '패시브'), CW - 8, 12, false), x + CW / 2, y + 112, 12, DIM, 1, { bold = false })
     UI.hit({ x = x, y = y, w = CW, h = CH, act = 'cmd', arg = c.id, key = key,
-      rows = { { t = 'head', portrait = Tip.cmdArt(c.id, lv and RK.tier(lv) or 1), title = Tip.cmdLabel(c.id, m), tc = TXT, tag = c.active and '능력' or '패시브', tagc = DIM }, { t = 'p', s = c.desc } } })
+      rows = { { t = 'head', portrait = Tip.cmdArt(c.id, lv and RK.tier(lv) or 1), title = Tip.cmdLabel(c.id, m), tc = TXT, tag = c.active and '능력' or '패시브', tagc = DIM }, { t = 'p', s = c.desc },
+        Tip.originRow(c) or { t = 'p', s = '출신 넷 모두 판마다 무작위', c = GOLD } } })
     ::continue::
   end
 end
