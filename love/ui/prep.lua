@@ -988,9 +988,9 @@ local function board(s)
   end
 end
 
--- 오른쪽: 아이템 아이콘 (상자 없이 2열 32px, 많으면 3열 24px) · 조합표
+-- 오른쪽: 아이템 아이콘 (상자 없이 2열 48px, 많으면 3열 32px·4열 24px — 아이콘 파일이 크기마다 있어 1:1) · 조합표
 local function itemColumn(s)
-  local x0, y = VW - 92, TOP + 12
+  local x0, y = VW - 116, TOP + 12
   ltxt('아이템 ' .. #s.items, x0, y, GOLD)
   if require('core.extra').on and not s.sandbox then -- 오버빌드: 유닛에 끌어 놓으면 골드를 내고 +1
     local ox, oy, on = x0 + 64, y - 11, drag and drag[1] == 'over'
@@ -1010,8 +1010,8 @@ local function itemColumn(s)
     if I.ITEM[it].tool and at[it] then slots[at[it]].n = slots[at[it]].n + 1
     else slots[#slots + 1] = { i = i, id = it, n = 1 }; if I.ITEM[it].tool then at[it] = #slots end end
   end
-  local cols, cs, isz = 2, 40, 32
-  if #slots > 12 then cols, cs, isz = 3, 28, 24 end
+  local cols, cs, isz = 2, 56, 48
+  if #slots > 18 then cols, cs, isz = 4, 28, 24 elseif #slots > 8 then cols, cs, isz = 3, 38, 32 end
   local dragItem = drag and drag[1] == 'item' and s.items[drag[2]]
   for k, sl in ipairs(slots) do
     local i, it = sl.i, sl.id
@@ -1434,7 +1434,7 @@ local function drawDrag()
     end
   else
     local it = run.items[drag[2]]
-    if it then Spr.icon(it, UI.mx, UI.my, 32) end
+    if it then Spr.icon(it, UI.mx, UI.my, 48) end
     -- 유닛 위에 대면: 회수 / 조합 결과 / 그냥 장착을 미리 보여 준다
     local t = UI.at(UI.mx, UI.my, function(r) return r.drop end)
     local u = it and t and t.drop == 'unit' and R.unitById(run, t.arg)

@@ -1,5 +1,5 @@
 # 고른 시드를 게임 에셋으로 넣는다: picks.json {"이름": 시드, …} (없으면 첫 시드)
-#  unit → love/assets/units/<이름>_0·1.png, portrait → portraits/<이름>.png, icon → icons/<이름>.png(32) + @16·@64,
+#  unit → love/assets/units/<이름>_0·1.png, portrait → portraits/<이름>.png, icon → icons/<이름>.png(32) + @16·@20·@24·@48·@64,
 #  ui → ui/<이름>.png, illus → art/<이름>.png
 # python3 install.py assets.json 생성폴더 picks.json love/assets
 import json, sys, os, shutil
@@ -10,6 +10,8 @@ from gen_all import center_fit
 jobs = json.load(open(sys.argv[1]))
 root, dst = sys.argv[2], sys.argv[4]
 picks = json.load(open(sys.argv[3])) if os.path.exists(sys.argv[3]) else {}
+# 아이콘 크기별 파일(크기, 색 수): 화면이 쓰는 크기마다 원본에서 따로 줄여 늘려 그리지 않는다 (32는 기본 <이름>.png)
+ICON_SIZES = ((16, 12), (20, 14), (24, 16), (32, 20), (48, 28), (64, 28))
 DIR = {'unit': 'units', 'portrait': 'portraits', 'icon': 'icons', 'ui': 'ui', 'illus': 'art'}
 n = 0
 for j in jobs:
@@ -26,10 +28,10 @@ for j in jobs:
         for fr in (0, 1):
             shutil.copy(f'{src}_{fr}.png', os.path.join(out, f'{name}_{fr}.png'))
     elif kind == 'icon' and name != 'app':
-        shutil.copy(src + '.png', os.path.join(out, name + '.png'))
-        keyed = key_out(Image.open(os.path.join(root, kind, 'raw', f'{name}_{seed}.png')))
-        for size, colors in ((16, 12), (64, 28)):
-            outline(quant(center_fit(keyed, size, 1), colors)).save(os.path.join(out, f'{name}@{size}.png'))
+        # key: 'ui'면 갇힌 자홍까지 지운다 (분홍이 없는 그림에 남은 배경 찌꺼기)
+        keyed = key_out(Image.open(os.path.join(root, kind, 'raw', f'{name}_{seed}.png')), j.get('key'))
+        for size, colors in ICON_SIZES:
+            outline(quant(center_fit(keyed, size, 1), colors)).save(os.path.join(out, f'{name}.png' if size == 32 else f'{name}@{size}.png'))
     else:
         shutil.copy(src + '.png', os.path.join(out, name + '.png'))
     n += 1

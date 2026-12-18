@@ -819,768 +819,1052 @@
 {
 "kind": "icon",
 "name": "p_hp",
-"desc": "a small round glass potion bottle filled with glowing red liquid with a white heart symbol, cork stopper",
+"style": "v3",
+"desc": "a round potion bottle with green liquid and a heart label",
 "seeds": [
-2310,
-2311,
-2312
+17000,
+17001,
+17002,
+17003
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "p_atk",
-"desc": "a small round glass potion bottle filled with glowing orange liquid with a white sword symbol, cork stopper",
+"style": "v3",
+"desc": "a round potion bottle with red liquid and a sword label",
 "seeds": [
-2320,
-2321,
-2322
+17010,
+17011,
+17012,
+17013
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "p_as",
-"desc": "a small round glass potion bottle filled with glowing light green liquid with white wind swirls, cork stopper",
+"style": "v2",
+"desc": "a slim potion bottle with bright yellow liquid and a lightning bolt label",
 "seeds": [
-2330,
-2331,
-2332
+16481,
+16482,
+16483
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "remover",
-"desc": "a red horseshoe magnet with shiny silver tips, a small item remover tool",
+"style": "v3",
+"desc": "a red horseshoe magnet with silver tips pulling a small glowing gem toward it",
 "seeds": [
-2300,
-2301,
-2302
+17020,
+17021,
+17022,
+17023
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "sword",
-"desc": "a giant steel greatsword with a very wide plain silver blade and a brown leather grip, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v3",
+"desc": "a giant steel greatsword with a wide silver blade, a gold crossguard and a brown grip, diagonal",
 "seeds": [
-1122,
-8101,
-8102,
-8103,
-8104
+17030,
+17031,
+17032,
+17033
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "feather",
-"desc": "a blue wind feather",
+"style": "v3",
+"desc": "a light blue feather with white wind swirls around it",
 "seeds": [
-1123
+17040,
+17041,
+17042,
+17043
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "helm",
-"desc": "a steel knight helmet",
+"style": "v3",
+"desc": "a steel knight helmet with a visor slit",
 "seeds": [
-1124
+17050,
+17051,
+17052,
+17053
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "crystal",
-"desc": "a glowing blue mana crystal",
+"style": "v3",
+"desc": "a glowing blue mana crystal shard",
 "seeds": [
-1125
+17060,
+17061,
+17062,
+17063
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "dice",
-"desc": "a pair of assassin's dice",
+"style": "v3",
+"desc": "two black assassin's dice with red skull pips",
 "seeds": [
-1126
+17070,
+17071,
+17072,
+17073
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "fang",
-"desc": "a sharp vampire fang",
+"style": "v3",
+"desc": "a single large curved ivory vampire fang with yellowed enamel and soft shading, sharp pointed tip, dark red bloody root dripping a drop of blood, big and filling the frame",
 "seeds": [
-1127
+16900,
+16901,
+16902,
+16903
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "charm",
-"desc": "a protective amulet charm",
+"style": "v2",
+"desc": "a round golden protective amulet with a blue gem in the center on a short chain",
 "seeds": [
-1128
+16061,
+16062,
+16063
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "ui"
 },
 {
 "kind": "icon",
 "name": "rune",
-"desc": "a red explosive rune stone",
+"style": "v3",
+"desc": "a rough carved grey stone tablet with chiseled edges and small cracks, a glowing orange fire rune carved into its face, small sparks",
 "seeds": [
-1129
+16920,
+16921,
+16922,
+16923
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "ring",
-"desc": "two twin silver rings",
+"style": "v2",
+"desc": "two identical silver rings side by side",
 "seeds": [
-1130
+16081,
+16082,
+16083
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "ui"
 },
 {
 "kind": "icon",
 "name": "execblade",
-"desc": "a heavy executioner's sword with a broad flat-tipped square blade and a black grip, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v3",
+"desc": "a heavy executioner's sword with a wide square-tipped dark steel blade, diagonal",
 "seeds": [
-1131,
-8101,
-8102,
-8103,
-8104
+17080,
+17081,
+17082,
+17083
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "stormrune",
-"desc": "a rune stone crackling with lightning",
+"style": "v3",
+"desc": "a dark blue rune stone with a crackling lightning symbol and storm sparks",
 "seeds": [
-1132
+17090,
+17091,
+17092,
+17093
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "bastion",
-"desc": "a big steel tower shield with a stone castle emblem",
+"style": "v3",
+"desc": "a small stone castle fortress tower with a big blue shield emblem on its gate",
 "seeds": [
-1133,
-6133,
-7133
+17100,
+17101,
+17102,
+17103
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "infinity",
-"desc": "a golden infinity symbol shaped like a figure eight lying on its side",
+"style": "v3",
+"desc": "a golden infinity symbol shaped ring, a figure eight loop lying sideways, glowing with blue mana light",
 "seeds": [
-1134,
-6134,
-7134
+17110,
+17111,
+17112,
+17113
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "bloodthirst",
-"desc": "a crimson red sword with a bat-wing crossguard and blood drops falling from the blade, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v3",
+"desc": "a golden goblet chalice overflowing with red blood",
 "seeds": [
-1135,
-8101,
-8102,
-8103,
-8104
+17120,
+17121,
+17122,
+17123
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "luckyring",
-"desc": "a golden ring with a green four leaf clover",
+"style": "v2",
+"desc": "a gold ring with a four-leaf clover shaped emerald",
 "seeds": [
-1136,
-6136,
-7136
+16451,
+16452,
+16453
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "ui"
 },
 {
 "kind": "icon",
 "name": "oath",
-"desc": "a glowing pink heart locket amulet",
+"style": "v3",
+"desc": "a rolled parchment scroll tied with a pink ribbon and a red heart wax seal",
 "seeds": [
-1137,
-6137,
-7137
+16910,
+16911,
+16912,
+16913
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "arcburst",
-"desc": "an exploding purple arcane orb",
+"style": "v2",
+"desc": "a glowing violet mana crystal bursting apart in a magical purple explosion with sparks",
 "seeds": [
-1138
+16121,
+16122,
+16123
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "titan",
-"desc": "a titan's stone fist gauntlet",
+"style": "v3",
+"desc": "a huge clenched stone giant's fist",
 "seeds": [
-1139
+17130,
+17131,
+17132,
+17133
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "quickdraw",
-"desc": "a leather quiver with three bright arrows",
+"style": "v3",
+"desc": "a bundle of three fast arrows with blue wind trails, diagonal",
 "seeds": [
-1140,
-6140,
-7140
+17140,
+17141,
+17142,
+17143
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "twinblade",
-"desc": "two crossed swords",
+"style": "v3",
+"desc": "two crossed short swords",
 "seeds": [
-1141
+17150,
+17151,
+17152,
+17153
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "spellspear",
-"desc": "a magic spear with a long wooden shaft and a glowing cyan crystal spearhead, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v2",
+"desc": "a spear with a glowing blue crystal spearhead, diagonal",
 "seeds": [
-1142,
-8101,
-8102,
-8103,
-8104
+16611,
+16612,
+16613
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "lastblade",
-"desc": "a broken black sword blade with glowing red cracks and red sparks, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v2",
+"desc": "a cracked broken sword glowing with red last-stand energy, diagonal",
 "seeds": [
-1143,
-8101,
-8102,
-8103,
-8104
+16421,
+16422,
+16423
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "flameblade",
-"desc": "a greatsword wrapped in bright orange flames, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v2",
+"desc": "a greatsword with a blade wreathed in orange fire, diagonal",
 "seeds": [
-1144,
-6144,
-7144,
-8101,
-8102,
-8103,
-8104
+16331,
+16332,
+16333
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "awaken",
-"desc": "a white and gold holy sword shining with golden light rays and a halo, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v3",
+"desc": "a sword with a glowing golden blade surrounded by a bright golden awakening aura, diagonal",
 "seeds": [
-1145,
-8101,
-8102,
-8103,
-8104
+17160,
+17161,
+17162,
+17163
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "charger",
-"desc": "a shining steel cavalry breastplate",
+"style": "v3",
+"desc": "a steel breastplate armor with a red charging bull emblem and wind streaks",
 "seeds": [
-1146,
-6146,
-7146
+17170,
+17171,
+17172,
+17173
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "thunderdagger",
-"desc": "a short dagger with blue lightning bolts crackling around the blade, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v2",
+"desc": "a dagger crackling with blue lightning bolts, diagonal",
 "seeds": [
-1147,
-8101,
-8102,
-8103,
-8104
+16681,
+16682,
+16683
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "hunterfang",
-"desc": "a wolf fang necklace",
+"style": "v3",
+"desc": "a wolf tooth necklace on a leather cord with green feathers",
 "seeds": [
-1148
+17180,
+17181,
+17182,
+17183
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "brokenwing",
-"desc": "a broken white wing charm",
+"style": "v2",
+"desc": "a pendant amulet made of one single white angel wing with a visible crack through it, hanging on a small silver chain, no bird, no body, just one wing",
 "seeds": [
-1149,
-6149,
-7149
+16221,
+16222,
+16223,
+16811,
+16812,
+16813,
+16814
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "arcarrow",
-"desc": "a glowing blue magic arrow with a white feather",
+"style": "v3",
+"desc": "a single arrow with glowing violet magic fletching feathers and a crystal arrowhead, diagonal",
 "seeds": [
-1150,
-6150,
-7150
+17190,
+17191,
+17192,
+17193
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "sagehelm",
-"desc": "a blue wizard's helmet with a glowing gem",
+"style": "v3",
+"desc": "a steel wizard's helmet with a tall pointed top, a blue gem and star patterns",
 "seeds": [
-1151,
-6151,
-7151
+17200,
+17201,
+17202,
+17203
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "stoneheart",
-"desc": "a grey stone heart with cracks",
+"style": "v2",
+"desc": "a grey stone heart with cracks and a faint red glow inside",
 "seeds": [
-1152,
-6152,
-7152
+16631,
+16632,
+16633
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "regen",
-"desc": "a green armor with a leaf emblem",
+"style": "v2",
+"desc": "a green leather armor vest with glowing green leaves growing on it",
 "seeds": [
-1153
+16541,
+16542,
+16543
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "sunfire",
-"desc": "a burning armor wreathed in flame",
+"style": "v2",
+"desc": "a red-hot steel breastplate armor burning with flames",
 "seeds": [
-1154
+16651,
+16652,
+16653
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "quakeshield",
-"desc": "a round shield with cracks of earth",
+"style": "v3",
+"desc": "a heavy round stone shield with glowing shockwave cracks",
 "seeds": [
-1155
+17210,
+17211,
+17212,
+17213
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "sagestone",
-"desc": "a sage's purple gemstone",
+"style": "v3",
+"desc": "a large faceted purple gemstone glowing with arcane light",
 "seeds": [
-1156
+17220,
+17221,
+17222,
+17223
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "flood"
 },
 {
 "kind": "icon",
 "name": "salvation",
-"desc": "a holy healing crystal",
+"style": "v3",
+"desc": "a white holy crystal with a golden cross of light inside",
 "seeds": [
-1157
+17230,
+17231,
+17232,
+17233
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "hymn",
-"desc": "a small golden harp",
+"style": "v2",
+"desc": "an open hymn book with glowing golden music notes and a soft blue shield light",
 "seeds": [
-1158
+16391,
+16392,
+16393
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "vampdice",
-"desc": "a die dripping with blood",
+"style": "v3",
+"desc": "a dark red die with small bat wings and blood drop pips",
 "seeds": [
-1159
+17240,
+17241,
+17242,
+17243
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "luckcharm",
-"desc": "a lucky horseshoe charm",
+"style": "v3",
+"desc": "a small round shield with a green four-leaf clover emblem",
 "seeds": [
-1160
+17250,
+17251,
+17252,
+17253
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "emberdice",
-"desc": "a die on fire",
+"style": "v3",
+"desc": "a red die burning with orange flames and embers",
 "seeds": [
-1161
+17260,
+17261,
+17262,
+17263
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "bloodrune",
-"desc": "a red blood rune stone",
+"style": "v2",
+"desc": "a dark red rune stone with a glowing blood drop symbol carved on it, dripping blood",
 "seeds": [
-1162
+16161,
+16162,
+16163
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "lifering",
-"desc": "a ring with a green life gem",
+"style": "v2",
+"desc": "a gold ring with a green heart-shaped gem glowing with healing light",
 "seeds": [
-1163
+16431,
+16432,
+16433
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "bombcharm",
-"desc": "an amulet with a small bomb",
+"style": "v3",
+"desc": "a paper talisman charm wrapped around a round black bomb with a lit fuse",
 "seeds": [
-1164
+17270,
+17271,
+17272,
+17273
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "guardring",
-"desc": "a ring with a tiny shield",
+"style": "v2",
+"desc": "a silver ring with a small blue shield-shaped gem glowing with protective light",
 "seeds": [
-1165
+16361,
+16362,
+16363
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "manarune",
-"desc": "a blue glowing rune scroll",
+"style": "v3",
+"desc": "a blue rune stone with a glowing cyan mana symbol and sparks",
 "seeds": [
-1166
+17280,
+17281,
+17282,
+17283
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "bloodsword",
-"desc": "a dark iron greatsword covered in dripping dark red blood, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v3",
+"desc": "a big greatsword with a blade dripping with red blood, diagonal",
 "seeds": [
-1167,
-8101,
-8102,
-8103,
-8104
+17290,
+17291,
+17292,
+17293
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "crossbow",
-"desc": "a wooden double crossbow",
+"style": "v3",
+"desc": "a medieval wooden crossbow drawn from the side like a rifle, stock pointing left, curved steel bow at the right end, a string and two bolts loaded on top",
 "seeds": [
-1168,
-6168,
-7168
+17300,
+17301,
+17302,
+17303
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "thornmail",
-"desc": "a green armor covered in thorns",
+"style": "v2",
+"desc": "a dark green breastplate armor covered with sharp thorns and spikes",
 "seeds": [
-1169,
-6169,
-7169
+16671,
+16672,
+16673
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "wellspring",
-"desc": "a small stone fountain with glowing blue water",
+"style": "v2",
+"desc": "a small stone fountain overflowing with glowing blue mana water",
 "seeds": [
-1170,
-6170,
-7170
+16731,
+16732,
+16733
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "fatedice",
-"desc": "a fate tarot card",
+"style": "v2",
+"desc": "a tarot fate card with a golden eye symbol and two dice in front of it",
 "seeds": [
-1171
+16321,
+16322,
+16323
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "hungryfang",
-"desc": "a big monster jaw with sharp teeth",
+"style": "v3",
+"desc": "two big sharp fangs of a beast's open jaw dripping red blood",
 "seeds": [
-1172,
-6172,
-7172
+17310,
+17311,
+17312,
+17313
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "angelcharm",
-"desc": "an amulet with angel wings",
+"style": "v2",
+"desc": "a golden amulet shaped like a pair of small white angel wings around a glowing blue gem",
 "seeds": [
-1173
+16101,
+16102,
+16103
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "chainbomb",
-"desc": "three round bombs tied together with a chain and a lit fuse",
+"style": "v3",
+"desc": "three round black bombs tied together in a chain with lit fuses",
 "seeds": [
-1174,
-6174,
-7174
+17320,
+17321,
+17322,
+17323
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "bondring",
-"desc": "two linked golden rings",
+"style": "v2",
+"desc": "two silver rings linked together by a glowing golden chain of light",
 "seeds": [
-1175,
-6175,
-7175
+16211,
+16212,
+16213
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "ui"
 },
 {
 "kind": "icon",
 "name": "lantern",
-"desc": "a glowing golden time lantern",
+"style": "v2",
+"desc": "an old brass lantern with a glowing frozen clock face inside instead of a flame",
 "seeds": [
-1176
+16411,
+16412,
+16413
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "cloak",
-"desc": "a purple hooded cloak",
+"style": "v3",
+"desc": "a purple hooded cloak with a translucent ghostly duplicate of it splitting off to the side",
 "seeds": [
-1177,
-6177,
-7177
+17330,
+17331,
+17332,
+17333
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "gloves",
-"desc": "a pair of craftsman's leather gloves",
+"style": "v3",
+"desc": "a pair of worn brown leather craftsman's gloves with brass rivets and a small hammer",
 "seeds": [
-1178
+17340,
+17341,
+17342,
+17343
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "prism",
-"desc": "a rainbow prism crystal",
+"style": "v2",
+"desc": "a clear triangular prism crystal splitting white light into a rainbow",
 "seeds": [
-1179
+16511,
+16512,
+16513
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "cursed",
-"desc": "a cursed black greatsword with a skull on the hilt and purple smoke, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v3",
+"desc": "a black cursed greatsword with glowing purple runes and dark smoke, diagonal",
 "seeds": [
-1180,
-8101,
-8102,
-8103,
-8104
+17350,
+17351,
+17352,
+17353
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "angel",
-"desc": "an angel feather quill",
+"style": "v3",
+"desc": "a white angel feather quill pen with a golden nib and a small glowing golden halo above it",
 "seeds": [
-1181
+17360,
+17361,
+17362,
+17363
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "scope",
-"desc": "a brass spyglass telescope",
+"style": "v3",
+"desc": "a brass spyglass telescope with a hawk head decoration",
 "seeds": [
-1182
+17370,
+17371,
+17372,
+17373
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "bigpotion",
-"desc": "a giant growth potion bottle",
+"style": "v3",
+"desc": "a huge round potion flask with bubbling orange liquid, a cork and a giant footprint label",
 "seeds": [
-1183
+17380,
+17381,
+17382,
+17383
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "bloodvial",
-"desc": "a vial of vampire blood",
+"style": "v3",
+"desc": "a small glass vial of dark red blood serum with a bat-wing shaped silver stopper",
 "seeds": [
-1184
+17390,
+17391,
+17392,
+17393
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "spring",
-"desc": "a clockwork spring gear",
+"style": "v2",
+"desc": "a brass clockwork gear with a coiled spring and a wind-up key",
 "seeds": [
-1185
+16621,
+16622,
+16623
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "ui"
 },
 {
 "kind": "icon",
 "name": "crown",
-"desc": "a golden crown",
+"style": "v2",
+"desc": "a golden royal crown with red gems and a few gold coins below it",
 "seeds": [
-1186
+16271,
+16272,
+16273
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "trident",
-"desc": "a golden trident with three sharp prongs and a long golden shaft, lying diagonally from the bottom left corner to the top right corner, filling the whole frame",
+"style": "v2",
+"desc": "a golden trident with three sharp prongs, diagonal",
 "seeds": [
-1187,
-6187,
-7187,
-8101,
-8102,
-8103,
-8104
+16701,
+16702,
+16703
 ],
-"size": 32,
-"style": "v2"
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
 "name": "gourd",
-"desc": "a drunken master wine gourd",
+"style": "v3",
+"desc": "a brown calabash gourd wine bottle tied with a red cord",
 "seeds": [
-1188
+17400,
+17401,
+17402,
+17403
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "seal",
-"desc": "an imperial jade seal",
+"style": "v3",
+"desc": "a green jade imperial seal stamp with a dragon carved on top",
 "seeds": [
-1189
+17410,
+17411,
+17412,
+17413
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
 "name": "talisman",
-"desc": "a yellow taoist sealing talisman paper with red writing",
+"style": "v3",
+"desc": "a yellow paper talisman with red calligraphy seal writing",
 "seeds": [
-1190
+17420,
+17421,
+17422,
+17423
 ],
-"size": 32
+"size": 48,
+"colors": 28,
+"key": "unit"
 },
 {
 "kind": "icon",
@@ -2038,11 +2322,15 @@
 {
 "kind": "icon",
 "name": "train",
-"desc": "a straw training dummy",
+"style": "v2",
+"desc": "a thick brown leather training manual book with a crossed swords emblem on the cover",
 "seeds": [
-1238
+16291,
+16292,
+16293
 ],
-"size": 32
+"size": 48,
+"colors": 28
 },
 {
 "kind": "icon",
@@ -3634,14 +3922,19 @@
 {
 "kind": "unit",
 "name": "spiderling",
-"desc": "a tiny black spider bug with eight long thin legs and glowing red eyes, an animal seen from the side",
+"desc": "a small baby black spider with a round glossy abdomen, eight thin jointed legs spread on the ground, tiny glowing red eyes, grounded dark fantasy look with realistic proportions and muted natural colors, an animal seen from the side, not a beetle, no antennae, no shell",
 "seeds": [
-9301,
-9302,
-14301,
-14302
+15421,
+15422,
+15423,
+15424,
+15425,
+15426,
+15427,
+15428
 ],
-"size": 60,
+"h": 24,
+"size": 48,
 "colors": 32,
 "x15": true
 },

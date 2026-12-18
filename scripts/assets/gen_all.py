@@ -25,6 +25,10 @@ PROMPT = {
     # v2: 어둡거나 분홍 바탕 판을 그려 넣은 아이콘을 다시 그릴 때
     'icon_v2': ('detailed HD pixel art game icon of {desc}, a single object centered, bright saturated colors, high contrast, light rim highlight, '
                 'bold readable silhouette with dark outline, no background tile, no frame, no border, semi-pixel art style, ' + MAGENTA),
+    # v3: 'game icon'·'rim highlight'은 흰 띠를 두른 납작한 스티커로 나온다 → 인벤토리 물건 그림으로 부르고 칠한 음영·재질을 적는다
+    'icon_v3': ('detailed HD pixel art RPG inventory item sprite of {desc}, a single object centered, '
+                'rich painted shading with depth and material texture, the dark outline sits directly on the background, '
+                'semi-pixel art style, ' + MAGENTA),
     'ui': ('pixel art game user interface element: {desc}. Front view, flat, perfectly symmetrical, semi-pixel art style, clean edges, '
            'plain flat solid magenta background (#FF00FF), no text, no letters, no symbols'),
     'illus': 'detailed HD pixel art game illustration, {desc}. Semi-pixel art style, rich colors, cinematic lighting, no text',

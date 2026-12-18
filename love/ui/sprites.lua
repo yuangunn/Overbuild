@@ -240,7 +240,7 @@ M.ICON = {
 }
 for k, v in pairs(TRAIT_ICON) do M.ICON[k] = v; M.ICON['crest_' .. k] = v end
 
--- 세미도트 아이콘: assets/icons/<id>.png(32px)와 크기별 <id>@16·@64.png. 문장 증강체는 특성 그림, 보스 표시는 bossmark
+-- 세미도트 아이콘: assets/icons/<id>.png(32px)와 크기별 <id>@16·@20·@24·@48·@64.png(아이템은 다 있다). 문장 증강체는 특성 그림, 보스 표시는 bossmark
 local ALIAS = { boss = 'bossmark', drillbook = 'train' }
 local iconFile = {}
 local function semiIcon(id, size)
